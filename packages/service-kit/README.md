@@ -49,6 +49,8 @@ Returns an Express app with request logging, helmet, JSON body (100 kb), `/healt
 
 Validates the common variables with zod and returns them typed. Pass a zod shape as `extra` for the service's own variables. The error lists variable names only, never values.
 
+Any variable can come from a file: set `<VAR>_FILE` (for example `DB_PASSWORD_FILE=/run/secrets/db_password`) and leave `<VAR>` unset. One trailing newline is removed. Setting both, or pointing at an unreadable file, is an error that names only the variable.
+
 Common variables: `SERVICE_NAME`, `NODE_ENV`, `PORT` (3000), `LOG_LEVEL` (info), `DB_HOST`, `DB_PORT` (3306), `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_CONNECTION_LIMIT` (10), `RABBITMQ_URL`.
 
 ### Errors
