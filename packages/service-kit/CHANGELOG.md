@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.2.0
+
+### Minor Changes
+
+- dd723ea: Add auth guards: createAuth with requireStaff, requireCustomer, requireService, verifyInternalHeader and getServiceToken, plus the JWKS verifier and the Valkey permission cache.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -1,6 +1,6 @@
 {
   "name": "@barpraza/service-kit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -16,6 +16,8 @@
   "dependencies": {
     "express": "5.3.0",
     "helmet": "8.3.0",
+    "ioredis": "6.0.0",
+    "jose": "6.2.18",
     "mysql2": "3.24.6",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
@@ -28,6 +30,7 @@
     "@types/supertest": "7.2.1",
     "@vitest/coverage-v8": "5.1.1",
     "supertest": "7.3.2",
+    "testcontainers": "12.2.2",
     "vitest": "5.1.1"
   },
   "bin": {

@@ -81,6 +81,27 @@ bp-migrate status
 
 `listenForShutdown({ server, consumers?, pool, logger })` handles SIGTERM and SIGINT: it stops the HTTP server, then each consumer (`{ stop(): Promise<void> }`), then the pool, and exits 0 (1 if a step failed). `createShutdown` returns the same function without registering signals.
 
+### Auth guards
+
+```ts
+const auth = createAuth({
+  jwksUrl: process.env.IDENTITY_JWKS_URL, issuer: 'https://identity...',
+  gatewayKey: process.env.GATEWAY_INTERNAL_KEY,
+  permissionCache: createPermissionCache(valkeyClient),      // ioredis client, optional
+  identityUrl, clientId, clientSecret,                       // only to call other services
+});
+app.get('/orders', auth.requireStaff('orders.view'), handler);   // res.locals.staff
+app.get('/me', auth.requireCustomer(), handler);                 // res.locals.customer
+app.post('/reserve', auth.requireService('inventory.reserve'), handler); // res.locals.service
+const token = await auth.getServiceToken('inventory.reserve');   // send as Bearer
+```
+
+- Tokens are ES256 JWTs checked against the JWKS (cached 10 min, one refetch on an unknown kid), issuer, audience (`staff`, `customer`, `service`) and expiry with `clockSkewSeconds` (default 30). Any failure is `401 session_expired`; a missing permission or scope is `403 forbidden`.
+- Staff token: cookie `bp_staff`; customer: cookie `bp_customer`; service: `Authorization: Bearer`. Staff claims: `venue_id`, `role`, `permissions[]`. Service claim: `scope` (space separated).
+- The permission cache (Valkey, key `perm:<venue>:<role>`, 15 min) wins over the token claims. Call `cache.applyChange(event)` from the `permissions.changed` consumer; payload `{ venue_id, role, permissions? }` (without `permissions` the entry is removed).
+- `verifyInternalHeader(header, requestId)` checks `X-BP-Identity` = `base64url(identity JSON).base64url(HMAC-SHA-256(payload + "\n" + requestId))` with `GATEWAY_INTERNAL_KEY`. The guards still verify the JWT and never trust this header alone (ADR-003).
+- Assumed, not built yet: identity `POST /internal/oauth/token` (form-encoded client credentials, answers `access_token` and `expires_in`) and the `permissions.changed` payload above.
+
 ## Run the tests
 
 ```bash
