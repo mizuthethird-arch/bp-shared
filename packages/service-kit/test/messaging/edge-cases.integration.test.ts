@@ -13,7 +13,7 @@ const FAST = [50, 50];
 
 beforeAll(async () => {
   stack = await startStack();
-  broker = createBroker(stack.rabbitUrl);
+  broker = createBroker(stack.rabbitUrl, { declareExchanges: true });
 }, 240_000);
 
 afterAll(async () => {
@@ -44,6 +44,14 @@ describe('broker', () => {
     await expect(unreachable.confirmChannel()).rejects.toBeDefined();
     await unreachable.close();
     await unreachable.close();
+  });
+
+  it('uses the exchanges that already exist when it is not asked to declare them', async () => {
+    await broker.channel();
+    const plain = createBroker(stack.rabbitUrl);
+    const channel = await plain.confirmChannel();
+    await expect(channel.checkExchange('bp.events')).resolves.toBeDefined();
+    await plain.close();
   });
 
   it('ignores a channel error instead of crashing', async () => {

@@ -12,7 +12,7 @@ const consumers: Consumer[] = [];
 
 beforeAll(async () => {
   stack = await startStack();
-  broker = createBroker(stack.rabbitUrl);
+  broker = createBroker(stack.rabbitUrl, { declareExchanges: true });
 }, 240_000);
 
 afterEach(async () => {

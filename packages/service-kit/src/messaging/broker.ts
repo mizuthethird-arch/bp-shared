@@ -12,12 +12,18 @@ export interface Broker {
   close(): Promise<void>;
 }
 
+export interface BrokerOptions {
+  /** Declare bp.events, bp.retry and bp.dlq on every channel. Default false: the exchanges come from rabbitmq/definitions.json and service users may not configure them. */
+  declareExchanges?: boolean;
+}
+
 /**
  * Keeps one connection to RabbitMQ and opens channels on it. After a broker restart the next call
- * connects again. Every channel finds the durable exchanges bp.events (topic), bp.retry and bp.dlq (direct) declared; channel errors are
- * ignored here because a closed channel is noticed by the code that uses it.
+ * connects again. With declareExchanges every channel declares the durable exchanges bp.events (topic),
+ * bp.retry and bp.dlq (direct), which tests need. Channel errors are ignored here because a closed
+ * channel is noticed by the code that uses it.
  */
-export function createBroker(url: string): Broker {
+export function createBroker(url: string, options: BrokerOptions = {}): Broker {
   let connecting: Promise<ChannelModel> | undefined;
 
   function connection(): Promise<ChannelModel> {
@@ -39,6 +45,7 @@ export function createBroker(url: string): Broker {
 
   async function declare<T extends Channel>(channel: T): Promise<T> {
     channel.on('error', ignore);
+    if (options.declareExchanges !== true) return channel;
     await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
     await channel.assertExchange(RETRY_EXCHANGE, 'direct', { durable: true });
     await channel.assertExchange(DLQ_EXCHANGE, 'direct', { durable: true });

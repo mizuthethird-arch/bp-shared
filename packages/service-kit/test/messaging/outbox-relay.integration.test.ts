@@ -11,7 +11,7 @@ let broker: Broker;
 
 beforeAll(async () => {
   stack = await startStack();
-  broker = createBroker(stack.rabbitUrl);
+  broker = createBroker(stack.rabbitUrl, { declareExchanges: true });
 }, 240_000);
 
 afterAll(async () => {

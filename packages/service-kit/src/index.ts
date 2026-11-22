@@ -23,7 +23,7 @@ export { createShutdown, listenForShutdown, type ShutdownOptions } from './shutd
 
 export * from './auth/index.js';
 
-export { createBroker, type Broker } from './messaging/broker.js';
+export { createBroker, type Broker, type BrokerOptions } from './messaging/broker.js';
 export { createOutbox, type Outbox, type OutboxSettings } from './messaging/outbox.js';
 export { createRelay, type Relay, type RelaySettings } from './messaging/relay.js';
 export { consume, type Consumer, type ConsumerSettings, type EventEnvelope } from './messaging/consumer.js';
