@@ -81,3 +81,27 @@ export async function waitFor(check: () => boolean | Promise<boolean>, timeoutMs
   }
   throw new Error('condition not met in time');
 }
+
+export function venueStatusEnvelope(id: string, accepting = true) {
+  return {
+    id,
+    type: 'venue.status' as const,
+    occurred_at: new Date().toISOString(),
+    producer: 'venue' as const,
+    venue_id: 'bar-praza',
+    data: { venue_id: 'bar-praza', accepting_orders: accepting, paused_until: null, reason: null },
+  };
+}
+
+/** Publishes one envelope to bp.events the way the relay does (routing key = type, messageId = id). */
+export async function publishEnvelope(url: string, envelope: { id: string; type: string }): Promise<void> {
+  const connection = await connect(url);
+  const channel = await connection.createConfirmChannel();
+  await channel.assertExchange('bp.events', 'topic', { durable: true });
+  channel.publish('bp.events', envelope.type, Buffer.from(JSON.stringify(envelope)), {
+    persistent: true,
+    messageId: envelope.id,
+  });
+  await channel.waitForConfirms();
+  await connection.close();
+}
