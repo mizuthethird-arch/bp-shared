@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createService } from '../src/create-service.js';
 import { AppError } from '../src/errors.js';
 
@@ -61,5 +61,15 @@ describe('createService', () => {
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: { code: 'internal', message: 'Internal server error' } });
     expect(JSON.stringify(res.body)).not.toContain('SQL');
+  });
+});
+
+describe('createService defaults', () => {
+  it('creates an info logger when no logger or level is given', async () => {
+    const app = createService({ serviceName: 'bp-test', ping: () => Promise.resolve(true) });
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const res = await request(app).get('/healthz');
+    write.mockRestore();
+    expect(res.status).toBe(200);
   });
 });
