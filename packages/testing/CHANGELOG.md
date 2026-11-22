@@ -1,5 +1,12 @@
 # @barpraza/testing
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [0cf32c6]
+  - @barpraza/service-kit@0.3.0
+
 ## 0.1.0
 
 ### Minor Changes
