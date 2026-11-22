@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { connect } from 'amqplib';
 import type { RowDataPacket } from 'mysql2';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createBroker, type Broker } from '../../src/messaging/broker.js';
 import { consume, type Consumer } from '../../src/messaging/consumer.js';
 import { publishEnvelope, startStack, venueStatusEnvelope, waitFor, type TestStack } from './helpers/stack.js';
@@ -15,8 +15,11 @@ beforeAll(async () => {
   broker = createBroker(stack.rabbitUrl);
 }, 240_000);
 
+afterEach(async () => {
+  for (const consumer of consumers.splice(0)) await consumer.stop();
+});
+
 afterAll(async () => {
-  for (const consumer of consumers) await consumer.stop();
   await broker.close();
   await stack.stop();
 });
