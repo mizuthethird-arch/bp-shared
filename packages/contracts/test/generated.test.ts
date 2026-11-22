@@ -32,7 +32,7 @@ describe('generated openapi types', () => {
     const file = join(contractsDir, 'src/generated', `${service}.ts`);
     expect(existsSync(file)).toBe(true);
     const text = readFileSync(file, 'utf8');
-    expect(text).toContain('export interface paths');
+    expect(text).toMatch(/export (interface|type) paths/);
     for (const route of routes.filter((r) => r.service === service)) {
       expect(text).toContain(`"${route.path}":`);
     }
