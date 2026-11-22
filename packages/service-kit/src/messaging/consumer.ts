@@ -150,7 +150,9 @@ export async function consume(settings: ConsumerSettings): Promise<Consumer> {
         const channel = await subscribe();
         current = channel;
         onReady();
+        if (stopped) await channel.close().catch(() => undefined);
         await new Promise<void>((resolve) => {
+          if (stopped) resolve();
           channel.once('close', resolve);
         });
       } catch (error) {

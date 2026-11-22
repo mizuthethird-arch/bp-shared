@@ -104,6 +104,15 @@ const token = await auth.getServiceToken('inventory.reserve');   // send as Bear
 - `verifyInternalHeader(header, requestId)` checks `X-BP-Identity` = `base64url(identity JSON).base64url(HMAC-SHA-256(payload + "\n" + requestId))` with `GATEWAY_INTERNAL_KEY`. The guards still verify the JWT and never trust this header alone (ADR-003).
 - Assumed, not built yet: identity `POST /internal/oauth/token` (form-encoded client credentials, answers `access_token` and `expires_in`) and the `permissions.changed` payload above.
 
+## Messaging
+
+Needs the tables  and ; the service template creates them. The topology is described in .
+
+\
+-  checks the whole envelope with the  zod schema, so  must be the service that owns the event.
+- The relay polls every 250 ms, publishes with publisher confirms and sets  after the confirm. Published rows are deleted after 7 days.
+- A failed handler rolls back and retries through , ,  and ; after the 5th failure the message lands in  with  and .
+
 ## Run the tests
 
 ```bash
@@ -113,6 +122,6 @@ docker run --rm -v "$PWD:/app" -v /var/run/docker.sock:/var/run/docker.sock \
   sh -c "npm i -g pnpm@10.18.0 && pnpm coverage"
 ```
 
-The Docker socket is for Testcontainers: `test/mysql.integration.test.ts` runs the migrate runner and `withTransaction` against a real MySQL 8.4.
+The Docker socket is for Testcontainers: the integration tests run the migrate runner, `withTransaction` and the messaging code against a real MySQL 8.4 and RabbitMQ 4. From the repo root, `sh scripts/docker-test.sh packages/service-kit "pnpm coverage"` does the same on the bp-platform network.
 
 Coverage must stay at or above 98%.

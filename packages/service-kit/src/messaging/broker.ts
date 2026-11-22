@@ -4,6 +4,8 @@ export const EXCHANGE = 'bp.events';
 export const RETRY_EXCHANGE = 'bp.retry';
 export const DLQ_EXCHANGE = 'bp.dlq';
 
+function ignore(): void {}
+
 export interface Broker {
   channel(): Promise<Channel>;
   confirmChannel(): Promise<ConfirmChannel>;
@@ -21,7 +23,7 @@ export function createBroker(url: string): Broker {
   function connection(): Promise<ChannelModel> {
     connecting ??= connect(url).then(
       (opened) => {
-        opened.on('error', () => undefined);
+        opened.on('error', ignore);
         opened.on('close', () => {
           connecting = undefined;
         });
@@ -36,7 +38,7 @@ export function createBroker(url: string): Broker {
   }
 
   async function declare<T extends Channel>(channel: T): Promise<T> {
-    channel.on('error', () => undefined);
+    channel.on('error', ignore);
     await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
     await channel.assertExchange(RETRY_EXCHANGE, 'direct', { durable: true });
     await channel.assertExchange(DLQ_EXCHANGE, 'direct', { durable: true });
