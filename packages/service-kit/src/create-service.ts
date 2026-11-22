@@ -1,0 +1,49 @@
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import type { LevelWithSilent, Logger } from 'pino';
+import { errorHandler, notFoundHandler } from './errors.js';
+import { createLogger, httpLogger } from './logging.js';
+
+export interface ServiceOptions {
+  serviceName: string;
+  /** Answers true when the database can be reached. Used by /readyz. */
+  ping: () => Promise<boolean>;
+  /** Registers the service's own routes. They run before the 404 and error handlers. */
+  routes?: (app: Express) => void;
+  logger?: Logger;
+  logLevel?: LevelWithSilent;
+}
+
+async function isReady(ping: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await ping();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Builds the Express 5 app every service starts from: request logging, helmet, JSON body,
+ * /healthz, /readyz, the service routes, then 404 not_found and the error handler.
+ */
+export function createService(options: ServiceOptions): Express {
+  const logger = options.logger ?? createLogger(options.logLevel ?? 'info');
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(httpLogger(logger));
+  app.use(helmet());
+  app.use(express.json({ limit: '100kb' }));
+
+  app.get('/healthz', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+  app.get('/readyz', async (_req, res) => {
+    const ready = await isReady(options.ping);
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
+  });
+
+  options.routes?.(app);
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}
