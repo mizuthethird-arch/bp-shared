@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.4.1
+
+### Patch Changes
+
+- aef59bd: createBroker no longer declares the exchanges unless `declareExchanges: true` is passed, because a service user may not configure them; rabbitmq/definitions.json creates them.
+
 ## 0.4.0
 
 ### Minor Changes
