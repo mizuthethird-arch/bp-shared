@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Writable } from 'node:stream';
+import { trace } from '@opentelemetry/api';
 import type { RequestHandler } from 'express';
 import { pino, type LevelWithSilent, type Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -15,6 +16,14 @@ const redactPaths = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The trace_id and span_id of the active span, so a log line in Loki links to its trace in Tempo. */
+function traceIds(): { trace_id?: string; span_id?: string } {
+  const span = trace.getActiveSpan();
+  if (!span) return {};
+  const { traceId, spanId } = span.spanContext();
+  return { trace_id: traceId, span_id: spanId };
+}
+
 /** A pino logger that replaces secrets (password, pin, token, code, cookie, authorization) with [REDACTED]. */
 export function createLogger(level: LevelWithSilent, destination?: Writable): Logger {
   return pino(
@@ -22,6 +31,7 @@ export function createLogger(level: LevelWithSilent, destination?: Writable): Lo
       level,
       redact: { paths: redactPaths, censor: '[REDACTED]' },
       timestamp: pino.stdTimeFunctions.isoTime,
+      mixin: traceIds,
     },
     destination,
   );

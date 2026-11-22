@@ -51,11 +51,11 @@ describe('trace across the outbox and RabbitMQ', () => {
 
     await enqueueInsideRequest();
     relay.start();
-    await waitFor(() => handled.length === 1);
+    const byName = (name: string) => tracing.spans().find((span) => span.name === name);
+    await waitFor(() => handled.length === 1 && byName('process venue.status') !== undefined);
     await relay.stop();
     await consumer.stop();
 
-    const byName = (name: string) => tracing.spans().find((span) => span.name === name);
     const request = byName('request');
     const publish = byName('publish venue.status');
     const processed = byName('process venue.status');
