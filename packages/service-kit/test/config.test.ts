@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { loadConfig } from '../src/config.js';
 
@@ -63,5 +66,45 @@ describe('loadConfig', () => {
 
   it('reads process.env when no source is given', () => {
     expect(() => loadConfig()).toThrow('Invalid environment configuration');
+  });
+});
+
+describe('loadConfig with <VAR>_FILE', () => {
+  let dir = '';
+  const secretFile = (name: string, content: string) => {
+    const path = join(dir, name);
+    writeFileSync(path, content);
+    return path;
+  };
+  const { DB_PASSWORD: _omit, ...withoutPassword } = valid;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'kit-config-'));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it('reads DB_PASSWORD from DB_PASSWORD_FILE and drops a trailing newline', () => {
+    const config = loadConfig({}, { ...withoutPassword, DB_PASSWORD_FILE: secretFile('db', 'from-file\n') });
+    expect(config.DB_PASSWORD).toBe('from-file');
+  });
+
+  it('reads the service own variables from files too', () => {
+    const config = loadConfig(
+      { JWT_ACTIVE_KID: z.string() },
+      { ...valid, JWT_ACTIVE_KID_FILE: secretFile('kid', 'kid-1') },
+    );
+    expect(config.JWT_ACTIVE_KID).toBe('kid-1');
+  });
+
+  it('reports only the variable name when the file cannot be read', () => {
+    const source = { ...withoutPassword, DB_PASSWORD_FILE: join(dir, 'missing') };
+    expect(() => loadConfig({}, source)).toThrow('Invalid environment configuration: DB_PASSWORD_FILE (unreadable)');
+    expect(() => loadConfig({}, source)).not.toThrow(dir);
+  });
+
+  it('rejects a variable set both directly and by file', () => {
+    expect(() => loadConfig({}, { ...valid, DB_PASSWORD_FILE: secretFile('db', 'x') })).toThrow(
+      'DB_PASSWORD (set twice)',
+    );
   });
 });
