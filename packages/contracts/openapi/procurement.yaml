@@ -1,0 +1,135 @@
+paths:
+  /purchase-orders:
+    post:
+      summary: Create PO from shopping list
+      operationId: postPurchaseOrders
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /purchase-orders/{id}/send:
+    post:
+      summary: Send PO by email / WhatsApp
+      operationId: postPurchaseOrdersByIdSend
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /purchase-orders/{id}/receive:
+    post:
+      summary: Receive goods → stock entries
+      operationId: postPurchaseOrdersByIdReceive
+      tags:
+        - procurement
+      x-access: admin:stock.adjust
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /supplier-invoices:
+    post:
+      summary: Upload delivery note / invoice for OCR
+      operationId: postSupplierInvoices
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+openapi: 3.1.0
+info:
+  title: Bar Praza Procurement API
+  version: 0.1.0
+  description: "HTTP contract of the procurement service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+tags:
+  - name: procurement

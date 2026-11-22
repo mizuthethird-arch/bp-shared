@@ -1,0 +1,1563 @@
+[
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/register",
+  "access": "pub",
+  "summary": "Create customer account"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/login",
+  "access": "pub",
+  "summary": "Customer sign-in with email + password"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/google",
+  "access": "auth · any signed-in",
+  "summary": "Exchange Google OAuth code for a session (customer or staff)"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/refresh",
+  "access": "auth · self (customer or staff)",
+  "summary": "Rotate refresh token (reuse revokes the family)"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/logout",
+  "access": "auth · self (customer or staff)",
+  "summary": "End current session"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/password/forgot",
+  "access": "pub",
+  "summary": "Send reset link"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/password/reset",
+  "access": "pub",
+  "summary": "Set a new password with token"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/me",
+  "access": "auth",
+  "summary": "Current customer profile (customer PWA)"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/me/sessions",
+  "access": "auth · self (customer or staff)",
+  "summary": "List my active sessions"
+ },
+ {
+  "service": "identity",
+  "method": "DELETE",
+  "path": "/me/sessions/{id}",
+  "access": "auth · self (customer or staff)",
+  "summary": "Sign out another session"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/login",
+  "access": "pub · staff sign-in",
+  "summary": "Panel sign-in (email/password); remember_device=true sets the __Secure-bp_dev cookie · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/magic-link",
+  "access": "pub · staff sign-in",
+  "summary": "Email a single-use login link + 6-digit code (15 min); always 202, no account enumeration · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/magic-link/verify",
+  "access": "pub · staff sign-in",
+  "summary": "Redeem by { token } (link) or { email, code } (typed in the PWA) → staff session cookies (+ __Secure-bp_dev if remember_device); using one invalidates the other · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/password/forgot",
+  "access": "pub · staff sign-in",
+  "summary": "Staff forgot password: email a 30-min reset link to the panel; always 202 (no enumeration) · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/password/reset",
+  "access": "pub · staff sign-in",
+  "summary": "Staff sets a new password with the reset token; revokes all their sessions; no auto-login · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/pin",
+  "access": "pub · device PIN",
+  "summary": "Unlock with 4-digit PIN on a remembered device (rotates the device token) · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/switch",
+  "access": "pub · device PIN",
+  "summary": "Switch person on a shared tablet"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/staff/auth/device",
+  "access": "dev",
+  "summary": "Remembered device for the PIN screen: device name + remembered person (masked email); never the token · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "DELETE",
+  "path": "/staff/auth/device",
+  "access": "dev",
+  "summary": "Forget this device (revokes it and clears __Secure-bp_dev) · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/staff/auth/me",
+  "access": "staff",
+  "summary": "Validate the staff access-token cookie and return profile, role, permissions, venue and device · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/refresh",
+  "access": "staff",
+  "summary": "Rotate the staff refresh token (bp_s_rt, scoped to /api/v1/staff/auth); reuse revokes the family · built"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff/auth/logout",
+  "access": "staff",
+  "summary": "Staff logout: revoke session, clear bp_s_at / bp_s_rt (keeps __Secure-bp_dev) · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/staff",
+  "access": "staff:staff.manage",
+  "summary": "Team list with role, PIN state, last access"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/staff",
+  "access": "staff:staff.manage",
+  "summary": "Add a person (Añadir persona)"
+ },
+ {
+  "service": "identity",
+  "method": "PATCH",
+  "path": "/staff/{id}",
+  "access": "staff:staff.manage",
+  "summary": "Change role / activate / deactivate"
+ },
+ {
+  "service": "identity",
+  "method": "PUT",
+  "path": "/staff/{id}/pin",
+  "access": "staff:staff.manage",
+  "summary": "Set or reset a PIN (clears lockout)"
+ },
+ {
+  "service": "identity",
+  "method": "PUT",
+  "path": "/staff/me/pin",
+  "access": "staff",
+  "summary": "Set my own new PIN (forgot PIN): needs a full email/Google session, not a PIN session; clears my lockout · built, used by panel"
+ },
+ {
+  "service": "identity",
+  "method": "DELETE",
+  "path": "/staff/{id}",
+  "access": "staff:staff.manage",
+  "summary": "Remove a person (revokes sessions)"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/roles",
+  "access": "staff:staff.manage",
+  "summary": "Roles with permission matrix"
+ },
+ {
+  "service": "identity",
+  "method": "PUT",
+  "path": "/roles/{id}/permissions",
+  "access": "staff:staff.manage",
+  "summary": "Update what a role can do (owner-locked perms rejected)"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/devices",
+  "access": "staff:devices.manage",
+  "summary": "Devices with connection state"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/devices/pairing-codes",
+  "access": "staff:devices.manage",
+  "summary": "Create a 6-digit pairing code (10 min)"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/devices/pair",
+  "access": "dev · pairing code",
+  "summary": "Device redeems pairing code → __Secure-bp_dev cookie (never in the body)"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/devices/heartbeat",
+  "access": "dev",
+  "summary": "Keep-alive; returns config and pending commands"
+ },
+ {
+  "service": "identity",
+  "method": "DELETE",
+  "path": "/devices/{id}",
+  "access": "staff:devices.manage",
+  "summary": "Disconnect a device (revokes its token, sessions and refresh tokens)"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/me/mfa/totp",
+  "access": "auth · self (customer or staff)",
+  "summary": "Enrol TOTP authenticator"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/me/passkeys",
+  "access": "auth · self (customer or staff)",
+  "summary": "Register a passkey (WebAuthn)"
+ },
+ {
+  "service": "identity",
+  "method": "POST",
+  "path": "/auth/passkey",
+  "access": "auth · any signed-in",
+  "summary": "Sign in with a passkey"
+ },
+ {
+  "service": "identity",
+  "method": "GET",
+  "path": "/staff/auth/csrf",
+  "access": "pub · staff sign-in",
+  "summary": "Code-only route (not in the blueprint before the audit) · built, used by panel"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/venue",
+  "access": "pub",
+  "summary": "Public bar info: address, phone, links, amenities"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/venue/status",
+  "access": "pub",
+  "summary": "Open now? accepting orders? paused? next free slot, demo flag · built, used by panel"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/venue/hours",
+  "access": "pub",
+  "summary": "Weekly hours + upcoming closures · panel calls it (mock only)"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/venue/faqs",
+  "access": "pub",
+  "summary": "FAQ for Visítanos"
+ },
+ {
+  "service": "venue",
+  "method": "PATCH",
+  "path": "/venue",
+  "access": "staff:settings.manage",
+  "summary": "Edit bar data (address, phone, links)"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/venue/settings",
+  "access": "staff",
+  "summary": "Ordering rules, demo mode, payment toggles · panel calls it (mock only)"
+ },
+ {
+  "service": "venue",
+  "method": "PATCH",
+  "path": "/venue/settings",
+  "access": "staff:settings.manage",
+  "summary": "Toggle demo mode, payments, sound, auto sold-out"
+ },
+ {
+  "service": "venue",
+  "method": "PATCH",
+  "path": "/venue/order-rules",
+  "access": "staff:hours.manage",
+  "summary": "Prep time, last order, max per 15 min"
+ },
+ {
+  "service": "venue",
+  "method": "PUT",
+  "path": "/venue/hours",
+  "access": "staff:hours.manage",
+  "summary": "Replace weekly schedule"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/venue/closures",
+  "access": "staff:hours.manage",
+  "summary": "List special closures"
+ },
+ {
+  "service": "venue",
+  "method": "POST",
+  "path": "/venue/closures",
+  "access": "staff:hours.manage",
+  "summary": "Add special closure / custom hours"
+ },
+ {
+  "service": "venue",
+  "method": "DELETE",
+  "path": "/venue/closures/{id}",
+  "access": "staff:hours.manage",
+  "summary": "Remove closure"
+ },
+ {
+  "service": "venue",
+  "method": "POST",
+  "path": "/venue/pause",
+  "access": "staff:orders.pause",
+  "summary": "Pause online orders (15 / 30 min / rest of day) · built, used by panel"
+ },
+ {
+  "service": "venue",
+  "method": "DELETE",
+  "path": "/venue/pause",
+  "access": "staff:orders.pause",
+  "summary": "Resume online orders · built, used by panel"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/demo-codes",
+  "access": "staff:settings.manage",
+  "summary": "List test codes"
+ },
+ {
+  "service": "venue",
+  "method": "POST",
+  "path": "/demo-codes",
+  "access": "staff:settings.manage",
+  "summary": "Create a test code"
+ },
+ {
+  "service": "venue",
+  "method": "GET",
+  "path": "/tables",
+  "access": "staff:orders.view",
+  "summary": "Zones and tables for StaffTake"
+ },
+ {
+  "service": "venue",
+  "method": "PUT",
+  "path": "/tables",
+  "access": "staff:settings.manage",
+  "summary": "Edit zones / tables"
+ },
+ {
+  "service": "venue",
+  "method": "PUT",
+  "path": "/venue/faqs",
+  "access": "staff:content.manage",
+  "summary": "Edit FAQ"
+ },
+ {
+  "service": "venue",
+  "method": "POST",
+  "path": "/integrations/google-business/sync",
+  "access": "staff:integrations.manage",
+  "summary": "Push hours & closures to Google Business Profile"
+ },
+ {
+  "service": "catalog",
+  "method": "GET",
+  "path": "/menu",
+  "access": "pub",
+  "summary": "Public menu: categories, products, variants, allergens (?locale, ?exclude_allergens)"
+ },
+ {
+  "service": "catalog",
+  "method": "GET",
+  "path": "/menu/today",
+  "access": "pub",
+  "summary": "Hoy en la barra: plato del día, temporada, de la casa"
+ },
+ {
+  "service": "catalog",
+  "method": "GET",
+  "path": "/products/{id}",
+  "access": "pub",
+  "summary": "Dish detail with allergens, photos and pairings"
+ },
+ {
+  "service": "catalog",
+  "method": "GET",
+  "path": "/allergens",
+  "access": "pub",
+  "summary": "The 14 EU allergens"
+ },
+ {
+  "service": "catalog",
+  "method": "GET",
+  "path": "/admin/products",
+  "access": "staff:catalog.manage",
+  "summary": "All products incl. hidden, bar-only, stock levels · panel calls it (mock only)"
+ },
+ {
+  "service": "catalog",
+  "method": "POST",
+  "path": "/categories",
+  "access": "staff:catalog.manage",
+  "summary": "Create category"
+ },
+ {
+  "service": "catalog",
+  "method": "PATCH",
+  "path": "/categories/{id}",
+  "access": "staff:catalog.manage",
+  "summary": "Rename / reorder / hide category"
+ },
+ {
+  "service": "catalog",
+  "method": "POST",
+  "path": "/products",
+  "access": "staff:catalog.manage",
+  "summary": "Create product"
+ },
+ {
+  "service": "catalog",
+  "method": "PATCH",
+  "path": "/products/{id}",
+  "access": "staff:catalog.manage",
+  "summary": "Edit name, description, badge, visibility"
+ },
+ {
+  "service": "catalog",
+  "method": "PUT",
+  "path": "/products/{id}/variants",
+  "access": "staff:catalog.manage",
+  "summary": "Replace variants & prices (writes price_history)"
+ },
+ {
+  "service": "catalog",
+  "method": "PUT",
+  "path": "/products/{id}/allergens",
+  "access": "staff:catalog.manage",
+  "summary": "Set allergens & traces"
+ },
+ {
+  "service": "catalog",
+  "method": "POST",
+  "path": "/products/{id}/media",
+  "access": "staff:catalog.manage",
+  "summary": "Get signed upload URL for a dish photo"
+ },
+ {
+  "service": "catalog",
+  "method": "PUT",
+  "path": "/products/{id}/pairings",
+  "access": "staff:catalog.manage",
+  "summary": "Set “Va bien con”"
+ },
+ {
+  "service": "catalog",
+  "method": "POST",
+  "path": "/products/{id}/archive",
+  "access": "staff:catalog.manage",
+  "summary": "Archive product"
+ },
+ {
+  "service": "catalog",
+  "method": "PATCH",
+  "path": "/products/{id}/availability",
+  "access": "staff:products.soldout",
+  "summary": "Mark sold out / available again · panel calls it (mock only)"
+ },
+ {
+  "service": "catalog",
+  "method": "PUT",
+  "path": "/daily-features",
+  "access": "staff:catalog.manage",
+  "summary": "Set today’s plato del día & specials"
+ },
+ {
+  "service": "catalog",
+  "method": "PUT",
+  "path": "/translations/{entity}/{id}",
+  "access": "staff:catalog.manage",
+  "summary": "Save translations (gl, en, pt)"
+ },
+ {
+  "service": "catalog",
+  "method": "PUT",
+  "path": "/products/{id}/modifiers",
+  "access": "staff:catalog.manage",
+  "summary": "Attach modifier groups"
+ },
+ {
+  "service": "catalog",
+  "method": "POST",
+  "path": "/bundles",
+  "access": "staff:catalog.manage",
+  "summary": "Create combo / menú del día"
+ },
+ {
+  "service": "catalog",
+  "method": "POST",
+  "path": "/price-rules",
+  "access": "staff:catalog.manage",
+  "summary": "Create happy-hour rule"
+ },
+ {
+  "service": "inventory",
+  "method": "GET",
+  "path": "/stock",
+  "access": "staff:stock.adjust",
+  "summary": "Inventory with levels, minimums, ‘used in’"
+ },
+ {
+  "service": "inventory",
+  "method": "POST",
+  "path": "/stock/items",
+  "access": "staff:stock.manage",
+  "summary": "Create stock item"
+ },
+ {
+  "service": "inventory",
+  "method": "PATCH",
+  "path": "/stock/items/{id}",
+  "access": "staff:stock.manage",
+  "summary": "Edit unit, minimum, tracking"
+ },
+ {
+  "service": "inventory",
+  "method": "POST",
+  "path": "/stock/movements",
+  "access": "staff:stock.adjust",
+  "summary": "Entrada / merma / recuento for one item"
+ },
+ {
+  "service": "inventory",
+  "method": "GET",
+  "path": "/stock/movements",
+  "access": "staff:stock.adjust",
+  "summary": "Movement history (filter item, kind, dates)"
+ },
+ {
+  "service": "inventory",
+  "method": "POST",
+  "path": "/stock/counts",
+  "access": "staff:stock.adjust",
+  "summary": "Start a full count (Hacer recuento)"
+ },
+ {
+  "service": "inventory",
+  "method": "PUT",
+  "path": "/stock/counts/{id}/lines",
+  "access": "staff:stock.adjust",
+  "summary": "Enter counted quantities"
+ },
+ {
+  "service": "inventory",
+  "method": "POST",
+  "path": "/stock/counts/{id}/close",
+  "access": "staff:stock.adjust",
+  "summary": "Close count → adjustment movements"
+ },
+ {
+  "service": "inventory",
+  "method": "PUT",
+  "path": "/products/{id}/recipe",
+  "access": "staff:stock.manage",
+  "summary": "Set stock deduction per variant (e.g. 250 g pulpo)"
+ },
+ {
+  "service": "inventory",
+  "method": "GET",
+  "path": "/suppliers",
+  "access": "staff:stock.adjust",
+  "summary": "List suppliers"
+ },
+ {
+  "service": "inventory",
+  "method": "POST",
+  "path": "/suppliers",
+  "access": "staff:stock.manage",
+  "summary": "Add supplier"
+ },
+ {
+  "service": "inventory",
+  "method": "GET",
+  "path": "/shopping-list",
+  "access": "staff:stock.adjust",
+  "summary": "Current list (auto from items below minimum)"
+ },
+ {
+  "service": "inventory",
+  "method": "PATCH",
+  "path": "/shopping-list/items/{id}",
+  "access": "staff:stock.adjust",
+  "summary": "Tick / change quantity"
+ },
+ {
+  "service": "inventory",
+  "method": "POST",
+  "path": "/shopping-list/share",
+  "access": "staff:stock.manage",
+  "summary": "Create share link (Compartir lista)"
+ },
+ {
+  "service": "inventory",
+  "method": "GET",
+  "path": "/share/{token}",
+  "access": "pub",
+  "summary": "Read-only shared list"
+ },
+ {
+  "service": "inventory",
+  "method": "POST",
+  "path": "/stock/lookup-barcode",
+  "access": "staff:stock.adjust",
+  "summary": "Find stock item by barcode"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/pickup-slots",
+  "access": "pub",
+  "summary": "Free pickup times for a date (respects capacity, hours, pauses)"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/orders/quote",
+  "access": "pub",
+  "summary": "Validate cart: prices, availability, slot, demo code"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/orders",
+  "access": "pub",
+  "summary": "Place pickup order (guest or customer) → number + tracking token"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/orders/{id}",
+  "access": "guest · order token",
+  "summary": "Order status & lines (Confirmation tracker)"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/orders/{id}/events",
+  "access": "guest · order token",
+  "summary": "SSE stream of status changes"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/me/orders",
+  "access": "auth",
+  "summary": "My recent orders"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/me/orders/{id}/repeat",
+  "access": "auth",
+  "summary": "Rebuild cart from a past order"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/console/orders",
+  "access": "staff:orders.view",
+  "summary": "Live board: new, in progress, ready (late flags)"
+ },
+ {
+  "service": "realtime",
+  "method": "GET",
+  "path": "/console/stream",
+  "access": "staff:orders.view",
+  "summary": "WebSocket: new orders, status, sold-out, pause, sound cue · built, used by panel"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/orders/{id}/status",
+  "access": "staff:console.status",
+  "summary": "Empezar a preparar · Marcar listo · Entregado"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/orders/{id}/cancel",
+  "access": "staff:orders.cancel",
+  "summary": "Cancel with reason (releases slot, notifies customer)"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/staff/orders",
+  "access": "staff:orders.take",
+  "summary": "Open bar / table / phone ticket"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/orders/{id}/items",
+  "access": "staff:orders.take",
+  "summary": "Add lines to an open ticket"
+ },
+ {
+  "service": "ordering",
+  "method": "PATCH",
+  "path": "/orders/{id}/items/{itemId}",
+  "access": "staff:orders.take",
+  "summary": "Change qty or note (unsent lines)"
+ },
+ {
+  "service": "ordering",
+  "method": "DELETE",
+  "path": "/orders/{id}/items/{itemId}",
+  "access": "staff:orders.take",
+  "summary": "Void a line (sent lines need orders.cancel)"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/orders/{id}/send-to-kitchen",
+  "access": "staff:orders.take",
+  "summary": "Send new lines to kitchen"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/orders/{id}/items/{itemId}/served",
+  "access": "staff:orders.take",
+  "summary": "Mark line served"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/orders",
+  "access": "staff:orders.view",
+  "summary": "Search orders (nº, name, phone; period, channel, status, limit) — dashboard uses period=today · built, used by panel"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/orders/{id}/timeline",
+  "access": "staff:orders.view",
+  "summary": "Status history with person and device"
+ },
+ {
+  "service": "ordering",
+  "method": "GET",
+  "path": "/display/ready",
+  "access": "dev",
+  "summary": "Ready-for-pickup numbers for the TV board"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/qr/{token}/orders",
+  "access": "pub",
+  "summary": "Order from a table QR"
+ },
+ {
+  "service": "ordering",
+  "method": "POST",
+  "path": "/sync",
+  "access": "dev",
+  "summary": "Replay offline console operations"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/orders/{id}/payment-intent",
+  "access": "guest · order token",
+  "summary": "Start online card / wallet / Bizum payment"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/webhooks/payments/{provider}",
+  "access": "hook",
+  "summary": "Provider webhook (intent succeeded / failed / refunded)"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/orders/{id}/payments",
+  "access": "staff:payments.collect",
+  "summary": "Record payment: cash or card terminal"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/orders/{id}/split",
+  "access": "staff:payments.collect",
+  "summary": "Split bill (equal, by item, amount)"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/orders/{id}/comps",
+  "access": "staff:payments.comp",
+  "summary": "Invitación / discount"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/payments/{id}/refunds",
+  "access": "staff:payments.refund",
+  "summary": "Refund (online via provider; cash recorded)"
+ },
+ {
+  "service": "payments",
+  "method": "GET",
+  "path": "/shifts/current",
+  "access": "staff:shifts.manage",
+  "summary": "Current shift totals by method"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/shifts",
+  "access": "staff:shifts.manage",
+  "summary": "Open shift with float"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/shifts/{id}/close",
+  "access": "staff:shifts.manage",
+  "summary": "Close shift with counted cash"
+ },
+ {
+  "service": "payments",
+  "method": "GET",
+  "path": "/me/payment-methods",
+  "access": "auth",
+  "summary": "Saved cards (brand, last 4)"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/me/payment-methods/setup",
+  "access": "auth",
+  "summary": "Save a card via provider setup intent"
+ },
+ {
+  "service": "payments",
+  "method": "DELETE",
+  "path": "/me/payment-methods/{id}",
+  "access": "auth",
+  "summary": "Remove saved card"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/gift-cards",
+  "access": "pub",
+  "summary": "Buy a gift card"
+ },
+ {
+  "service": "payments",
+  "method": "POST",
+  "path": "/gift-cards/redeem",
+  "access": "guest · order token",
+  "summary": "Apply gift card to an order"
+ },
+ {
+  "service": "customers",
+  "method": "GET",
+  "path": "/customers",
+  "access": "staff:customers.view",
+  "summary": "Customer list (phones masked), filter account / guest"
+ },
+ {
+  "service": "customers",
+  "method": "GET",
+  "path": "/customers/{id}",
+  "access": "staff:customers.view",
+  "summary": "Customer detail with order count and usual items"
+ },
+ {
+  "service": "identity",
+  "method": "PATCH",
+  "path": "/me",
+  "access": "auth",
+  "summary": "Update name, phone, email"
+ },
+ {
+  "service": "customers",
+  "method": "PATCH",
+  "path": "/me/preferences",
+  "access": "auth",
+  "summary": "Notify when ready, payment, language, allergen filter"
+ },
+ {
+  "service": "customers",
+  "method": "POST",
+  "path": "/me/consents",
+  "access": "auth",
+  "summary": "Record consent (privacy, marketing, push)"
+ },
+ {
+  "service": "customers",
+  "method": "POST",
+  "path": "/me/data-export",
+  "access": "auth",
+  "summary": "Request my data (GDPR access)"
+ },
+ {
+  "service": "identity",
+  "method": "DELETE",
+  "path": "/me",
+  "access": "auth",
+  "summary": "Delete my account and data (GDPR erasure)"
+ },
+ {
+  "service": "customers",
+  "method": "GET",
+  "path": "/data-requests",
+  "access": "staff:customers.privacy",
+  "summary": "Pending GDPR requests"
+ },
+ {
+  "service": "customers",
+  "method": "PATCH",
+  "path": "/data-requests/{id}",
+  "access": "staff:customers.privacy",
+  "summary": "Resolve request (export / anonymise)"
+ },
+ {
+  "service": "customers",
+  "method": "GET",
+  "path": "/me/loyalty",
+  "access": "auth",
+  "summary": "My stamps and rewards"
+ },
+ {
+  "service": "customers",
+  "method": "POST",
+  "path": "/orders/{id}/feedback",
+  "access": "guest · order token",
+  "summary": "Rate an order after pickup"
+ },
+ {
+  "service": "content",
+  "method": "GET",
+  "path": "/events",
+  "access": "pub",
+  "summary": "Agenda: upcoming events"
+ },
+ {
+  "service": "content",
+  "method": "GET",
+  "path": "/events/{id}",
+  "access": "pub",
+  "summary": "Event detail"
+ },
+ {
+  "service": "content",
+  "method": "GET",
+  "path": "/events/{id}.ics",
+  "access": "pub",
+  "summary": "Add to calendar file"
+ },
+ {
+  "service": "content",
+  "method": "POST",
+  "path": "/events",
+  "access": "staff:content.manage",
+  "summary": "Create event"
+ },
+ {
+  "service": "content",
+  "method": "PATCH",
+  "path": "/events/{id}",
+  "access": "staff:content.manage",
+  "summary": "Edit / publish event"
+ },
+ {
+  "service": "content",
+  "method": "DELETE",
+  "path": "/events/{id}",
+  "access": "staff:content.manage",
+  "summary": "Delete event"
+ },
+ {
+  "service": "content",
+  "method": "GET",
+  "path": "/pages/{slug}",
+  "access": "pub",
+  "summary": "Page content (Historia)"
+ },
+ {
+  "service": "content",
+  "method": "PUT",
+  "path": "/pages/{slug}",
+  "access": "staff:content.manage",
+  "summary": "Edit page"
+ },
+ {
+  "service": "content",
+  "method": "POST",
+  "path": "/media/uploads",
+  "access": "staff:content.manage",
+  "summary": "Signed upload URL for images"
+ },
+ {
+  "service": "content",
+  "method": "POST",
+  "path": "/social/posts",
+  "access": "staff:content.manage",
+  "summary": "Schedule Instagram post of plato del día"
+ },
+ {
+  "service": "content",
+  "method": "POST",
+  "path": "/events/{id}/rsvp",
+  "access": "auth",
+  "summary": "RSVP to an event"
+ },
+ {
+  "service": "notify",
+  "method": "GET",
+  "path": "/push/vapid-key",
+  "access": "pub",
+  "summary": "Public VAPID key"
+ },
+ {
+  "service": "notify",
+  "method": "POST",
+  "path": "/push/subscriptions",
+  "access": "pub",
+  "summary": "Subscribe (guest: one order; customer/staff: device)"
+ },
+ {
+  "service": "notify",
+  "method": "DELETE",
+  "path": "/push/subscriptions/{id}",
+  "access": "pub",
+  "summary": "Unsubscribe"
+ },
+ {
+  "service": "notify",
+  "method": "GET",
+  "path": "/alert-rules",
+  "access": "staff:settings.manage",
+  "summary": "Staff alert rules (sound, push)"
+ },
+ {
+  "service": "notify",
+  "method": "PUT",
+  "path": "/alert-rules",
+  "access": "staff:settings.manage",
+  "summary": "Edit staff alert rules"
+ },
+ {
+  "service": "notify",
+  "method": "POST",
+  "path": "/webhooks/whatsapp",
+  "access": "hook",
+  "summary": "WhatsApp Cloud API inbound messages & statuses"
+ },
+ {
+  "service": "notify",
+  "method": "POST",
+  "path": "/webhooks/sms/{provider}",
+  "access": "hook",
+  "summary": "SMS delivery receipts"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/reports/today",
+  "access": "staff:reports.view",
+  "summary": "Resumen KPIs: orders today (new / in progress), app sales, average ticket, App vs WhatsApp (pending until 7-day count) · built, used by panel"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/reports/summary",
+  "access": "staff:reports.view",
+  "summary": "KPIs for a period (orders, sales, % on time)"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/reports/orders-by-day",
+  "access": "staff:reports.view",
+  "summary": "Orders per day, App vs Barra y mesa"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/reports/top-products",
+  "access": "staff:reports.view",
+  "summary": "Lo más pedido"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/reports/peak-hours",
+  "access": "staff:reports.view",
+  "summary": "Horas punta and late orders"
+ },
+ {
+  "service": "reports",
+  "method": "PUT",
+  "path": "/reports/channel-tallies",
+  "access": "staff:reports.view",
+  "summary": "Enter WhatsApp count for App vs WhatsApp"
+ },
+ {
+  "service": "reports",
+  "method": "POST",
+  "path": "/exports",
+  "access": "staff:reports.view",
+  "summary": "Request export (orders CSV, report)"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/exports/{id}",
+  "access": "staff:reports.view",
+  "summary": "Export status + short-lived download URL"
+ },
+ {
+  "service": "reports",
+  "method": "POST",
+  "path": "/analytics/events",
+  "access": "pub",
+  "summary": "Cookieless page/funnel events"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/reports/margins",
+  "access": "staff:reports.view",
+  "summary": "Margin per dish (escandallo)"
+ },
+ {
+  "service": "reports",
+  "method": "GET",
+  "path": "/reports/forecast",
+  "access": "staff:reports.view",
+  "summary": "Prep list for tomorrow"
+ },
+ {
+  "service": "ops",
+  "method": "GET",
+  "path": "/audit-log",
+  "access": "staff:audit.view",
+  "summary": "Who changed what (filter actor, entity, action)"
+ },
+ {
+  "service": "ops",
+  "method": "GET",
+  "path": "/feature-flags",
+  "access": "staff",
+  "summary": "Flags for this venue"
+ },
+ {
+  "service": "ops",
+  "method": "GET",
+  "path": "/healthz",
+  "access": "pub",
+  "summary": "Liveness / readiness"
+ },
+ {
+  "service": "ops",
+  "method": "POST",
+  "path": "/approvals",
+  "access": "staff:orders.take",
+  "summary": "Request owner approval (cancel / comp)"
+ },
+ {
+  "service": "ops",
+  "method": "POST",
+  "path": "/approvals/{id}/decide",
+  "access": "staff:orders.cancel",
+  "summary": "Approve / reject with owner PIN"
+ },
+ {
+  "service": "ops",
+  "method": "POST",
+  "path": "/internal/jobs/close-business-day",
+  "access": "sys",
+  "summary": "Nightly: roll counters, aggregates, Z report"
+ },
+ {
+  "service": "ops",
+  "method": "GET",
+  "path": "/readyz",
+  "access": "pub",
+  "summary": "Code-only route (not in the blueprint before the audit)"
+ },
+ {
+  "service": "ops",
+  "method": "GET",
+  "path": "/api/health-check",
+  "access": "pub",
+  "summary": "Code-only route (not in the blueprint before the audit)"
+ },
+ {
+  "service": "fiscal",
+  "method": "POST",
+  "path": "/orders/{id}/invoice",
+  "access": "staff:payments.collect",
+  "summary": "Issue simplified or full invoice (Veri*factu record + QR)"
+ },
+ {
+  "service": "fiscal",
+  "method": "GET",
+  "path": "/invoices",
+  "access": "staff:fiscal.manage",
+  "summary": "Invoice book"
+ },
+ {
+  "service": "fiscal",
+  "method": "POST",
+  "path": "/invoices/{id}/rectify",
+  "access": "staff:fiscal.manage",
+  "summary": "Corrective invoice"
+ },
+ {
+  "service": "fiscal",
+  "method": "POST",
+  "path": "/z-reports",
+  "access": "staff:shifts.manage",
+  "summary": "Generate Z report for a shift / day"
+ },
+ {
+  "service": "fiscal",
+  "method": "POST",
+  "path": "/accounting/exports",
+  "access": "staff:fiscal.manage",
+  "summary": "Push period to Holded / A3 / QuickBooks"
+ },
+ {
+  "service": "growth",
+  "method": "POST",
+  "path": "/promotions",
+  "access": "staff:growth.manage",
+  "summary": "Create promo code"
+ },
+ {
+  "service": "growth",
+  "method": "POST",
+  "path": "/orders/quote/promo",
+  "access": "pub",
+  "summary": "Validate promo code on a cart"
+ },
+ {
+  "service": "growth",
+  "method": "PUT",
+  "path": "/loyalty/program",
+  "access": "staff:growth.manage",
+  "summary": "Configure stamp card"
+ },
+ {
+  "service": "growth",
+  "method": "POST",
+  "path": "/loyalty/cards/{id}/redeem",
+  "access": "staff:payments.comp",
+  "summary": "Redeem free ración at the bar"
+ },
+ {
+  "service": "growth",
+  "method": "GET",
+  "path": "/feedback",
+  "access": "staff:reports.view",
+  "summary": "Ratings and comments"
+ },
+ {
+  "service": "growth",
+  "method": "POST",
+  "path": "/review-requests/send",
+  "access": "sys",
+  "summary": "Send review request after good rating"
+ },
+ {
+  "service": "booking",
+  "method": "POST",
+  "path": "/reservations",
+  "access": "pub",
+  "summary": "Request a table (groups, match days)"
+ },
+ {
+  "service": "booking",
+  "method": "GET",
+  "path": "/reservations",
+  "access": "staff:reservations.manage",
+  "summary": "Reservations for a day"
+ },
+ {
+  "service": "booking",
+  "method": "PATCH",
+  "path": "/reservations/{id}",
+  "access": "staff:reservations.manage",
+  "summary": "Confirm / seat / no-show"
+ },
+ {
+  "service": "booking",
+  "method": "POST",
+  "path": "/tables/{id}/qr",
+  "access": "staff:settings.manage",
+  "summary": "Generate / rotate table QR"
+ },
+ {
+  "service": "booking",
+  "method": "POST",
+  "path": "/waitlist",
+  "access": "auth",
+  "summary": "Notify me when orders reopen"
+ },
+ {
+  "service": "staffing",
+  "method": "POST",
+  "path": "/timeclock/clock-in",
+  "access": "staff:timeclock.self",
+  "summary": "Clock in with PIN"
+ },
+ {
+  "service": "staffing",
+  "method": "POST",
+  "path": "/timeclock/clock-out",
+  "access": "staff:timeclock.self",
+  "summary": "Clock out"
+ },
+ {
+  "service": "staffing",
+  "method": "GET",
+  "path": "/timeclock/entries",
+  "access": "staff:schedule.manage",
+  "summary": "Working-time records (exportable for inspection)"
+ },
+ {
+  "service": "staffing",
+  "method": "PATCH",
+  "path": "/timeclock/entries/{id}",
+  "access": "staff:schedule.manage",
+  "summary": "Correct an entry (keeps history)"
+ },
+ {
+  "service": "staffing",
+  "method": "PUT",
+  "path": "/rota",
+  "access": "staff:schedule.manage",
+  "summary": "Publish week rota"
+ },
+ {
+  "service": "staffing",
+  "method": "GET",
+  "path": "/me/rota",
+  "access": "staff:timeclock.self",
+  "summary": "My upcoming shifts (+ .ics feed)"
+ },
+ {
+  "service": "staffing",
+  "method": "POST",
+  "path": "/tips/pools/{id}/close",
+  "access": "staff:schedule.manage",
+  "summary": "Close tip pool and allocate"
+ },
+ {
+  "service": "procurement",
+  "method": "POST",
+  "path": "/purchase-orders",
+  "access": "staff:procurement.manage",
+  "summary": "Create PO from shopping list"
+ },
+ {
+  "service": "procurement",
+  "method": "POST",
+  "path": "/purchase-orders/{id}/send",
+  "access": "staff:procurement.manage",
+  "summary": "Send PO by email / WhatsApp"
+ },
+ {
+  "service": "procurement",
+  "method": "POST",
+  "path": "/purchase-orders/{id}/receive",
+  "access": "staff:stock.adjust",
+  "summary": "Receive goods → stock entries"
+ },
+ {
+  "service": "procurement",
+  "method": "POST",
+  "path": "/supplier-invoices",
+  "access": "staff:procurement.manage",
+  "summary": "Upload delivery note / invoice for OCR"
+ },
+ {
+  "service": "channels",
+  "method": "POST",
+  "path": "/webhooks/aggregators/{provider}",
+  "access": "hook",
+  "summary": "Glovo / Uber Eats / Just Eat order ingest"
+ },
+ {
+  "service": "channels",
+  "method": "POST",
+  "path": "/channels/{id}/menu-sync",
+  "access": "staff:integrations.manage",
+  "summary": "Push menu & sold-out to an aggregator"
+ },
+ {
+  "service": "channels",
+  "method": "GET",
+  "path": "/integrations",
+  "access": "staff:integrations.manage",
+  "summary": "Connected integrations and health"
+ },
+ {
+  "service": "channels",
+  "method": "POST",
+  "path": "/api-keys",
+  "access": "staff:integrations.manage",
+  "summary": "Create API key (scoped)"
+ },
+ {
+  "service": "channels",
+  "method": "POST",
+  "path": "/webhook-subscriptions",
+  "access": "staff:integrations.manage",
+  "summary": "Subscribe a URL to events (order.*, menu.*)"
+ },
+ {
+  "service": "channels",
+  "method": "GET",
+  "path": "/public/orders",
+  "access": "staff:integrations.manage",
+  "summary": "Read orders for integrations"
+ },
+ {
+  "service": "hardware",
+  "method": "GET",
+  "path": "/printers",
+  "access": "staff:hardware.manage",
+  "summary": "Printers and status"
+ },
+ {
+  "service": "hardware",
+  "method": "POST",
+  "path": "/printers",
+  "access": "staff:hardware.manage",
+  "summary": "Add printer"
+ },
+ {
+  "service": "hardware",
+  "method": "GET",
+  "path": "/print-jobs/next",
+  "access": "dev",
+  "summary": "Print bridge pulls the next job (long-poll)"
+ },
+ {
+  "service": "hardware",
+  "method": "POST",
+  "path": "/print-jobs/{id}/ack",
+  "access": "dev",
+  "summary": "Bridge confirms printed / failed"
+ },
+ {
+  "service": "hardware",
+  "method": "PUT",
+  "path": "/stations",
+  "access": "staff:hardware.manage",
+  "summary": "Stations and product routing"
+ },
+ {
+  "service": "hardware",
+  "method": "GET",
+  "path": "/stations/{id}/queue",
+  "access": "staff:orders.view",
+  "summary": "KDS queue for one station"
+ },
+ {
+  "service": "intel",
+  "method": "POST",
+  "path": "/ai/drafts",
+  "access": "staff:catalog.manage",
+  "summary": "Draft description / translation / caption (owner approves)"
+ },
+ {
+  "service": "intel",
+  "method": "POST",
+  "path": "/ai/drafts/{id}/accept",
+  "access": "staff:catalog.manage",
+  "summary": "Accept a draft into the menu or post"
+ },
+ {
+  "service": "intel",
+  "method": "PUT",
+  "path": "/fixture-feeds",
+  "access": "staff:content.manage",
+  "summary": "Teams to follow for agenda auto-events"
+ },
+ {
+  "service": "intel",
+  "method": "POST",
+  "path": "/internal/jobs/weather-sync",
+  "access": "sys",
+  "summary": "Pull forecast for the venue"
+ },
+ {
+  "service": "intel",
+  "method": "POST",
+  "path": "/internal/jobs/forecast",
+  "access": "sys",
+  "summary": "Nightly demand forecast"
+ }
+]

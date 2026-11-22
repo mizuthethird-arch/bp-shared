@@ -1,14 +1,124 @@
 {
   "name": "@barpraza/contracts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "openapi",
+    "asyncapi.yaml"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build": "pnpm generate && tsc -p tsconfig.json",
+    "typecheck": "pnpm generate && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "generate": "node scripts/generate.mjs",
+    "lint": "spectral lint -r .spectral-openapi.yaml \"openapi/*.yaml\" --fail-severity=error && spectral lint -r .spectral-asyncapi.yaml asyncapi.yaml --fail-severity=error",
+    "breaking": "sh scripts/openapi-diff.sh"
+  },
+  "devDependencies": {
+    "@stoplight/spectral-cli": "6.15.0",
+    "@types/node": "26.6.6",
+    "@vitest/coverage-v8": "5.1.1",
+    "openapi-typescript": "7.10.1",
+    "vitest": "5.1.1",
+    "yaml": "2.9.1"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./asyncapi.yaml": "./asyncapi.yaml",
+    "./openapi/*.yaml": "./openapi/*.yaml",
+    "./booking": {
+      "types": "./dist/generated/booking.d.ts",
+      "default": "./dist/generated/booking.js"
+    },
+    "./catalog": {
+      "types": "./dist/generated/catalog.d.ts",
+      "default": "./dist/generated/catalog.js"
+    },
+    "./channels": {
+      "types": "./dist/generated/channels.d.ts",
+      "default": "./dist/generated/channels.js"
+    },
+    "./content": {
+      "types": "./dist/generated/content.d.ts",
+      "default": "./dist/generated/content.js"
+    },
+    "./customers": {
+      "types": "./dist/generated/customers.d.ts",
+      "default": "./dist/generated/customers.js"
+    },
+    "./fiscal": {
+      "types": "./dist/generated/fiscal.d.ts",
+      "default": "./dist/generated/fiscal.js"
+    },
+    "./gateway": {
+      "types": "./dist/generated/gateway.d.ts",
+      "default": "./dist/generated/gateway.js"
+    },
+    "./growth": {
+      "types": "./dist/generated/growth.d.ts",
+      "default": "./dist/generated/growth.js"
+    },
+    "./hardware": {
+      "types": "./dist/generated/hardware.d.ts",
+      "default": "./dist/generated/hardware.js"
+    },
+    "./identity": {
+      "types": "./dist/generated/identity.d.ts",
+      "default": "./dist/generated/identity.js"
+    },
+    "./intel": {
+      "types": "./dist/generated/intel.d.ts",
+      "default": "./dist/generated/intel.js"
+    },
+    "./inventory": {
+      "types": "./dist/generated/inventory.d.ts",
+      "default": "./dist/generated/inventory.js"
+    },
+    "./notify": {
+      "types": "./dist/generated/notify.d.ts",
+      "default": "./dist/generated/notify.js"
+    },
+    "./ops": {
+      "types": "./dist/generated/ops.d.ts",
+      "default": "./dist/generated/ops.js"
+    },
+    "./ordering": {
+      "types": "./dist/generated/ordering.d.ts",
+      "default": "./dist/generated/ordering.js"
+    },
+    "./payments": {
+      "types": "./dist/generated/payments.d.ts",
+      "default": "./dist/generated/payments.js"
+    },
+    "./procurement": {
+      "types": "./dist/generated/procurement.d.ts",
+      "default": "./dist/generated/procurement.js"
+    },
+    "./realtime": {
+      "types": "./dist/generated/realtime.d.ts",
+      "default": "./dist/generated/realtime.js"
+    },
+    "./reports": {
+      "types": "./dist/generated/reports.d.ts",
+      "default": "./dist/generated/reports.js"
+    },
+    "./staffing": {
+      "types": "./dist/generated/staffing.d.ts",
+      "default": "./dist/generated/staffing.js"
+    },
+    "./venue": {
+      "types": "./dist/generated/venue.d.ts",
+      "default": "./dist/generated/venue.js"
+    }
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

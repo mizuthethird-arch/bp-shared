@@ -1,0 +1,145 @@
+openapi: 3.1.0
+info:
+  title: Bar Praza Realtime API
+  version: 0.1.0
+  description: "HTTP contract of the realtime service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+paths:
+  /console/stream:
+    get:
+      summary: Live console feed (WebSocket upgrade)
+      description: |
+        Requires an allowed Origin, a staff access cookie and the orders.view permission.
+        Refused with 401 (no or invalid session), 403 (Origin or permission) or 404 (other
+        paths). Each message is { type, data, at } with type one of order.created,
+        order.status_changed, menu.availability, venue.status. The server pings every
+        25 seconds and closes a console that does not answer.
+      operationId: consoleStream
+      tags:
+        - venue
+      security:
+        - staffAccessCookie: []
+      responses:
+        "101":
+          description: Switching protocols.
+        "401":
+          description: No valid staff session.
+        "403":
+          description: Origin not allowed, or no orders.view.
+      x-access: admin:orders.view
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+    VenueStatus:
+      type: object
+      required:
+        - accepting_orders
+        - paused
+        - pause
+        - open_now
+        - closes_at
+        - demo_mode
+      properties:
+        accepting_orders:
+          type: boolean
+        paused:
+          type: boolean
+        pause:
+          oneOf:
+            - type: "null"
+            - type: object
+              required:
+                - until
+                - reason
+                - by
+              properties:
+                until:
+                  type:
+                    - string
+                    - "null"
+                  format: date-time
+                reason:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 200
+                by:
+                  type: string
+        open_now:
+          type: boolean
+        closes_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Closing time of the trading session open now, or null when closed.
+        demo_mode:
+          type: boolean
+    PauseRequest:
+      type: object
+      required:
+        - duration
+      additionalProperties: false
+      properties:
+        duration:
+          type: string
+          enum:
+            - 15m
+            - 30m
+            - rest_of_day
+        reason:
+          type: string
+          maxLength: 200
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+tags:
+  - name: realtime
