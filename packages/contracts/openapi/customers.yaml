@@ -1,0 +1,204 @@
+paths:
+  /customers:
+    get:
+      summary: Customer list (phones masked), filter account / guest
+      operationId: getCustomers
+      tags:
+        - customers
+      x-access: admin:customers.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /customers/{id}:
+    get:
+      summary: Customer detail with order count and usual items
+      operationId: getCustomersById
+      tags:
+        - customers
+      x-access: admin:customers.view
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /me/preferences:
+    patch:
+      summary: Notify when ready, payment, language, allergen filter
+      operationId: patchMePreferences
+      tags:
+        - customers
+      x-access: auth
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /me/consents:
+    post:
+      summary: Record consent (privacy, marketing, push)
+      operationId: postMeConsents
+      tags:
+        - customers
+      x-access: auth
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /me/data-export:
+    post:
+      summary: Request my data (GDPR access)
+      operationId: postMeDataExport
+      tags:
+        - customers
+      x-access: auth
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /data-requests:
+    get:
+      summary: Pending GDPR requests
+      operationId: getDataRequests
+      tags:
+        - customers
+      x-access: admin:customers.privacy
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /data-requests/{id}:
+    patch:
+      summary: Resolve request (export / anonymise)
+      operationId: patchDataRequestsById
+      tags:
+        - customers
+      x-access: admin:customers.privacy
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /me/loyalty:
+    get:
+      summary: My stamps and rewards
+      operationId: getMeLoyalty
+      tags:
+        - customers
+      x-access: auth
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /orders/{id}/feedback:
+    post:
+      summary: Rate an order after pickup
+      operationId: postOrdersByIdFeedback
+      tags:
+        - customers
+      x-access: pub
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+openapi: 3.1.0
+info:
+  title: Bar Praza Customers API
+  version: 0.1.0
+  description: "HTTP contract of the customers service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+tags:
+  - name: customers

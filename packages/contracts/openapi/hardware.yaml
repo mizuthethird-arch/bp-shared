@@ -1,0 +1,160 @@
+paths:
+  /printers:
+    get:
+      summary: Printers and status
+      operationId: getPrinters
+      tags:
+        - hardware
+      x-access: admin:hardware.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Add printer
+      operationId: postPrinters
+      tags:
+        - hardware
+      x-access: admin:hardware.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /print-jobs/next:
+    get:
+      summary: Print bridge pulls the next job (long-poll)
+      operationId: getPrintJobsNext
+      tags:
+        - hardware
+      x-access: auth
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /print-jobs/{id}/ack:
+    post:
+      summary: Bridge confirms printed / failed
+      operationId: postPrintJobsByIdAck
+      tags:
+        - hardware
+      x-access: auth
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /stations:
+    put:
+      summary: Stations and product routing
+      operationId: putStations
+      tags:
+        - hardware
+      x-access: admin:hardware.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /stations/{id}/queue:
+    get:
+      summary: KDS queue for one station
+      operationId: getStationsByIdQueue
+      tags:
+        - hardware
+      x-access: admin:orders.view
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+openapi: 3.1.0
+info:
+  title: Bar Praza Hardware API
+  version: 0.1.0
+  description: "HTTP contract of the hardware service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+tags:
+  - name: hardware

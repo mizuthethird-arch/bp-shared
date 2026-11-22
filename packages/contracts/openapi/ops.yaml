@@ -1,0 +1,181 @@
+paths:
+  /audit-log:
+    get:
+      summary: Who changed what (filter actor, entity, action)
+      operationId: getAuditLog
+      tags:
+        - ops
+      x-access: admin:audit.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /feature-flags:
+    get:
+      summary: Flags for this venue
+      operationId: getFeatureFlags
+      tags:
+        - ops
+      x-access: auth
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /healthz:
+    get:
+      summary: Liveness / readiness
+      operationId: getHealthz
+      tags:
+        - ops
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+  /approvals:
+    post:
+      summary: Request owner approval (cancel / comp)
+      operationId: postApprovals
+      tags:
+        - ops
+      x-access: admin:orders.take
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /approvals/{id}/decide:
+    post:
+      summary: Approve / reject with owner PIN
+      operationId: postApprovalsByIdDecide
+      tags:
+        - ops
+      x-access: admin:orders.cancel
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /internal/jobs/close-business-day:
+    post:
+      summary: "Nightly: roll counters, aggregates, Z report"
+      operationId: postInternalJobsCloseBusinessDay
+      tags:
+        - ops
+      x-access: sys
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /readyz:
+    get:
+      summary: "Readiness: the database answers"
+      operationId: getReadyz
+      tags:
+        - ops
+      x-access: pub
+      responses:
+        "200":
+          description: Healthy.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+        "503":
+          description: Not ready.
+  /api/health-check:
+    get:
+      summary: Code-only route (not in the blueprint before the audit)
+      operationId: getApiHealthCheck
+      tags:
+        - ops
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+openapi: 3.1.0
+info:
+  title: Bar Praza Ops API
+  version: 0.1.0
+  description: "HTTP contract of the ops service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+tags:
+  - name: ops

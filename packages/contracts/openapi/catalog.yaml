@@ -1,0 +1,417 @@
+paths:
+  /menu:
+    get:
+      summary: "Public menu: categories, products, variants, allergens (?locale, ?exclude_allergens)"
+      operationId: getMenu
+      tags:
+        - catalog
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+  /menu/today:
+    get:
+      summary: "Hoy en la barra: plato del día, temporada, de la casa"
+      operationId: getMenuToday
+      tags:
+        - catalog
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+  /products/{id}:
+    get:
+      summary: Dish detail with allergens, photos and pairings
+      operationId: getProductsById
+      tags:
+        - catalog
+      x-access: pub
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+    patch:
+      summary: Edit name, description, badge, visibility
+      operationId: patchProductsById
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /allergens:
+    get:
+      summary: The 14 EU allergens
+      operationId: getAllergens
+      tags:
+        - catalog
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+  /admin/products:
+    get:
+      summary: All products incl. hidden, bar-only, stock levels · panel calls it (mock only)
+      operationId: getAdminProducts
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /categories:
+    post:
+      summary: Create category
+      operationId: postCategories
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /categories/{id}:
+    patch:
+      summary: Rename / reorder / hide category
+      operationId: patchCategoriesById
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products:
+    post:
+      summary: Create product
+      operationId: postProducts
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products/{id}/variants:
+    put:
+      summary: Replace variants & prices (writes price_history)
+      operationId: putProductsByIdVariants
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products/{id}/allergens:
+    put:
+      summary: Set allergens & traces
+      operationId: putProductsByIdAllergens
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products/{id}/media:
+    post:
+      summary: Get signed upload URL for a dish photo
+      operationId: postProductsByIdMedia
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products/{id}/pairings:
+    put:
+      summary: Set “Va bien con”
+      operationId: putProductsByIdPairings
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products/{id}/archive:
+    post:
+      summary: Archive product
+      operationId: postProductsByIdArchive
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products/{id}/availability:
+    patch:
+      summary: Mark sold out / available again · panel calls it (mock only)
+      operationId: patchProductsByIdAvailability
+      tags:
+        - catalog
+      x-access: admin:products.soldout
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /daily-features:
+    put:
+      summary: Set today’s plato del día & specials
+      operationId: putDailyFeatures
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /translations/{entity}/{id}:
+    put:
+      summary: Save translations (gl, en, pt)
+      operationId: putTranslationsByEntityById
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: entity
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /products/{id}/modifiers:
+    put:
+      summary: Attach modifier groups
+      operationId: putProductsByIdModifiers
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /bundles:
+    post:
+      summary: Create combo / menú del día
+      operationId: postBundles
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /price-rules:
+    post:
+      summary: Create happy-hour rule
+      operationId: postPriceRules
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+openapi: 3.1.0
+info:
+  title: Bar Praza Catalog API
+  version: 0.1.0
+  description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+tags:
+  - name: catalog
