@@ -1,1 +1,22 @@
-export {};
+export { createService, type ServiceOptions } from './create-service.js';
+export { loadConfig, type EnvSource } from './config.js';
+export {
+  AppError,
+  ERROR_CODES,
+  errorHandler,
+  notFoundHandler,
+  toErrorResponse,
+  type ErrorBody,
+  type ErrorCode,
+} from './errors.js';
+export { createLogger, httpLogger } from './logging.js';
+export { createPool, pingDb, withTransaction, type DbPool, type DbSettings } from './db.js';
+export {
+  MigrationChangedError,
+  MissingDownError,
+  migrateDown,
+  migrateStatus,
+  runMigrations,
+  type MigrationStatus,
+} from './migrate.js';
+export { createShutdown, listenForShutdown, type ShutdownOptions } from './shutdown.js';

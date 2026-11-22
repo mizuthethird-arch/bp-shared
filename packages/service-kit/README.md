@@ -1,0 +1,95 @@
+# @barpraza/service-kit
+
+The Express 5 bootstrap every Bar Praza service imports instead of copying code. Node 22, ESM.
+
+```bash
+npm install @barpraza/service-kit@0.1.0 --save-exact
+```
+
+## Minimal service
+
+```ts
+import { createService, createPool, createLogger, listenForShutdown, loadConfig, pingDb } from '@barpraza/service-kit';
+
+const config = loadConfig();
+const logger = createLogger(config.LOG_LEVEL);
+const pool = createPool(config);
+
+const app = createService({
+  serviceName: config.SERVICE_NAME,
+  logger,
+  ping: () => pingDb(pool),
+  routes: (app) => {
+    app.get('/api/v1/example', (_req, res) => res.json({ ok: true }));
+  },
+});
+
+const server = app.listen(config.PORT);
+listenForShutdown({ server, pool, logger });
+```
+
+## API
+
+### `createService(options)`
+
+Returns an Express app with request logging, helmet, JSON body (100 kb), `/healthz`, `/readyz`, your routes, a 404 handler and the error handler.
+
+| Option | Meaning |
+| --- | --- |
+| `serviceName` | Name of the service. |
+| `ping` | `() => Promise<boolean>`. `/readyz` answers 503 `{status:'unavailable'}` when it returns false or throws. |
+| `routes` | Optional `(app) => void` to register routes. |
+| `logger` / `logLevel` | Your pino logger, or a level to create one (default `info`). |
+
+- `GET /healthz` → `200 {status:'ok'}`
+- `GET /readyz` → `200 {status:'ok'}` or `503 {status:'unavailable'}`
+- Unknown route → `404 {error:{code:'not_found',message:'Route not found'}}`
+
+### `loadConfig(extra?, source = process.env)`
+
+Validates the common variables with zod and returns them typed. Pass a zod shape as `extra` for the service's own variables. The error lists variable names only, never values.
+
+Common variables: `SERVICE_NAME`, `NODE_ENV`, `PORT` (3000), `LOG_LEVEL` (info), `DB_HOST`, `DB_PORT` (3306), `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_CONNECTION_LIMIT` (10), `RABBITMQ_URL`.
+
+### Errors
+
+`ERROR_CODES` is the single list of lowercase snake_case codes (`validation_error`, `not_found`, `forbidden`, `csrf`, `rate_limited`, `session_expired`, `internal` and more). `throw new AppError('not_found', 'No such order')` answers `{error:{code,message}}` with the status of that code. Any other error answers `500 internal` without details. Also exported: `errorHandler`, `notFoundHandler`, `toErrorResponse`.
+
+### Logging
+
+`createLogger(level, destination?)` makes a pino logger that replaces `password`, `pin`, `token`, `code`, `cookie` and `authorization` (top level and nested) with `[REDACTED]`. `httpLogger(logger)` is the pino-http middleware: it keeps an incoming `X-Request-Id` that is a UUID, otherwise creates one, and returns it in the response header.
+
+### Database
+
+- `createPool(config)` creates the mysql2 pool from the `DB_*` settings.
+- `pingDb(pool)` is true when `SELECT 1` works.
+- `withTransaction(pool, work)` commits when `work` resolves, rolls back and rethrows when it rejects, and always releases the connection.
+
+### Migrations
+
+Files live in `migrations/NNNN_name.sql` with the matching `migrations/down/NNNN_name.down.sql`. The runner applies each file once in name order and records its SHA-256 in `schema_migrations`. It refuses to run when an applied file changed.
+
+```bash
+bp-migrate up
+bp-migrate down 1
+bp-migrate status
+```
+
+`bp-migrate` reads its settings with `loadConfig()`, so all the common variables must be set (including `SERVICE_NAME` and `RABBITMQ_URL`), and the folder from `MIGRATIONS_DIR` (default `./migrations`). Exit codes: 0 done, 1 refused (changed file or missing down script), 2 bad arguments. From code: `runMigrations`, `migrateDown`, `migrateStatus`, `MigrationChangedError`, `MissingDownError`.
+
+### Shutdown
+
+`listenForShutdown({ server, consumers?, pool, logger })` handles SIGTERM and SIGINT: it stops the HTTP server, then each consumer (`{ stop(): Promise<void> }`), then the pool, and exits 0 (1 if a step failed). `createShutdown` returns the same function without registering signals.
+
+## Run the tests
+
+```bash
+docker run --rm -v "$PWD:/app" -v /var/run/docker.sock:/var/run/docker.sock \
+  -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -e TESTCONTAINERS_RYUK_DISABLED=true \
+  -w /app/packages/service-kit node:22-alpine \
+  sh -c "npm i -g pnpm@10.18.0 && pnpm coverage"
+```
+
+The Docker socket is for Testcontainers: `test/mysql.integration.test.ts` runs the migrate runner and `withTransaction` against a real MySQL 8.4.
+
+Coverage must stay at or above 98%.
