@@ -20,3 +20,5 @@ export {
   type MigrationStatus,
 } from './migrate.js';
 export { createShutdown, listenForShutdown, type ShutdownOptions } from './shutdown.js';
+
+export * from './auth/index.js';

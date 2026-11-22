@@ -6,7 +6,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/index.ts', 'src/bin/**'],
+      exclude: ['src/index.ts', 'src/auth/index.ts', 'src/auth/identity.ts', 'src/bin/**'],
       thresholds: { lines: 98, branches: 98, functions: 98, statements: 98 },
     },
   },

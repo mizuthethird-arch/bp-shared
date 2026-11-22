@@ -1,7 +1,7 @@
 import { Redis } from 'ioredis';
 import { GenericContainer, type StartedTestContainer } from 'testcontainers';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAuth } from '../../src/auth/guards.js';
 import { signInternalHeader } from '../../src/auth/internal-header.js';
 import { createPermissionCache } from '../../src/auth/permission-cache.js';
@@ -9,6 +9,7 @@ import { createService } from '../../src/create-service.js';
 import { ISSUER, makeKey, signToken, startFakeIdentity, type FakeIdentity, type TestKey } from './helpers/identity-fake.js';
 
 const GATEWAY_KEY = 'g'.repeat(32);
+const REQUEST_ID = '3f0c8a3e-6a0b-4a52-9d57-0b5d2f6f9c11';
 let key: TestKey;
 let identity: FakeIdentity;
 let valkey: StartedTestContainer;
@@ -20,6 +21,8 @@ beforeAll(async () => {
   valkey = await new GenericContainer('valkey/valkey:8-alpine').withExposedPorts(6379).start();
   redis = new Redis({ host: valkey.getHost(), port: valkey.getMappedPort(6379) });
 }, 180_000);
+
+beforeEach(() => redis.flushall());
 
 afterAll(async () => {
   redis.disconnect();
@@ -221,8 +224,8 @@ describe('T015.01 requireService', () => {
 describe('T015.04 gateway header in the guard', () => {
   it('exposes the request id from X-Request-Id on res.locals', async () => {
     const { app } = buildApp();
-    const res = await request(app).get('/orders').set('Cookie', staffCookie(await signToken({ key }))).set('X-Request-Id', 'req-9');
-    expect(res.body.requestId).toBe('req-9');
+    const res = await request(app).get('/orders').set('Cookie', staffCookie(await signToken({ key }))).set('X-Request-Id', REQUEST_ID);
+    expect(res.body.requestId).toBe(REQUEST_ID);
   });
 
   it('auth.verifyInternalHeader checks the header against the configured key', async () => {
@@ -236,6 +239,22 @@ describe('T015.04 gateway header in the guard', () => {
   it('auth.verifyInternalHeader answers null when no gateway key is configured', () => {
     const { auth } = buildApp({ gatewayKey: undefined });
     expect(auth.verifyInternalHeader('a.b', 'req-1')).toBeNull();
+  });
+});
+
+describe('T015.06 tokens without a subject', () => {
+  it('requireCustomer and requireService answer 401 when sub is empty', async () => {
+    const { app } = buildApp();
+    const customer = await signToken({ key, aud: 'customer', sub: '' });
+    const service = await signToken({ key, aud: 'service', sub: '', claims: { scope: 'inventory.reserve' } });
+    expect((await request(app).get('/me').set('Cookie', `bp_customer=${customer}`)).status).toBe(401);
+    expect((await request(app).post('/reserve').set('Authorization', `Bearer ${service}`)).status).toBe(401);
+  });
+
+  it('requireStaff answers 401 when sub is empty', async () => {
+    const { app } = buildApp();
+    const token = await signToken({ key, sub: '' });
+    expect((await request(app).get('/orders').set('Cookie', staffCookie(token))).status).toBe(401);
   });
 });
 
