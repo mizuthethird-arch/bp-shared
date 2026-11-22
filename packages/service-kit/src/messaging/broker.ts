@@ -1,6 +1,8 @@
 import { connect, type Channel, type ChannelModel, type ConfirmChannel } from 'amqplib';
 
 export const EXCHANGE = 'bp.events';
+export const RETRY_EXCHANGE = 'bp.retry';
+export const DLQ_EXCHANGE = 'bp.dlq';
 
 export interface Broker {
   channel(): Promise<Channel>;
@@ -10,7 +12,8 @@ export interface Broker {
 
 /**
  * Keeps one connection to RabbitMQ and opens channels on it. After a broker restart the next call
- * connects again. Every channel finds the durable topic exchange bp.events declared.
+ * connects again. Every channel finds the durable exchanges bp.events (topic), bp.retry and bp.dlq (direct) declared; channel errors are
+ * ignored here because a closed channel is noticed by the code that uses it.
  */
 export function createBroker(url: string): Broker {
   let connecting: Promise<ChannelModel> | undefined;
@@ -32,16 +35,20 @@ export function createBroker(url: string): Broker {
     return connecting;
   }
 
+  async function declare<T extends Channel>(channel: T): Promise<T> {
+    channel.on('error', () => undefined);
+    await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
+    await channel.assertExchange(RETRY_EXCHANGE, 'direct', { durable: true });
+    await channel.assertExchange(DLQ_EXCHANGE, 'direct', { durable: true });
+    return channel;
+  }
+
   return {
     async channel() {
-      const channel = await (await connection()).createChannel();
-      await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
-      return channel;
+      return declare(await (await connection()).createChannel());
     },
     async confirmChannel() {
-      const channel = await (await connection()).createConfirmChannel();
-      await channel.assertExchange(EXCHANGE, 'topic', { durable: true });
-      return channel;
+      return declare(await (await connection()).createConfirmChannel());
     },
     async close() {
       const opened = connecting;

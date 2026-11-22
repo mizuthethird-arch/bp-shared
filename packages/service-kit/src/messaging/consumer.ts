@@ -1,9 +1,16 @@
 import { eventSchemas } from '@barpraza/contracts';
-import type { Channel, ConsumeMessage } from 'amqplib';
+import type { ConfirmChannel, ConsumeMessage } from 'amqplib';
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
 import { z } from 'zod';
 import type { DbPool } from '../db.js';
-import { EXCHANGE, type Broker } from './broker.js';
+import { DLQ_EXCHANGE, EXCHANGE, RETRY_EXCHANGE, type Broker } from './broker.js';
+
+const RETRY_STEPS = [
+  { name: '1s', ms: 1000 },
+  { name: '10s', ms: 10_000 },
+  { name: '60s', ms: 60_000 },
+  { name: '5m', ms: 300_000 },
+];
 
 type EventName = keyof typeof eventSchemas;
 export type EventEnvelope = z.infer<(typeof eventSchemas)[EventName]>;
@@ -17,6 +24,8 @@ export interface ConsumerSettings {
   bindings: string[];
   /** Runs inside the same transaction that stores the message id in the inbox. */
   handler: (event: EventEnvelope, tx: PoolConnection) => Promise<void>;
+  /** Wait before each retry. Default 1 s, 10 s, 60 s and 5 min; the message goes to the DLQ after one more failure. */
+  retryDelaysMs?: number[];
   onError?: (error: unknown) => void;
 }
 
@@ -33,12 +42,46 @@ function parseEnvelope(content: Buffer): EventEnvelope {
   return eventSchemas[type].parse(body);
 }
 
+function errorText(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 500);
+}
+
+/**
+ * After a failure, republishes the message to the next retry queue (<queue>.retry.1s, 10s, 60s, 5m) and
+ * acks the original once the broker confirmed. After the last retry it goes to <queue>.dlq instead.
+ * The headers x-attempt and x-error say how many tries ran and why the last one failed.
+ */
+async function sendToRetryOrDlq(
+  settings: ConsumerSettings,
+  channel: ConfirmChannel,
+  raw: ConsumeMessage,
+  error: unknown,
+): Promise<void> {
+  const attempt = Number(raw.properties.headers?.['x-attempt'] ?? 0) + 1;
+  const delays = settings.retryDelaysMs ?? RETRY_STEPS.map((step) => step.ms);
+  const exhausted = attempt > delays.length;
+  const exchange = exhausted ? DLQ_EXCHANGE : RETRY_EXCHANGE;
+  const key = exhausted ? `${settings.queue}.dlq` : `${settings.queue}.retry.${retryName(attempt - 1)}`;
+  channel.publish(exchange, key, raw.content, {
+    persistent: true,
+    ...(typeof raw.properties.messageId === 'string' ? { messageId: raw.properties.messageId } : {}),
+    contentType: 'application/json',
+    headers: { ...raw.properties.headers, 'x-attempt': attempt, 'x-error': errorText(error) },
+  });
+  await channel.waitForConfirms();
+  channel.ack(raw);
+}
+
+function retryName(index: number): string {
+  return RETRY_STEPS[index]?.name ?? String(index);
+}
+
 /**
  * Runs the handler for one message. The inbox row and the handler's work share one transaction, so a
  * failure leaves no inbox row. A message id already in the inbox is a duplicate: it is acked and the
  * handler does not run.
  */
-async function handleMessage(settings: ConsumerSettings, channel: Channel, raw: ConsumeMessage): Promise<void> {
+async function handleMessage(settings: ConsumerSettings, channel: ConfirmChannel, raw: ConsumeMessage): Promise<void> {
   const conn = await settings.pool.getConnection();
   try {
     const messageId = z.string().min(1).parse(raw.properties.messageId);
@@ -55,10 +98,31 @@ async function handleMessage(settings: ConsumerSettings, channel: Channel, raw: 
   } catch (error) {
     await conn.rollback().catch(() => undefined);
     settings.onError?.(error);
-    channel.nack(raw, false, false);
+    await sendToRetryOrDlq(settings, channel, raw, error);
   } finally {
     conn.release();
   }
+}
+
+/**
+ * Declares the main quorum queue, one retry queue per delay (message TTL, then back to the main queue)
+ * and the DLQ.
+ */
+async function declareTopology(settings: ConsumerSettings, channel: ConfirmChannel): Promise<void> {
+  const { queue } = settings;
+  await channel.assertQueue(queue, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
+  await channel.bindQueue(queue, RETRY_EXCHANGE, queue);
+  const delays = settings.retryDelaysMs ?? RETRY_STEPS.map((step) => step.ms);
+  for (const [index, ttl] of delays.entries()) {
+    const name = `${queue}.retry.${retryName(index)}`;
+    await channel.assertQueue(name, {
+      durable: true,
+      arguments: { 'x-message-ttl': ttl, 'x-dead-letter-exchange': RETRY_EXCHANGE, 'x-dead-letter-routing-key': queue },
+    });
+    await channel.bindQueue(name, RETRY_EXCHANGE, name);
+  }
+  await channel.assertQueue(`${queue}.dlq`, { durable: true });
+  await channel.bindQueue(`${queue}.dlq`, DLQ_EXCHANGE, `${queue}.dlq`);
 }
 
 /**
@@ -67,11 +131,11 @@ async function handleMessage(settings: ConsumerSettings, channel: Channel, raw: 
  */
 export async function consume(settings: ConsumerSettings): Promise<Consumer> {
   let stopped = false;
-  let current: Channel | undefined;
+  let current: ConfirmChannel | undefined;
 
-  async function subscribe(): Promise<Channel> {
-    const channel = await settings.broker.channel();
-    await channel.assertQueue(settings.queue, { durable: true, arguments: { 'x-queue-type': 'quorum' } });
+  async function subscribe(): Promise<ConfirmChannel> {
+    const channel = await settings.broker.confirmChannel();
+    await declareTopology(settings, channel);
     for (const pattern of settings.bindings) await channel.bindQueue(settings.queue, EXCHANGE, pattern);
     await channel.prefetch(10);
     await channel.consume(settings.queue, (raw) => {

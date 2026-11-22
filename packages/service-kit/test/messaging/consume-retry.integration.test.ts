@@ -113,7 +113,7 @@ describe('retry and dead letter queue', () => {
       await expect(
         channel.assertQueue(`defaults.events.retry.${name}`, {
           durable: true,
-          arguments: { 'x-message-ttl': ttl, 'x-dead-letter-exchange': '', 'x-dead-letter-routing-key': 'defaults.events' },
+          arguments: { 'x-message-ttl': ttl, 'x-dead-letter-exchange': 'bp.retry','x-dead-letter-routing-key': 'defaults.events' },
         }),
       ).resolves.toBeDefined();
     }
