@@ -14,9 +14,12 @@
     "typecheck": "pnpm generate && tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "generate": "node scripts/generate.mjs"
+    "generate": "node scripts/generate.mjs",
+    "lint": "spectral lint -r .spectral-openapi.yaml \"openapi/*.yaml\" --fail-severity=error && spectral lint -r .spectral-asyncapi.yaml asyncapi.yaml --fail-severity=error",
+    "breaking": "sh scripts/openapi-diff.sh"
   },
   "devDependencies": {
+    "@stoplight/spectral-cli": "6.15.0",
     "@types/node": "26.6.6",
     "@vitest/coverage-v8": "5.1.1",
     "openapi-typescript": "7.10.1",
