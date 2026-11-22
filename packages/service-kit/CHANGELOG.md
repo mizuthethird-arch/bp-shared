@@ -1,5 +1,17 @@
 # @barpraza/service-kit
 
+## 0.4.1
+
+### Patch Changes
+
+- aef59bd: createBroker no longer declares the exchanges unless `declareExchanges: true` is passed, because a service user may not configure them; rabbitmq/definitions.json creates them.
+
+## 0.4.0
+
+### Minor Changes
+
+- 5cfb7b4: Add messaging: createBroker, createOutbox (enqueue with the contracts schema), createRelay (publisher confirms, 7 day purge) and consume (quorum queue, inbox dedupe, retry queues and a DLQ after 5 tries).
+
 ## 0.3.0
 
 ### Minor Changes
