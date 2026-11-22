@@ -106,12 +106,26 @@ const token = await auth.getServiceToken('inventory.reserve');   // send as Bear
 
 ## Messaging
 
-Needs the tables  and ; the service template creates them. The topology is described in .
+Needs the tables `outbox (id, type, payload, occurred_at, published_at, attempts)` and `inbox (message_id, received_at)`; the service template creates them. The topology is described in `bp-platform/docs/messaging.md`.
 
-\
--  checks the whole envelope with the  zod schema, so  must be the service that owns the event.
-- The relay polls every 250 ms, publishes with publisher confirms and sets  after the confirm. Published rows are deleted after 7 days.
-- A failed handler rolls back and retries through , ,  and ; after the 5th failure the message lands in  with  and .
+```ts
+const broker = createBroker(config.RABBITMQ_URL);
+const outbox = createOutbox({ producer: 'venue', venueId });
+
+// in the same transaction as the state change
+await withTransaction(pool, (tx) => outbox.enqueue(tx, 'venue.status', data));
+
+createRelay({ pool, broker }).start(); // publishes outbox rows to bp.events
+
+await consume({                        // quorum queue venue.events
+  broker, pool, queue: 'venue.events', bindings: ['order.*'],
+  handler: async (event, tx) => { /* runs in the inbox transaction */ },
+});
+```
+
+- `enqueue` checks the whole envelope with the `@barpraza/contracts` zod schema, so `producer` must be the service that owns the event.
+- The relay polls every 250 ms, publishes with publisher confirms and sets `published_at` after the confirm. Published rows are deleted after 7 days.
+- A failed handler rolls back and retries through `<queue>.retry.1s`, `.10s`, `.60s` and `.5m`; after the 5th failure the message lands in `<queue>.dlq` with `x-attempt` and `x-error`.
 
 ## Run the tests
 
