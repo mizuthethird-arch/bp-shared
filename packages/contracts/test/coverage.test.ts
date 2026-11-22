@@ -31,12 +31,15 @@ describe('openapi files', () => {
 
 describe('asyncapi.yaml', () => {
   const asyncapi = loadYaml('asyncapi.yaml') as {
-    components: { messages: Record<string, { payload: { properties: Record<string, unknown> } }> };
+    components: {
+      messages: Record<string, { payload: { required: string[]; properties: { data: { properties: Record<string, unknown> } } } }>;
+    };
   };
 
-  it.each(events.map((e) => [e.name, e] as const))('has a message for %s with its payload keys', (_name, event) => {
+  it.each(events.map((e) => [e.name, e] as const))('has a message for %s with the envelope and its payload keys', (_name, event) => {
     const message = asyncapi.components.messages[event.name];
     expect(message).toBeDefined();
-    expect(Object.keys(message?.payload.properties ?? {})).toEqual(expect.arrayContaining(event.payloadKeys));
+    expect(message?.payload.required).toEqual(['id', 'type', 'occurred_at', 'producer', 'venue_id', 'data']);
+    expect(Object.keys(message?.payload.properties.data.properties ?? {})).toEqual(expect.arrayContaining(event.payloadKeys));
   });
 });

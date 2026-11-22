@@ -1,0 +1,2856 @@
+asyncapi: 3.0.0
+info:
+  title: Bar Praza events
+  version: 0.1.0
+  description: Every event on the topic exchange bp.events. The routing key is the event name. Each message is the envelope { id, type, occurred_at, producer, venue_id, data }.
+servers:
+  rabbitmq:
+    host: rabbitmq:5672
+    protocol: amqp
+    description: RabbitMQ in the compose network.
+channels:
+  staff.invited:
+    address: staff.invited
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      staff.invited:
+        $ref: "#/components/messages/staff.invited"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  staff.signed_in:
+    address: staff.signed_in
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      staff.signed_in:
+        $ref: "#/components/messages/staff.signed_in"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  device.revoked:
+    address: device.revoked
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      device.revoked:
+        $ref: "#/components/messages/device.revoked"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  venue.status:
+    address: venue.status
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      venue.status:
+        $ref: "#/components/messages/venue.status"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  venue.hours_changed:
+    address: venue.hours_changed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      venue.hours_changed:
+        $ref: "#/components/messages/venue.hours_changed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  menu.availability:
+    address: menu.availability
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      menu.availability:
+        $ref: "#/components/messages/menu.availability"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  product.updated:
+    address: product.updated
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      product.updated:
+        $ref: "#/components/messages/product.updated"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  order.created:
+    address: order.created
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      order.created:
+        $ref: "#/components/messages/order.created"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  order.status_changed:
+    address: order.status_changed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      order.status_changed:
+        $ref: "#/components/messages/order.status_changed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  order.cancelled:
+    address: order.cancelled
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      order.cancelled:
+        $ref: "#/components/messages/order.cancelled"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  order.collected:
+    address: order.collected
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      order.collected:
+        $ref: "#/components/messages/order.collected"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  order.items_sent:
+    address: order.items_sent
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      order.items_sent:
+        $ref: "#/components/messages/order.items_sent"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  payment.succeeded:
+    address: payment.succeeded
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      payment.succeeded:
+        $ref: "#/components/messages/payment.succeeded"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  payment.refunded:
+    address: payment.refunded
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      payment.refunded:
+        $ref: "#/components/messages/payment.refunded"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  shift.closed:
+    address: shift.closed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      shift.closed:
+        $ref: "#/components/messages/shift.closed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  stock.low:
+    address: stock.low
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      stock.low:
+        $ref: "#/components/messages/stock.low"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  stock.depleted:
+    address: stock.depleted
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      stock.depleted:
+        $ref: "#/components/messages/stock.depleted"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  customer.created:
+    address: customer.created
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      customer.created:
+        $ref: "#/components/messages/customer.created"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  customer.erasure_requested:
+    address: customer.erasure_requested
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      customer.erasure_requested:
+        $ref: "#/components/messages/customer.erasure_requested"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  consent.changed:
+    address: consent.changed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      consent.changed:
+        $ref: "#/components/messages/consent.changed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  agenda.published:
+    address: agenda.published
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      agenda.published:
+        $ref: "#/components/messages/agenda.published"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  notification.failed:
+    address: notification.failed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      notification.failed:
+        $ref: "#/components/messages/notification.failed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  fiscal.record_created:
+    address: fiscal.record_created
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      fiscal.record_created:
+        $ref: "#/components/messages/fiscal.record_created"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  loyalty.stamp_added:
+    address: loyalty.stamp_added
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      loyalty.stamp_added:
+        $ref: "#/components/messages/loyalty.stamp_added"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  reservation.created:
+    address: reservation.created
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      reservation.created:
+        $ref: "#/components/messages/reservation.created"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  timeclock.punched:
+    address: timeclock.punched
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      timeclock.punched:
+        $ref: "#/components/messages/timeclock.punched"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  print.failed:
+    address: print.failed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      print.failed:
+        $ref: "#/components/messages/print.failed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  customer.registered:
+    address: customer.registered
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      customer.registered:
+        $ref: "#/components/messages/customer.registered"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  permissions.changed:
+    address: permissions.changed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      permissions.changed:
+        $ref: "#/components/messages/permissions.changed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  audit.entry:
+    address: audit.entry
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      audit.entry:
+        $ref: "#/components/messages/audit.entry"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  business_day.closed:
+    address: business_day.closed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      business_day.closed:
+        $ref: "#/components/messages/business_day.closed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  inventory.reserve_stock:
+    address: inventory.reserve_stock
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      inventory.reserve_stock:
+        $ref: "#/components/messages/inventory.reserve_stock"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  inventory.release_stock:
+    address: inventory.release_stock
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      inventory.release_stock:
+        $ref: "#/components/messages/inventory.release_stock"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  stock.reserved:
+    address: stock.reserved
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      stock.reserved:
+        $ref: "#/components/messages/stock.reserved"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  erasure.done:
+    address: erasure.done
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      erasure.done:
+        $ref: "#/components/messages/erasure.done"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  payment.failed:
+    address: payment.failed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      payment.failed:
+        $ref: "#/components/messages/payment.failed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  payment_method.saved:
+    address: payment_method.saved
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      payment_method.saved:
+        $ref: "#/components/messages/payment_method.saved"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  payment_method.removed:
+    address: payment_method.removed
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      payment_method.removed:
+        $ref: "#/components/messages/payment_method.removed"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  cost.snapshot_updated:
+    address: cost.snapshot_updated
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      cost.snapshot_updated:
+        $ref: "#/components/messages/cost.snapshot_updated"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+  goods.received:
+    address: goods.received
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      goods.received:
+        $ref: "#/components/messages/goods.received"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
+operations:
+  identityPublishStaffInvited:
+    action: send
+    channel:
+      $ref: "#/channels/staff.invited"
+    summary: identity publishes staff.invited through its outbox.
+  notifyConsumeStaffInvited:
+    action: receive
+    channel:
+      $ref: "#/channels/staff.invited"
+    summary: notify consumes staff.invited from its own queue and dedupes through its inbox.
+  identityPublishStaffSignedIn:
+    action: send
+    channel:
+      $ref: "#/channels/staff.signed_in"
+    summary: identity publishes staff.signed_in through its outbox.
+  opsConsumeStaffSignedIn:
+    action: receive
+    channel:
+      $ref: "#/channels/staff.signed_in"
+    summary: ops consumes staff.signed_in from its own queue and dedupes through its inbox.
+  identityPublishDeviceRevoked:
+    action: send
+    channel:
+      $ref: "#/channels/device.revoked"
+    summary: identity publishes device.revoked through its outbox.
+  realtimeConsumeDeviceRevoked:
+    action: receive
+    channel:
+      $ref: "#/channels/device.revoked"
+    summary: realtime consumes device.revoked from its own queue and dedupes through its inbox.
+  opsConsumeDeviceRevoked:
+    action: receive
+    channel:
+      $ref: "#/channels/device.revoked"
+    summary: ops consumes device.revoked from its own queue and dedupes through its inbox.
+  venuePublishVenueStatus:
+    action: send
+    channel:
+      $ref: "#/channels/venue.status"
+    summary: venue publishes venue.status through its outbox.
+  realtimeConsumeVenueStatus:
+    action: receive
+    channel:
+      $ref: "#/channels/venue.status"
+    summary: realtime consumes venue.status from its own queue and dedupes through its inbox.
+  orderingConsumeVenueStatus:
+    action: receive
+    channel:
+      $ref: "#/channels/venue.status"
+    summary: ordering consumes venue.status from its own queue and dedupes through its inbox.
+  notifyConsumeVenueStatus:
+    action: receive
+    channel:
+      $ref: "#/channels/venue.status"
+    summary: notify consumes venue.status from its own queue and dedupes through its inbox.
+  venuePublishVenueHoursChanged:
+    action: send
+    channel:
+      $ref: "#/channels/venue.hours_changed"
+    summary: venue publishes venue.hours_changed through its outbox.
+  orderingConsumeVenueHoursChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/venue.hours_changed"
+    summary: ordering consumes venue.hours_changed from its own queue and dedupes through its inbox.
+  channelsConsumeVenueHoursChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/venue.hours_changed"
+    summary: channels consumes venue.hours_changed from its own queue and dedupes through its inbox.
+  catalogPublishMenuAvailability:
+    action: send
+    channel:
+      $ref: "#/channels/menu.availability"
+    summary: catalog publishes menu.availability through its outbox.
+  realtimeConsumeMenuAvailability:
+    action: receive
+    channel:
+      $ref: "#/channels/menu.availability"
+    summary: realtime consumes menu.availability from its own queue and dedupes through its inbox.
+  orderingConsumeMenuAvailability:
+    action: receive
+    channel:
+      $ref: "#/channels/menu.availability"
+    summary: ordering consumes menu.availability from its own queue and dedupes through its inbox.
+  channelsConsumeMenuAvailability:
+    action: receive
+    channel:
+      $ref: "#/channels/menu.availability"
+    summary: channels consumes menu.availability from its own queue and dedupes through its inbox.
+  catalogPublishProductUpdated:
+    action: send
+    channel:
+      $ref: "#/channels/product.updated"
+    summary: catalog publishes product.updated through its outbox.
+  reportsConsumeProductUpdated:
+    action: receive
+    channel:
+      $ref: "#/channels/product.updated"
+    summary: reports consumes product.updated from its own queue and dedupes through its inbox.
+  channelsConsumeProductUpdated:
+    action: receive
+    channel:
+      $ref: "#/channels/product.updated"
+    summary: channels consumes product.updated from its own queue and dedupes through its inbox.
+  intelConsumeProductUpdated:
+    action: receive
+    channel:
+      $ref: "#/channels/product.updated"
+    summary: intel consumes product.updated from its own queue and dedupes through its inbox.
+  orderingPublishOrderCreated:
+    action: send
+    channel:
+      $ref: "#/channels/order.created"
+    summary: ordering publishes order.created through its outbox.
+  realtimeConsumeOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/order.created"
+    summary: realtime consumes order.created from its own queue and dedupes through its inbox.
+  notifyConsumeOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/order.created"
+    summary: notify consumes order.created from its own queue and dedupes through its inbox.
+  inventoryConsumeOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/order.created"
+    summary: inventory consumes order.created from its own queue and dedupes through its inbox.
+  reportsConsumeOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/order.created"
+    summary: reports consumes order.created from its own queue and dedupes through its inbox.
+  customersConsumeOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/order.created"
+    summary: customers consumes order.created from its own queue and dedupes through its inbox.
+  orderingPublishOrderStatusChanged:
+    action: send
+    channel:
+      $ref: "#/channels/order.status_changed"
+    summary: ordering publishes order.status_changed through its outbox.
+  realtimeConsumeOrderStatusChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/order.status_changed"
+    summary: realtime consumes order.status_changed from its own queue and dedupes through its inbox.
+  notifyConsumeOrderStatusChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/order.status_changed"
+    summary: notify consumes order.status_changed from its own queue and dedupes through its inbox.
+  reportsConsumeOrderStatusChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/order.status_changed"
+    summary: reports consumes order.status_changed from its own queue and dedupes through its inbox.
+  orderingPublishOrderCancelled:
+    action: send
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: ordering publishes order.cancelled through its outbox.
+  inventoryConsumeOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: inventory consumes order.cancelled from its own queue and dedupes through its inbox.
+  paymentsConsumeOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: payments consumes order.cancelled from its own queue and dedupes through its inbox.
+  reportsConsumeOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: reports consumes order.cancelled from its own queue and dedupes through its inbox.
+  notifyConsumeOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: notify consumes order.cancelled from its own queue and dedupes through its inbox.
+  orderingPublishOrderCollected:
+    action: send
+    channel:
+      $ref: "#/channels/order.collected"
+    summary: ordering publishes order.collected through its outbox.
+  reportsConsumeOrderCollected:
+    action: receive
+    channel:
+      $ref: "#/channels/order.collected"
+    summary: reports consumes order.collected from its own queue and dedupes through its inbox.
+  customersConsumeOrderCollected:
+    action: receive
+    channel:
+      $ref: "#/channels/order.collected"
+    summary: customers consumes order.collected from its own queue and dedupes through its inbox.
+  growthConsumeOrderCollected:
+    action: receive
+    channel:
+      $ref: "#/channels/order.collected"
+    summary: growth consumes order.collected from its own queue and dedupes through its inbox.
+  fiscalConsumeOrderCollected:
+    action: receive
+    channel:
+      $ref: "#/channels/order.collected"
+    summary: fiscal consumes order.collected from its own queue and dedupes through its inbox.
+  orderingPublishOrderItemsSent:
+    action: send
+    channel:
+      $ref: "#/channels/order.items_sent"
+    summary: ordering publishes order.items_sent through its outbox.
+  hardwareConsumeOrderItemsSent:
+    action: receive
+    channel:
+      $ref: "#/channels/order.items_sent"
+    summary: hardware consumes order.items_sent from its own queue and dedupes through its inbox.
+  realtimeConsumeOrderItemsSent:
+    action: receive
+    channel:
+      $ref: "#/channels/order.items_sent"
+    summary: realtime consumes order.items_sent from its own queue and dedupes through its inbox.
+  paymentsPublishPaymentSucceeded:
+    action: send
+    channel:
+      $ref: "#/channels/payment.succeeded"
+    summary: payments publishes payment.succeeded through its outbox.
+  orderingConsumePaymentSucceeded:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.succeeded"
+    summary: ordering consumes payment.succeeded from its own queue and dedupes through its inbox.
+  reportsConsumePaymentSucceeded:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.succeeded"
+    summary: reports consumes payment.succeeded from its own queue and dedupes through its inbox.
+  fiscalConsumePaymentSucceeded:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.succeeded"
+    summary: fiscal consumes payment.succeeded from its own queue and dedupes through its inbox.
+  paymentsPublishPaymentRefunded:
+    action: send
+    channel:
+      $ref: "#/channels/payment.refunded"
+    summary: payments publishes payment.refunded through its outbox.
+  orderingConsumePaymentRefunded:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.refunded"
+    summary: ordering consumes payment.refunded from its own queue and dedupes through its inbox.
+  reportsConsumePaymentRefunded:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.refunded"
+    summary: reports consumes payment.refunded from its own queue and dedupes through its inbox.
+  fiscalConsumePaymentRefunded:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.refunded"
+    summary: fiscal consumes payment.refunded from its own queue and dedupes through its inbox.
+  paymentsPublishShiftClosed:
+    action: send
+    channel:
+      $ref: "#/channels/shift.closed"
+    summary: payments publishes shift.closed through its outbox.
+  reportsConsumeShiftClosed:
+    action: receive
+    channel:
+      $ref: "#/channels/shift.closed"
+    summary: reports consumes shift.closed from its own queue and dedupes through its inbox.
+  fiscalConsumeShiftClosed:
+    action: receive
+    channel:
+      $ref: "#/channels/shift.closed"
+    summary: fiscal consumes shift.closed from its own queue and dedupes through its inbox.
+  inventoryPublishStockLow:
+    action: send
+    channel:
+      $ref: "#/channels/stock.low"
+    summary: inventory publishes stock.low through its outbox.
+  notifyConsumeStockLow:
+    action: receive
+    channel:
+      $ref: "#/channels/stock.low"
+    summary: notify consumes stock.low from its own queue and dedupes through its inbox.
+  catalogConsumeStockLow:
+    action: receive
+    channel:
+      $ref: "#/channels/stock.low"
+    summary: catalog consumes stock.low from its own queue and dedupes through its inbox.
+  inventoryPublishStockDepleted:
+    action: send
+    channel:
+      $ref: "#/channels/stock.depleted"
+    summary: inventory publishes stock.depleted through its outbox.
+  catalogConsumeStockDepleted:
+    action: receive
+    channel:
+      $ref: "#/channels/stock.depleted"
+    summary: catalog consumes stock.depleted from its own queue and dedupes through its inbox.
+  customersPublishCustomerCreated:
+    action: send
+    channel:
+      $ref: "#/channels/customer.created"
+    summary: customers publishes customer.created through its outbox.
+  growthConsumeCustomerCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.created"
+    summary: growth consumes customer.created from its own queue and dedupes through its inbox.
+  customersPublishCustomerErasureRequested:
+    action: send
+    channel:
+      $ref: "#/channels/customer.erasure_requested"
+    summary: customers publishes customer.erasure_requested through its outbox.
+  orderingConsumeCustomerErasureRequested:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.erasure_requested"
+    summary: ordering consumes customer.erasure_requested from its own queue and dedupes through its inbox.
+  paymentsConsumeCustomerErasureRequested:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.erasure_requested"
+    summary: payments consumes customer.erasure_requested from its own queue and dedupes through its inbox.
+  notifyConsumeCustomerErasureRequested:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.erasure_requested"
+    summary: notify consumes customer.erasure_requested from its own queue and dedupes through its inbox.
+  opsConsumeCustomerErasureRequested:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.erasure_requested"
+    summary: ops consumes customer.erasure_requested from its own queue and dedupes through its inbox.
+  customersPublishConsentChanged:
+    action: send
+    channel:
+      $ref: "#/channels/consent.changed"
+    summary: customers publishes consent.changed through its outbox.
+  notifyConsumeConsentChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/consent.changed"
+    summary: notify consumes consent.changed from its own queue and dedupes through its inbox.
+  contentPublishAgendaPublished:
+    action: send
+    channel:
+      $ref: "#/channels/agenda.published"
+    summary: content publishes agenda.published through its outbox.
+  notifyConsumeAgendaPublished:
+    action: receive
+    channel:
+      $ref: "#/channels/agenda.published"
+    summary: notify consumes agenda.published from its own queue and dedupes through its inbox.
+  channelsConsumeAgendaPublished:
+    action: receive
+    channel:
+      $ref: "#/channels/agenda.published"
+    summary: channels consumes agenda.published from its own queue and dedupes through its inbox.
+  notifyPublishNotificationFailed:
+    action: send
+    channel:
+      $ref: "#/channels/notification.failed"
+    summary: notify publishes notification.failed through its outbox.
+  opsConsumeNotificationFailed:
+    action: receive
+    channel:
+      $ref: "#/channels/notification.failed"
+    summary: ops consumes notification.failed from its own queue and dedupes through its inbox.
+  fiscalPublishFiscalRecordCreated:
+    action: send
+    channel:
+      $ref: "#/channels/fiscal.record_created"
+    summary: fiscal publishes fiscal.record_created through its outbox.
+  opsConsumeFiscalRecordCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/fiscal.record_created"
+    summary: ops consumes fiscal.record_created from its own queue and dedupes through its inbox.
+  growthPublishLoyaltyStampAdded:
+    action: send
+    channel:
+      $ref: "#/channels/loyalty.stamp_added"
+    summary: growth publishes loyalty.stamp_added through its outbox.
+  notifyConsumeLoyaltyStampAdded:
+    action: receive
+    channel:
+      $ref: "#/channels/loyalty.stamp_added"
+    summary: notify consumes loyalty.stamp_added from its own queue and dedupes through its inbox.
+  bookingPublishReservationCreated:
+    action: send
+    channel:
+      $ref: "#/channels/reservation.created"
+    summary: booking publishes reservation.created through its outbox.
+  notifyConsumeReservationCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/reservation.created"
+    summary: notify consumes reservation.created from its own queue and dedupes through its inbox.
+  staffingPublishTimeclockPunched:
+    action: send
+    channel:
+      $ref: "#/channels/timeclock.punched"
+    summary: staffing publishes timeclock.punched through its outbox.
+  reportsConsumeTimeclockPunched:
+    action: receive
+    channel:
+      $ref: "#/channels/timeclock.punched"
+    summary: reports consumes timeclock.punched from its own queue and dedupes through its inbox.
+  hardwarePublishPrintFailed:
+    action: send
+    channel:
+      $ref: "#/channels/print.failed"
+    summary: hardware publishes print.failed through its outbox.
+  notifyConsumePrintFailed:
+    action: receive
+    channel:
+      $ref: "#/channels/print.failed"
+    summary: notify consumes print.failed from its own queue and dedupes through its inbox.
+  realtimeConsumePrintFailed:
+    action: receive
+    channel:
+      $ref: "#/channels/print.failed"
+    summary: realtime consumes print.failed from its own queue and dedupes through its inbox.
+  identityPublishCustomerRegistered:
+    action: send
+    channel:
+      $ref: "#/channels/customer.registered"
+    summary: identity publishes customer.registered through its outbox.
+  customersConsumeCustomerRegistered:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.registered"
+    summary: customers consumes customer.registered from its own queue and dedupes through its inbox.
+  identityPublishPermissionsChanged:
+    action: send
+    channel:
+      $ref: "#/channels/permissions.changed"
+    summary: identity publishes permissions.changed through its outbox.
+  gatewayConsumePermissionsChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/permissions.changed"
+    summary: gateway consumes permissions.changed from its own queue and dedupes through its inbox.
+  orderingConsumePermissionsChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/permissions.changed"
+    summary: ordering consumes permissions.changed from its own queue and dedupes through its inbox.
+  catalogConsumePermissionsChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/permissions.changed"
+    summary: catalog consumes permissions.changed from its own queue and dedupes through its inbox.
+  venueConsumePermissionsChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/permissions.changed"
+    summary: venue consumes permissions.changed from its own queue and dedupes through its inbox.
+  opsConsumePermissionsChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/permissions.changed"
+    summary: ops consumes permissions.changed from its own queue and dedupes through its inbox.
+  opsPublishAuditEntry:
+    action: send
+    channel:
+      $ref: "#/channels/audit.entry"
+    summary: ops publishes audit.entry through its outbox.
+  opsConsumeAuditEntry:
+    action: receive
+    channel:
+      $ref: "#/channels/audit.entry"
+    summary: ops consumes audit.entry from its own queue and dedupes through its inbox.
+  opsPublishBusinessDayClosed:
+    action: send
+    channel:
+      $ref: "#/channels/business_day.closed"
+    summary: ops publishes business_day.closed through its outbox.
+  reportsConsumeBusinessDayClosed:
+    action: receive
+    channel:
+      $ref: "#/channels/business_day.closed"
+    summary: reports consumes business_day.closed from its own queue and dedupes through its inbox.
+  paymentsConsumeBusinessDayClosed:
+    action: receive
+    channel:
+      $ref: "#/channels/business_day.closed"
+    summary: payments consumes business_day.closed from its own queue and dedupes through its inbox.
+  fiscalConsumeBusinessDayClosed:
+    action: receive
+    channel:
+      $ref: "#/channels/business_day.closed"
+    summary: fiscal consumes business_day.closed from its own queue and dedupes through its inbox.
+  orderingPublishInventoryReserveStock:
+    action: send
+    channel:
+      $ref: "#/channels/inventory.reserve_stock"
+    summary: ordering publishes inventory.reserve_stock through its outbox.
+  inventoryConsumeInventoryReserveStock:
+    action: receive
+    channel:
+      $ref: "#/channels/inventory.reserve_stock"
+    summary: inventory consumes inventory.reserve_stock from its own queue and dedupes through its inbox.
+  orderingPublishInventoryReleaseStock:
+    action: send
+    channel:
+      $ref: "#/channels/inventory.release_stock"
+    summary: ordering publishes inventory.release_stock through its outbox.
+  inventoryConsumeInventoryReleaseStock:
+    action: receive
+    channel:
+      $ref: "#/channels/inventory.release_stock"
+    summary: inventory consumes inventory.release_stock from its own queue and dedupes through its inbox.
+  inventoryPublishStockReserved:
+    action: send
+    channel:
+      $ref: "#/channels/stock.reserved"
+    summary: inventory publishes stock.reserved through its outbox.
+  orderingConsumeStockReserved:
+    action: receive
+    channel:
+      $ref: "#/channels/stock.reserved"
+    summary: ordering consumes stock.reserved from its own queue and dedupes through its inbox.
+  customersPublishErasureDone:
+    action: send
+    channel:
+      $ref: "#/channels/erasure.done"
+    summary: customers publishes erasure.done through its outbox.
+  opsConsumeErasureDone:
+    action: receive
+    channel:
+      $ref: "#/channels/erasure.done"
+    summary: ops consumes erasure.done from its own queue and dedupes through its inbox.
+  paymentsPublishPaymentFailed:
+    action: send
+    channel:
+      $ref: "#/channels/payment.failed"
+    summary: payments publishes payment.failed through its outbox.
+  orderingConsumePaymentFailed:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.failed"
+    summary: ordering consumes payment.failed from its own queue and dedupes through its inbox.
+  notifyConsumePaymentFailed:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.failed"
+    summary: notify consumes payment.failed from its own queue and dedupes through its inbox.
+  paymentsPublishPaymentMethodSaved:
+    action: send
+    channel:
+      $ref: "#/channels/payment_method.saved"
+    summary: payments publishes payment_method.saved through its outbox.
+  customersConsumePaymentMethodSaved:
+    action: receive
+    channel:
+      $ref: "#/channels/payment_method.saved"
+    summary: customers consumes payment_method.saved from its own queue and dedupes through its inbox.
+  paymentsPublishPaymentMethodRemoved:
+    action: send
+    channel:
+      $ref: "#/channels/payment_method.removed"
+    summary: payments publishes payment_method.removed through its outbox.
+  customersConsumePaymentMethodRemoved:
+    action: receive
+    channel:
+      $ref: "#/channels/payment_method.removed"
+    summary: customers consumes payment_method.removed from its own queue and dedupes through its inbox.
+  procurementPublishCostSnapshotUpdated:
+    action: send
+    channel:
+      $ref: "#/channels/cost.snapshot_updated"
+    summary: procurement publishes cost.snapshot_updated through its outbox.
+  catalogConsumeCostSnapshotUpdated:
+    action: receive
+    channel:
+      $ref: "#/channels/cost.snapshot_updated"
+    summary: catalog consumes cost.snapshot_updated from its own queue and dedupes through its inbox.
+  reportsConsumeCostSnapshotUpdated:
+    action: receive
+    channel:
+      $ref: "#/channels/cost.snapshot_updated"
+    summary: reports consumes cost.snapshot_updated from its own queue and dedupes through its inbox.
+  procurementPublishGoodsReceived:
+    action: send
+    channel:
+      $ref: "#/channels/goods.received"
+    summary: procurement publishes goods.received through its outbox.
+  inventoryConsumeGoodsReceived:
+    action: receive
+    channel:
+      $ref: "#/channels/goods.received"
+    summary: inventory consumes goods.received from its own queue and dedupes through its inbox.
+components:
+  messages:
+    staff.invited:
+      name: staff.invited
+      summary: staff.invited, published by identity.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: staff.invited
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: identity
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - staff_id
+              - venue_id
+              - email
+              - expires_at
+            properties:
+              staff_id:
+                type: string
+              venue_id:
+                type: string
+              email:
+                type: string
+              expires_at:
+                type: string
+                format: date-time
+    staff.signed_in:
+      name: staff.signed_in
+      summary: staff.signed_in, published by identity.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: staff.signed_in
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: identity
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - staff_id
+              - device_id
+              - method
+              - surface
+            properties:
+              staff_id:
+                type: string
+              device_id:
+                type:
+                  - string
+                  - "null"
+              method:
+                type: string
+              surface:
+                type: string
+    device.revoked:
+      name: device.revoked
+      summary: device.revoked, published by identity.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: device.revoked
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: identity
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - device_id
+              - venue_id
+              - revoked_by
+            properties:
+              device_id:
+                type:
+                  - string
+                  - "null"
+              venue_id:
+                type: string
+              revoked_by:
+                type:
+                  - string
+                  - "null"
+    venue.status:
+      name: venue.status
+      summary: venue.status, published by venue.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: venue.status
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: venue
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - venue_id
+              - accepting_orders
+              - paused_until
+              - reason
+            properties:
+              venue_id:
+                type: string
+              accepting_orders:
+                type: boolean
+              paused_until:
+                type:
+                  - string
+                  - "null"
+                format: date-time
+              reason:
+                type:
+                  - string
+                  - "null"
+    venue.hours_changed:
+      name: venue.hours_changed
+      summary: venue.hours_changed, published by venue.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: venue.hours_changed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: venue
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - venue_id
+              - weekday
+              - applies_to
+            properties:
+              venue_id:
+                type: string
+              weekday:
+                type: integer
+              applies_to:
+                type: string
+    menu.availability:
+      name: menu.availability
+      summary: menu.availability, published by catalog.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: menu.availability
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: catalog
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - product_id
+              - is_available
+              - reason
+            properties:
+              product_id:
+                type: string
+              is_available:
+                type: boolean
+              reason:
+                type:
+                  - string
+                  - "null"
+    product.updated:
+      name: product.updated
+      summary: product.updated, published by catalog.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: product.updated
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: catalog
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - product_id
+              - fields
+            properties:
+              product_id:
+                type: string
+              fields:
+                type: array
+                items:
+                  type: string
+    order.created:
+      name: order.created
+      summary: order.created, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: order.created
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+              - number
+              - channel
+              - total_cents
+              - pickup_at
+            properties:
+              order_id:
+                type: string
+              number:
+                type: integer
+              channel:
+                type: string
+              total_cents:
+                type: integer
+              pickup_at:
+                type: string
+                format: date-time
+    order.status_changed:
+      name: order.status_changed
+      summary: order.status_changed, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: order.status_changed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+              - from
+              - to
+              - actor_kind
+            properties:
+              order_id:
+                type: string
+              from:
+                type: string
+              to:
+                type: string
+              actor_kind:
+                type: string
+    order.cancelled:
+      name: order.cancelled
+      summary: order.cancelled, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: order.cancelled
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+              - reason
+              - cancelled_by
+            properties:
+              order_id:
+                type: string
+              reason:
+                type:
+                  - string
+                  - "null"
+              cancelled_by:
+                type:
+                  - string
+                  - "null"
+    order.collected:
+      name: order.collected
+      summary: order.collected, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: order.collected
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+              - customer_id
+              - total_cents
+            properties:
+              order_id:
+                type: string
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              total_cents:
+                type: integer
+    order.items_sent:
+      name: order.items_sent
+      summary: order.items_sent, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: order.items_sent
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+              - item_ids
+              - station
+            properties:
+              order_id:
+                type: string
+              item_ids:
+                type: array
+                items:
+                  type: string
+              station:
+                type: string
+    payment.succeeded:
+      name: payment.succeeded
+      summary: payment.succeeded, published by payments.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: payment.succeeded
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - payment_id
+              - order_id
+              - method
+              - amount_cents
+            properties:
+              payment_id:
+                type: string
+              order_id:
+                type: string
+              method:
+                type: string
+              amount_cents:
+                type: integer
+    payment.refunded:
+      name: payment.refunded
+      summary: payment.refunded, published by payments.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: payment.refunded
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - refund_id
+              - payment_id
+              - amount_cents
+            properties:
+              refund_id:
+                type: string
+              payment_id:
+                type: string
+              amount_cents:
+                type: integer
+    shift.closed:
+      name: shift.closed
+      summary: shift.closed, published by payments.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: shift.closed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - shift_id
+              - expected_cash_cents
+              - counted_cash_cents
+            properties:
+              shift_id:
+                type: string
+              expected_cash_cents:
+                type: integer
+              counted_cash_cents:
+                type: integer
+    stock.low:
+      name: stock.low
+      summary: stock.low, published by inventory.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: stock.low
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: inventory
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - stock_item_id
+              - on_hand
+              - min_level
+            properties:
+              stock_item_id:
+                type: string
+              on_hand:
+                type: string
+              min_level:
+                type: string
+    stock.depleted:
+      name: stock.depleted
+      summary: stock.depleted, published by inventory.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: stock.depleted
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: inventory
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - stock_item_id
+              - variant_ids
+            properties:
+              stock_item_id:
+                type: string
+              variant_ids:
+                type: string
+    customer.created:
+      name: customer.created
+      summary: customer.created, published by customers.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: customer.created
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: customers
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - customer_id
+              - venue_id
+              - has_account
+            properties:
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              venue_id:
+                type: string
+              has_account:
+                type: string
+    customer.erasure_requested:
+      name: customer.erasure_requested
+      summary: customer.erasure_requested, published by customers.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: customer.erasure_requested
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: customers
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - customer_id
+              - request_id
+              - due_at
+            properties:
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              request_id:
+                type: string
+              due_at:
+                type: string
+                format: date-time
+    consent.changed:
+      name: consent.changed
+      summary: consent.changed, published by customers.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: consent.changed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: customers
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - customer_id
+              - kind
+              - granted
+            properties:
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              kind:
+                type: string
+              granted:
+                type: string
+    agenda.published:
+      name: agenda.published
+      summary: agenda.published, published by content.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: agenda.published
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: content
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - event_id
+              - starts_at
+              - category
+            properties:
+              event_id:
+                type: string
+              starts_at:
+                type: string
+                format: date-time
+              category:
+                type: string
+    notification.failed:
+      name: notification.failed
+      summary: notification.failed, published by notify.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: notification.failed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: notify
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - notification_id
+              - channel
+              - error
+            properties:
+              notification_id:
+                type: string
+              channel:
+                type: string
+              error:
+                type: string
+    fiscal.record_created:
+      name: fiscal.record_created
+      summary: fiscal.record_created, published by fiscal.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: fiscal.record_created
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: fiscal
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - invoice_id
+              - series
+              - hash
+            properties:
+              invoice_id:
+                type: string
+              series:
+                type: string
+              hash:
+                type: string
+    loyalty.stamp_added:
+      name: loyalty.stamp_added
+      summary: loyalty.stamp_added, published by growth.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: loyalty.stamp_added
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: growth
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - customer_id
+              - card_id
+              - stamps
+            properties:
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              card_id:
+                type: string
+              stamps:
+                type: string
+    reservation.created:
+      name: reservation.created
+      summary: reservation.created, published by booking.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: reservation.created
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: booking
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - reservation_id
+              - party_size
+              - starts_at
+            properties:
+              reservation_id:
+                type: string
+              party_size:
+                type: string
+              starts_at:
+                type: string
+                format: date-time
+    timeclock.punched:
+      name: timeclock.punched
+      summary: timeclock.punched, published by staffing.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: timeclock.punched
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: staffing
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - staff_id
+              - kind
+              - at
+            properties:
+              staff_id:
+                type: string
+              kind:
+                type: string
+              at:
+                type: string
+    print.failed:
+      name: print.failed
+      summary: print.failed, published by hardware.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: print.failed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: hardware
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - job_id
+              - printer_id
+              - error
+            properties:
+              job_id:
+                type: string
+              printer_id:
+                type: string
+              error:
+                type: string
+    customer.registered:
+      name: customer.registered
+      summary: customer.registered, published by identity.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: customer.registered
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: identity
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - user_id
+              - venue_id
+              - email
+              - consents
+            properties:
+              user_id:
+                type: string
+              venue_id:
+                type: string
+              email:
+                type: string
+              consents:
+                type: string
+    permissions.changed:
+      name: permissions.changed
+      summary: permissions.changed, published by identity.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: permissions.changed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: identity
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - role_id
+              - permission_keys
+            properties:
+              role_id:
+                type: string
+              permission_keys:
+                type: string
+    audit.entry:
+      name: audit.entry
+      summary: audit.entry, published by ops.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: audit.entry
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ops
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - actor
+              - action
+              - entity
+              - before
+              - after
+            properties:
+              actor:
+                type: string
+              action:
+                type: string
+              entity:
+                type: string
+              before:
+                type: string
+              after:
+                type: string
+    business_day.closed:
+      name: business_day.closed
+      summary: business_day.closed, published by ops.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: business_day.closed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ops
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - venue_id
+              - business_date
+            properties:
+              venue_id:
+                type: string
+              business_date:
+                type: string
+    inventory.reserve_stock:
+      name: inventory.reserve_stock
+      summary: inventory.reserve_stock, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: inventory.reserve_stock
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+              - lines
+            properties:
+              order_id:
+                type: string
+              lines:
+                type: string
+    inventory.release_stock:
+      name: inventory.release_stock
+      summary: inventory.release_stock, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: inventory.release_stock
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+            properties:
+              order_id:
+                type: string
+    stock.reserved:
+      name: stock.reserved
+      summary: stock.reserved, published by inventory.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: stock.reserved
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: inventory
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - order_id
+              - ok
+              - missing
+            properties:
+              order_id:
+                type: string
+              ok:
+                type: string
+              missing:
+                type: string
+    erasure.done:
+      name: erasure.done
+      summary: erasure.done, published by customers.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: erasure.done
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: customers
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - request_id
+              - service
+            properties:
+              request_id:
+                type: string
+              service:
+                type: string
+    payment.failed:
+      name: payment.failed
+      summary: payment.failed, published by payments.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: payment.failed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - payment_id
+              - order_id
+              - reason
+            properties:
+              payment_id:
+                type: string
+              order_id:
+                type: string
+              reason:
+                type:
+                  - string
+                  - "null"
+    payment_method.saved:
+      name: payment_method.saved
+      summary: payment_method.saved, published by payments.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: payment_method.saved
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - customer_id
+              - provider_pm_id
+              - brand
+              - last4
+            properties:
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              provider_pm_id:
+                type: string
+              brand:
+                type: string
+              last4:
+                type: string
+    payment_method.removed:
+      name: payment_method.removed
+      summary: payment_method.removed, published by payments.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: payment_method.removed
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - customer_id
+              - provider_pm_id
+            properties:
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              provider_pm_id:
+                type: string
+    cost.snapshot_updated:
+      name: cost.snapshot_updated
+      summary: cost.snapshot_updated, published by procurement.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: cost.snapshot_updated
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: procurement
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - variant_id
+              - cost_cents
+            properties:
+              variant_id:
+                type: string
+              cost_cents:
+                type: integer
+    goods.received:
+      name: goods.received
+      summary: goods.received, published by procurement.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: goods.received
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: procurement
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - po_id
+              - lines
+            properties:
+              po_id:
+                type: string
+              lines:
+                type: string
