@@ -84,8 +84,12 @@ bp-migrate status
 ## Run the tests
 
 ```bash
-docker run --rm -v "$PWD:/app" -w /app/packages/service-kit node:22-alpine \
+docker run --rm -v "$PWD:/app" -v /var/run/docker.sock:/var/run/docker.sock \
+  -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -e TESTCONTAINERS_RYUK_DISABLED=true \
+  -w /app/packages/service-kit node:22-alpine \
   sh -c "npm i -g pnpm@10.18.0 && pnpm coverage"
 ```
+
+The Docker socket is for Testcontainers: `test/mysql.integration.test.ts` runs the migrate runner and `withTransaction` against a real MySQL 8.4.
 
 Coverage must stay at or above 98%.
