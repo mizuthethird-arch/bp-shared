@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { MySqlContainer, type StartedMySqlContainer } from '@testcontainers/mysql';
 import { RabbitMQContainer, type StartedRabbitMQContainer } from '@testcontainers/rabbitmq';
 import { connect, type Channel, type ChannelModel } from 'amqplib';
-import { createPool, runMigrations, type DbPool } from '../../../src/db.js';
+import { createPool, type DbPool } from '../../../src/db.js';
+import { runMigrations } from '../../../src/migrate.js';
 
 export const MIGRATIONS_DIR = fileURLToPath(new URL('../migrations', import.meta.url));
 
