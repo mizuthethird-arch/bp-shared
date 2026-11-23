@@ -21,6 +21,7 @@ const zodOf = (schema) => {
   if (type === 'integer') code = 'z.number().int()';
   else if (type === 'boolean') code = 'z.boolean()';
   else if (type === 'array') code = 'z.array(z.string())';
+  else if (type === 'object') code = 'z.record(z.string(), z.string())';
   else if (schema.format === 'date-time') code = 'z.iso.datetime()';
   else if (schema.format === 'uuid') code = 'z.uuid()';
   return Array.isArray(schema.type) && schema.type.includes('null') ? `${code}.nullable()` : code;
@@ -36,7 +37,7 @@ for (const name of names) {
     .map(([key, schema]) => `  ${key}: ${zodOf(schema)},`)
     .join('\n');
   events += `export const ${camel(name)}Data = z.strictObject({\n${fields}\n});\n\n`;
-  events += `export const ${camel(name)}Event = z.strictObject({\n  id: z.uuid(),\n  type: z.literal('${name}'),\n  occurred_at: z.iso.datetime(),\n  producer: z.literal('${payload.properties.producer.const}'),\n  venue_id: z.string(),\n  data: ${camel(name)}Data,\n});\n\n`;
+  events += `export const ${camel(name)}Event = z.strictObject({\n  id: z.uuid(),\n  type: z.literal('${name}'),\n  occurred_at: z.iso.datetime(),\n  producer: ${payload.properties.producer.const === undefined ? 'z.string()' : `z.literal('${payload.properties.producer.const}')`},\n  venue_id: z.string(),\n  data: ${camel(name)}Data,\n});\n\n`;
 }
 events += `export const eventDataSchemas = {\n${names.map((n) => `  '${n}': ${camel(n)}Data,`).join('\n')}\n};\n\n`;
 events += `export const eventSchemas = {\n${names.map((n) => `  '${n}': ${camel(n)}Event,`).join('\n')}\n};\n\n`;

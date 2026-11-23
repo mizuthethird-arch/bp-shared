@@ -10,6 +10,8 @@ export {
   type ErrorCode,
 } from './errors.js';
 export { createLogger, httpLogger } from './logging.js';
+export { REDACTED_KEYS, redact } from './redact.js';
+export { createAudit, type Audit, type AuditEntry } from './audit.js';
 export { createPool, pingDb, withTransaction, type DbPool, type DbSettings } from './db.js';
 export {
   MigrationChangedError,

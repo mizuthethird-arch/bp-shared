@@ -144,6 +144,22 @@ export interface components {
             /** @enum {string} */
             status: "ok" | "unavailable";
         };
+        AuditLogEntry: {
+            id: string;
+            venue_id: string;
+            service: string;
+            actor_kind: string | null;
+            actor_id: string | null;
+            action: string;
+            entity: string | null;
+            entity_id: string | null;
+            data: {
+                [key: string]: string;
+            };
+            request_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         Error: {
             error: {
                 /** @description Lowercase snake_case error code. */
@@ -194,19 +210,48 @@ export type $defs = Record<string, never>;
 export interface operations {
     getAuditLog: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Only entries of this actor id. */
+                actor?: string;
+                /** @description Only entries of this entity, for example venue or session. */
+                entity?: string;
+                /** @description Only entries of this action, for example venue.pause. */
+                action?: string;
+                /** @description Only entries created at or after this time. */
+                from?: string;
+                /** @description Only entries created before this time. */
+                to?: string;
+                /** @description The next_cursor of the previous page. */
+                cursor?: string;
+                /** @description Rows per page, 1 to 100. Default 50. */
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Newest entries first, paged by keyset on (created_at, id). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["AuditLogEntry"][];
+                        next_cursor: string | null;
+                    };
+                };
+            };
+            /** @description A filter or the cursor is not valid. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
