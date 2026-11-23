@@ -14,7 +14,7 @@ export interface CommandDeps {
   err: (line: string) => void;
 }
 
-const USAGE = 'usage: bp-migrate up | bp-migrate down <n> | bp-migrate status';
+const USAGE = 'usage: bp-migrate up | bp-migrate down <n> | bp-migrate status | bp-migrate check';
 
 /**
  * Runs `up`, `down <n>` or `status`. Exit codes: 0 done, 1 refused by the runner

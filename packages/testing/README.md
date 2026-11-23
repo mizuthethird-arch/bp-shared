@@ -22,6 +22,7 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/app" -w /
 | `expectEventMatches(message, name)` | Fails unless the event fits its zod schema in `@barpraza/contracts`. |
 | `startTestJwks()` | A local `/jwks` server with `signStaffToken({ role, perms })` and `signCustomerToken()`. |
 | `BAR_PRAZA_VENUE_ID`, `ROLE_IDS` | The seeded venue and the owner, floor and kitchen role ids. |
+| `migrationRoundTrip(dir)` | On a fresh MySQL: up, dump SHOW CREATE TABLE, down to nothing, up again and compare. Fails if a down script leaves a table behind or the schema differs. Use it in every service: `await migrationRoundTrip("migrations")`. |
 | `checkSuites(report, expectedFiles)` | The suite gate: fails if a test file did not run or a test was skipped, todo or failed. |
 
 ## One container for the whole run

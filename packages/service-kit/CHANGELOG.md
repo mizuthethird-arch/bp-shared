@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.6.0
+
+### Minor Changes
+
+- Add `bp-migrate check`, which fails when a migration has no down script, and `migrationRoundTrip(dir)` in `@barpraza/testing`, which runs up, down to nothing and up again and compares the SHOW CREATE TABLE dumps.
+
 ## 0.5.0
 
 ### Minor Changes
