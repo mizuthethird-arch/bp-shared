@@ -84,4 +84,16 @@ describe('request id and helmet', () => {
     await request(logged).get('/healthz');
     expect(lines.join('')).toContain('"req"');
   });
+
+  it.each(['/share-links/abc123secret', '/share/abc123secret?x=1'])('keeps the token of %s out of the request log', async (path) => {
+    const { lines, stream } = capture();
+    const logged = createService({
+      serviceName: 'bp-test',
+      logger: createLogger('info', stream),
+      ping: () => Promise.resolve(true),
+    });
+    await request(logged).get(path);
+    expect(lines.join('')).not.toContain('abc123secret');
+    expect(lines.join('')).toContain('[REDACTED]');
+  });
 });
