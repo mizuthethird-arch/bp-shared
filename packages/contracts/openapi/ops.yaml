@@ -6,10 +6,79 @@ paths:
       tags:
         - ops
       x-access: admin:audit.view
-      x-skeleton: true
+      parameters:
+        - name: actor
+          in: query
+          required: false
+          description: Only entries of this actor id.
+          schema:
+            type: string
+        - name: entity
+          in: query
+          required: false
+          description: Only entries of this entity, for example venue or session.
+          schema:
+            type: string
+        - name: action
+          in: query
+          required: false
+          description: Only entries of this action, for example venue.pause.
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          description: Only entries created at or after this time.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          description: Only entries created before this time.
+          schema:
+            type: string
+            format: date-time
+        - name: cursor
+          in: query
+          required: false
+          description: The next_cursor of the previous page.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: Rows per page, 1 to 100. Default 50.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Newest entries first, paged by keyset on (created_at, id).
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                  - next_cursor
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditLogEntry"
+                  next_cursor:
+                    type:
+                      - string
+                      - "null"
+        "400":
+          description: A filter or the cursor is not valid.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -136,6 +205,56 @@ components:
           enum:
             - ok
             - unavailable
+    AuditLogEntry:
+      type: object
+      required:
+        - id
+        - venue_id
+        - service
+        - actor_kind
+        - actor_id
+        - action
+        - entity
+        - entity_id
+        - data
+        - request_id
+        - created_at
+      properties:
+        id:
+          type: string
+        venue_id:
+          type: string
+        service:
+          type: string
+        actor_kind:
+          type:
+            - string
+            - "null"
+        actor_id:
+          type:
+            - string
+            - "null"
+        action:
+          type: string
+        entity:
+          type:
+            - string
+            - "null"
+        entity_id:
+          type:
+            - string
+            - "null"
+        data:
+          type: object
+          additionalProperties:
+            type: string
+        request_id:
+          type:
+            - string
+            - "null"
+        created_at:
+          type: string
+          format: date-time
     Error:
       type: object
       required:

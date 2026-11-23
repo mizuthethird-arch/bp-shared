@@ -390,16 +390,19 @@
  },
  {
   "name": "audit.entry",
-  "producer": "ops",
+  "producer": "any service",
   "consumers": [
    "ops"
   ],
   "payloadKeys": [
-   "actor",
+   "actor_kind",
+   "actor_id",
    "action",
    "entity",
-   "before",
-   "after"
+   "entity_id",
+   "data",
+   "ip_hash",
+   "request_id"
   ]
  },
  {

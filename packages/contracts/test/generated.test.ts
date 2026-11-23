@@ -17,6 +17,7 @@ const asyncapi = loadYaml('asyncapi.yaml') as { components: { messages: Record<s
 
 const sampleOf = (schema: JsonSchema): unknown => {
   if (schema.const !== undefined) return schema.const;
+  if (schema.type === 'object' && !schema.properties) return {};
   if (schema.properties) return Object.fromEntries(Object.entries(schema.properties).map(([k, v]) => [k, sampleOf(v)]));
   const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
   if (type === 'integer') return 1;

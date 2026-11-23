@@ -1,5 +1,17 @@
 # @barpraza/service-kit
 
+## 0.8.0
+
+### Minor Changes
+
+- audit.entry can be produced by any service and carries actor_kind, actor_id, action, entity, entity_id, data, ip_hash and request_id. GET /audit-log is specified in ops.yaml. service-kit adds createAudit() and redact().
+
+### Patch Changes
+
+- Updated dependencies [c677632]
+- Updated dependencies
+  - @barpraza/contracts@0.3.0
+
 ## 0.7.0
 
 ### Minor Changes

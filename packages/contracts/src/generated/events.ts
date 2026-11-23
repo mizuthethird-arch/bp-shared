@@ -442,18 +442,21 @@ export const permissionsChangedEvent = z.strictObject({
 });
 
 export const auditEntryData = z.strictObject({
-  actor: z.string(),
+  actor_kind: z.string().nullable(),
+  actor_id: z.string().nullable(),
   action: z.string(),
-  entity: z.string(),
-  before: z.string(),
-  after: z.string(),
+  entity: z.string().nullable(),
+  entity_id: z.string().nullable(),
+  data: z.record(z.string(), z.string()),
+  ip_hash: z.string().nullable(),
+  request_id: z.string().nullable(),
 });
 
 export const auditEntryEvent = z.strictObject({
   id: z.uuid(),
   type: z.literal('audit.entry'),
   occurred_at: z.iso.datetime(),
-  producer: z.literal('ops'),
+  producer: z.string(),
   venue_id: z.string(),
   data: auditEntryData,
 });

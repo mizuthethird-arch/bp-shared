@@ -4,8 +4,7 @@ import { logs, trace } from '@opentelemetry/api';
 import type { RequestHandler } from 'express';
 import { pino, type LevelWithSilent, type Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
-
-const REDACTED_KEYS = ['password', 'pin', 'token', 'code', 'cookie', 'authorization'];
+import { REDACTED_KEYS } from './redact.js';
 
 const redactPaths = [
   ...REDACTED_KEYS.flatMap((key) => [key, `*.${key}`, `*.*.${key}`]),

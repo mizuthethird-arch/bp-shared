@@ -1040,11 +1040,16 @@ operations:
     channel:
       $ref: "#/channels/permissions.changed"
     summary: ops consumes permissions.changed from its own queue and dedupes through its inbox.
-  opsPublishAuditEntry:
+  identityPublishAuditEntry:
     action: send
     channel:
       $ref: "#/channels/audit.entry"
-    summary: ops publishes audit.entry through its outbox.
+    summary: identity publishes audit.entry through its outbox.
+  venuePublishAuditEntry:
+    action: send
+    channel:
+      $ref: "#/channels/audit.entry"
+    summary: venue publishes audit.entry through its outbox.
   opsConsumeAuditEntry:
     action: receive
     channel:
@@ -2414,7 +2419,7 @@ components:
                 type: string
     audit.entry:
       name: audit.entry
-      summary: audit.entry, published by ops.
+      summary: audit.entry, published by any service.
       payload:
         type: object
         additionalProperties: false
@@ -2436,29 +2441,54 @@ components:
             type: string
             format: date-time
           producer:
-            const: ops
+            type: string
+            description: Name of the service that wrote the entry, for example identity or venue.
           venue_id:
             type: string
           data:
             type: object
             additionalProperties: false
             required:
-              - actor
+              - actor_kind
+              - actor_id
               - action
               - entity
-              - before
-              - after
+              - entity_id
+              - data
+              - ip_hash
+              - request_id
             properties:
-              actor:
-                type: string
+              actor_kind:
+                type:
+                  - string
+                  - "null"
+              actor_id:
+                type:
+                  - string
+                  - "null"
               action:
                 type: string
               entity:
-                type: string
-              before:
-                type: string
-              after:
-                type: string
+                type:
+                  - string
+                  - "null"
+              entity_id:
+                type:
+                  - string
+                  - "null"
+              data:
+                type: object
+                additionalProperties:
+                  type: string
+                description: Details of the event with secrets already replaced by [REDACTED].
+              ip_hash:
+                type:
+                  - string
+                  - "null"
+              request_id:
+                type:
+                  - string
+                  - "null"
     business_day.closed:
       name: business_day.closed
       summary: business_day.closed, published by ops.
