@@ -1250,6 +1250,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["SessionExpired"];
+            403: components["responses"]["NoPanelAccess"];
         };
     };
     staffRefresh: {

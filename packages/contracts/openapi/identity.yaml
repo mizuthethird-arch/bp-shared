@@ -318,6 +318,8 @@ paths:
                 $ref: "#/components/schemas/StaffSessionResponse"
         "401":
           $ref: "#/components/responses/SessionExpired"
+        "403":
+          $ref: "#/components/responses/NoPanelAccess"
       x-access: auth
   /staff/auth/refresh:
     post:
