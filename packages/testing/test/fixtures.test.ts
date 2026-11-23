@@ -30,6 +30,11 @@ describe('token fixtures', () => {
     expect([payload.sub, payload.scope]).toEqual(['reports', 'exports.write']);
   });
 
+  it('signs an expired service token when asked', async () => {
+    const token = await jwks.signServiceToken({ sub: 'reports', scope: 'x', expiresInSeconds: -10 });
+    await expect(jwtVerify(token, keys, { issuer: jwks.issuer })).rejects.toThrow();
+  });
+
   it('signs an expired token when asked', async () => {
     const token = await jwks.signStaffToken({ role: 'floor', perms: [], expiresInSeconds: -10 });
     await expect(jwtVerify(token, keys, { issuer: jwks.issuer })).rejects.toThrow();

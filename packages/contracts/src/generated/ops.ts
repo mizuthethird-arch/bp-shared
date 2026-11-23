@@ -244,11 +244,11 @@ export interface components {
             id: string;
             kind: string;
             /** @enum {string} */
-            status: "ready" | "failed";
-            /** @description Signed GET URL, valid 15 minutes. */
-            url: string;
+            status: "pending" | "ready" | "failed";
+            /** @description Signed GET URL, valid 15 minutes. null unless the export is ready. */
+            url: string | null;
             /** Format: date-time */
-            expires_at: string;
+            expires_at: string | null;
         };
         ShareLinkRequest: {
             kind: string;
