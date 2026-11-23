@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { eventSchemas, type eventDataSchemas } from '@barpraza/contracts';
 import type { PoolConnection } from 'mysql2/promise';
+import { currentTraceparent } from './tracing.js';
 import type { z } from 'zod';
 
 type EventName = keyof typeof eventSchemas;
@@ -19,7 +20,8 @@ export interface Outbox {
 /**
  * Creates the writer for the service's outbox table. enqueue() builds the AsyncAPI envelope, checks it
  * with the contracts zod schema and inserts it on the caller's transaction, so the event is saved only
- * if the state change is. It returns the event id.
+ * if the state change is. When a span is active its traceparent is stored beside the envelope, so the relay
+ * and the consumers continue the same trace. It returns the event id.
  */
 export function createOutbox(settings: OutboxSettings): Outbox {
   return {
@@ -35,7 +37,7 @@ export function createOutbox(settings: OutboxSettings): Outbox {
       await tx.query('INSERT INTO outbox (id, type, payload, occurred_at) VALUES (?, ?, ?, ?)', [
         envelope.id,
         envelope.type,
-        JSON.stringify(envelope),
+        JSON.stringify({ ...envelope, traceparent: currentTraceparent() }),
         new Date(envelope.occurred_at),
       ]);
       return envelope.id;

@@ -1,9 +1,11 @@
+import { context, SpanKind, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
 import { eventSchemas } from '@barpraza/contracts';
 import type { ConfirmChannel, ConsumeMessage } from 'amqplib';
 import type { PoolConnection, ResultSetHeader } from 'mysql2/promise';
 import { z } from 'zod';
 import type { DbPool } from '../db.js';
 import { DLQ_EXCHANGE, EXCHANGE, RETRY_EXCHANGE, type Broker } from './broker.js';
+import { contextFrom, tracer } from './tracing.js';
 
 const RETRY_STEPS = [
   { name: '1s', ms: 1000 },
@@ -82,10 +84,28 @@ function retryName(index: number): string {
  * handler does not run.
  */
 async function handleMessage(settings: ConsumerSettings, channel: ConfirmChannel, raw: ConsumeMessage): Promise<void> {
+  const parent = contextFrom(raw.properties.headers);
+  const span = tracer.startSpan(`process ${raw.fields.routingKey}`, { kind: SpanKind.CONSUMER }, parent);
+  await context.with(trace.setSpan(parent, span), async () => {
+    try {
+      await processMessage(settings, channel, raw, span);
+    } finally {
+      span.end();
+    }
+  });
+}
+
+async function processMessage(
+  settings: ConsumerSettings,
+  channel: ConfirmChannel,
+  raw: ConsumeMessage,
+  span: Span,
+): Promise<void> {
   const conn = await settings.pool.getConnection();
   try {
     const messageId = z.string().min(1).parse(raw.properties.messageId);
     const event = parseEnvelope(raw.content);
+    span.updateName(`process ${event.type}`);
     await conn.beginTransaction();
     const [inserted] = await conn.query<ResultSetHeader>('INSERT IGNORE INTO inbox (message_id) VALUES (?)', [messageId]);
     if (inserted.affectedRows === 0) {
@@ -96,6 +116,7 @@ async function handleMessage(settings: ConsumerSettings, channel: ConfirmChannel
     }
     channel.ack(raw);
   } catch (error) {
+    span.setStatus({ code: SpanStatusCode.ERROR, message: errorText(error) });
     await conn.rollback().catch(() => undefined);
     settings.onError?.(error);
     await sendToRetryOrDlq(settings, channel, raw, error);

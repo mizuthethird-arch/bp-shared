@@ -1,7 +1,9 @@
+import { SpanKind, trace } from '@opentelemetry/api';
 import type { ConfirmChannel } from 'amqplib';
 import type { RowDataPacket } from 'mysql2/promise';
 import type { DbPool } from '../db.js';
 import { EXCHANGE, type Broker } from './broker.js';
+import { contextFrom, headersFor, tracer } from './tracing.js';
 
 const PURGE_EVERY_MS = 60 * 60 * 1000;
 
@@ -47,11 +49,16 @@ export function createRelay(settings: RelaySettings): Relay {
       if (rows.length > 0) {
         channel ??= await broker.confirmChannel();
         for (const row of rows) {
-          channel.publish(EXCHANGE, String(row['type']), Buffer.from(JSON.stringify(row['payload'])), {
+          const { traceparent, ...envelope } = row['payload'] as { traceparent?: string };
+          const parent = contextFrom({ traceparent });
+          const span = tracer.startSpan(`publish ${String(row['type'])}`, { kind: SpanKind.PRODUCER }, parent);
+          channel.publish(EXCHANGE, String(row['type']), Buffer.from(JSON.stringify(envelope)), {
             persistent: true,
             messageId: String(row['id']),
             contentType: 'application/json',
+            headers: headersFor(trace.setSpan(parent, span)),
           });
+          span.end();
         }
         await channel.waitForConfirms();
         await conn.query('UPDATE outbox SET published_at = NOW(3), attempts = attempts + 1 WHERE id IN (?)', [ids]);
