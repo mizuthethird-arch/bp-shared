@@ -73,3 +73,39 @@ describe('createService defaults', () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe('health contract', () => {
+  it('answers /api/health-check like /healthz for the legacy Docker HEALTHCHECK', async () => {
+    const res = await request(build()).get('/api/health-check');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: 'ok' });
+  });
+
+  function buildWithBroker(pingBroker: () => Promise<boolean>) {
+    return createService({ serviceName: 'bp-test', logLevel: 'silent', ping: () => Promise.resolve(true), pingBroker });
+  }
+
+  it('answers /readyz 200 when MySQL and RabbitMQ both answer', async () => {
+    const res = await request(buildWithBroker(() => Promise.resolve(true))).get('/readyz');
+    expect(res.status).toBe(200);
+  });
+
+  it('answers /readyz 503 when RabbitMQ does not answer', async () => {
+    const res = await request(buildWithBroker(() => Promise.resolve(false))).get('/readyz');
+    expect(res.status).toBe(503);
+    expect(res.body).toEqual({ status: 'unavailable' });
+  });
+
+  it('answers /readyz 503 when the RabbitMQ ping throws', async () => {
+    const res = await request(buildWithBroker(() => Promise.reject(new Error('down')))).get('/readyz');
+    expect(res.status).toBe(503);
+  });
+
+  it('does not call the RabbitMQ ping when MySQL is down', async () => {
+    const pingBroker = vi.fn(() => Promise.resolve(true));
+    const app = createService({ serviceName: 'bp-test', logLevel: 'silent', ping: () => Promise.resolve(false), pingBroker });
+    const res = await request(app).get('/readyz');
+    expect(res.status).toBe(503);
+    expect(pingBroker).not.toHaveBeenCalled();
+  });
+});

@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.7.0
+
+### Minor Changes
+
+- Add `idempotent(pool, scope, handler)` for POST routes (Idempotency-Key plus the same body runs the handler once and replays the stored response for 24 h; another body answers 422 `idempotency_key_reused`), `pingBroker(broker)`, the `pingBroker` option of `createService` so `/readyz` checks MySQL and RabbitMQ, and `/api/health-check` as an alias of `/healthz`.
+
 ## 0.6.0
 
 ### Minor Changes

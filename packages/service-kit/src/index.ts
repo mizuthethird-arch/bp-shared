@@ -27,5 +27,7 @@ export { createBroker, type Broker, type BrokerOptions } from './messaging/broke
 export { createOutbox, type Outbox, type OutboxSettings } from './messaging/outbox.js';
 export { createRelay, type Relay, type RelaySettings } from './messaging/relay.js';
 export { consume, type Consumer, type ConsumerSettings, type EventEnvelope } from './messaging/consumer.js';
+export { pingBroker } from './messaging/ping.js';
+export { idempotent, type IdempotentHandler, type IdempotentResult } from './http/idempotency.js';
 export { startTelemetry, type Telemetry, type TelemetryOptions } from './telemetry.js';
 export { runCheck } from './migrate-check.js';

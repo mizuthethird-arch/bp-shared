@@ -54,4 +54,8 @@ describe('bp-migrate check', () => {
   it('passes for an empty folder', async () => {
     expect(await check()).toBe(0);
   });
+  it('rethrows an error that is not a missing folder', async () => {
+    await writeFile(join(dir, 'file.txt'), 'x');
+    await expect(runCheck(join(dir, 'file.txt'), () => {}, () => {})).rejects.toThrow();
+  });
 });

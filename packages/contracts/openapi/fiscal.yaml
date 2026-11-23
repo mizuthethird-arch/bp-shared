@@ -88,6 +88,16 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
     Error:
       type: object
       required:
@@ -126,6 +136,16 @@ components:
             - string
             - "null"
           description: Pass as ?cursor= to get the next page. null on the last page.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
   responses:
     Unauthorized:
       description: No valid session.
