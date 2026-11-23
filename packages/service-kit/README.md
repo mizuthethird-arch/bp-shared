@@ -75,6 +75,7 @@ Files live in `migrations/NNNN_name.sql` with the matching `migrations/down/NNNN
 bp-migrate up
 bp-migrate down 1
 bp-migrate status
+bp-migrate check   # no database needed: fails when a migration has no down script, or the reverse
 ```
 
 `bp-migrate` reads its settings with `loadConfig()`, so all the common variables must be set (including `SERVICE_NAME` and `RABBITMQ_URL`), and the folder from `MIGRATIONS_DIR` (default `./migrations`). Exit codes: 0 done, 1 refused (changed file or missing down script), 2 bad arguments. From code: `runMigrations`, `migrateDown`, `migrateStatus`, `MigrationChangedError`, `MissingDownError`.
