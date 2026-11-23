@@ -40,10 +40,22 @@ Returns an Express app with request logging, helmet, JSON body (100 kb), `/healt
 | `ping` | `() => Promise<boolean>`. `/readyz` answers 503 `{status:'unavailable'}` when it returns false or throws. |
 | `routes` | Optional `(app) => void` to register routes. |
 | `logger` / `logLevel` | Your pino logger, or a level to create one (default `info`). |
+| `pingBroker` | Optional `() => Promise<boolean>`, for example `() => pingBroker(broker)`. `/readyz` calls it only after `ping` succeeds, so a service with a broker is ready only when MySQL and RabbitMQ both answer. |
 
-- `GET /healthz` → `200 {status:'ok'}`
+- `GET /healthz` and `GET /api/health-check` (alias for the legacy Docker HEALTHCHECK) → `200 {status:'ok'}`
 - `GET /readyz` → `200 {status:'ok'}` or `503 {status:'unavailable'}`
 - Unknown route → `404 {error:{code:'not_found',message:'Route not found'}}`
+
+### Idempotency
+
+`idempotent(pool, scope, handler)` wraps a POST route. The client sends `Idempotency-Key` (1 to 100 characters). The first call runs `handler(req, tx)` inside one transaction and stores its `{status, body}` in the service's `idempotency_keys` table (migration `0002_idempotency_keys.sql` of bp-service-template) with a 24 h expiry. The same key and body later returns the stored status and body without running the handler; two calls at the same time run it once. The same key with another body answers `422 idempotency_key_reused`. A missing key answers `400 bad_request`. If the handler throws, the change and the key roll back together.
+
+```ts
+app.post('/orders', idempotent(pool, 'orders.create', async (req, tx) => {
+  const id = await createOrder(tx, req.body);
+  return { status: 201, body: { id } };
+}));
+```
 
 ### `loadConfig(extra?, source = process.env)`
 

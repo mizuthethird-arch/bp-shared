@@ -53,6 +53,10 @@ function build() {
         }),
       );
       app.post(
+        '/ping-once',
+        idempotent(pool, 'things.ping', () => Promise.resolve({ status: 200, body: { ok: true } })),
+      );
+      app.post(
         '/fail',
         idempotent(pool, 'things.fail', async (_req, tx) => {
           await tx.query("INSERT INTO things (name) VALUES ('lost')");
@@ -145,5 +149,11 @@ describe('idempotent', () => {
     const second = await request(app).post('/things').set('Idempotency-Key', 'k1').send({ name: 'a' });
     expect(second.body.run).toBe(2);
     expect(await count()).toBe(2);
+  });
+
+  it('accepts a request without a body', async () => {
+    const res = await request(build()).post('/ping-once').set('Idempotency-Key', 'k1');
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true });
   });
 });
