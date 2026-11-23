@@ -28,3 +28,4 @@ export { createOutbox, type Outbox, type OutboxSettings } from './messaging/outb
 export { createRelay, type Relay, type RelaySettings } from './messaging/relay.js';
 export { consume, type Consumer, type ConsumerSettings, type EventEnvelope } from './messaging/consumer.js';
 export { startTelemetry, type Telemetry, type TelemetryOptions } from './telemetry.js';
+export { runCheck } from './migrate-check.js';
