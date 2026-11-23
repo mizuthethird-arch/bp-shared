@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import type { Writable } from 'node:stream';
-import { trace } from '@opentelemetry/api';
+import { Writable } from 'node:stream';
+import { logs, SeverityNumber, trace } from '@opentelemetry/api';
 import type { RequestHandler } from 'express';
 import { pino, type LevelWithSilent, type Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -24,8 +24,39 @@ function traceIds(): { trace_id?: string; span_id?: string } {
   return { trace_id: traceId, span_id: spanId };
 }
 
-/** A pino logger that replaces secrets (password, pin, token, code, cookie, authorization) with [REDACTED]. */
-export function createLogger(level: LevelWithSilent, destination?: Writable): Logger {
+const SEVERITY: Record<number, SeverityNumber> = {
+  10: SeverityNumber.TRACE,
+  20: SeverityNumber.DEBUG,
+  30: SeverityNumber.INFO,
+  40: SeverityNumber.WARN,
+  50: SeverityNumber.ERROR,
+  60: SeverityNumber.FATAL,
+};
+
+/** Sends each finished pino line to the OpenTelemetry logger, which does nothing until telemetry is started. */
+function openTelemetryStream(): Writable {
+  return new Writable({
+    write(chunk: Buffer, _encoding, done) {
+      const { level, msg, time: _time, ...fields } = JSON.parse(chunk.toString()) as Record<string, unknown> & {
+        level: number;
+        msg?: string;
+      };
+      logs.getLogger('@barpraza/service-kit').emit({
+        severityNumber: SEVERITY[level] ?? SeverityNumber.INFO,
+        severityText: String(pino.levels.labels[level]),
+        body: msg ?? '',
+        attributes: fields as Record<string, never>,
+      });
+      done();
+    },
+  });
+}
+
+/**
+ * A pino logger that replaces secrets (password, pin, token, code, cookie, authorization) with [REDACTED],
+ * adds trace_id and span_id, and also sends every line to OpenTelemetry. Writes to stdout unless given a destination.
+ */
+export function createLogger(level: LevelWithSilent, destination: Writable = process.stdout): Logger {
   return pino(
     {
       level,
@@ -33,7 +64,10 @@ export function createLogger(level: LevelWithSilent, destination?: Writable): Lo
       timestamp: pino.stdTimeFunctions.isoTime,
       mixin: traceIds,
     },
-    destination,
+    pino.multistream([
+      { level: 'trace', stream: destination },
+      { level: 'trace', stream: openTelemetryStream() },
+    ]),
   );
 }
 

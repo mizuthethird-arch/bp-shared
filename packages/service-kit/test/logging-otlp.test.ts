@@ -1,19 +1,20 @@
 import { Writable } from 'node:stream';
-import { logs, SeverityNumber } from '@opentelemetry/api-logs';
-import { trace } from '@opentelemetry/api';
+import { logs, SeverityNumber, trace } from '@opentelemetry/api';
 import { InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor } from '@opentelemetry/sdk-logs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLogger } from '../src/logging.js';
 import { startTestTracing, type TestTracing } from './helpers/tracing.js';
 
 let exporter: InMemoryLogRecordExporter;
+let provider: LoggerProvider;
 let tracing: TestTracing;
 const quiet = new Writable({ write: (_chunk, _encoding, done) => done() });
 
 beforeEach(() => {
   tracing = startTestTracing();
   exporter = new InMemoryLogRecordExporter();
-  logs.setGlobalLoggerProvider(new LoggerProvider({ processors: [new SimpleLogRecordProcessor(exporter)] }));
+  provider = new LoggerProvider({ processors: [new SimpleLogRecordProcessor({ exporter })] });
+  logs.setGlobalLoggerProvider(provider);
 });
 
 afterEach(async () => {
@@ -21,10 +22,15 @@ afterEach(async () => {
   await tracing.stop();
 });
 
+async function records() {
+  await provider.forceFlush();
+  return exporter.getFinishedLogRecords();
+}
+
 describe('log lines sent to OpenTelemetry', () => {
-  it('emits each line with its message, severity and fields', () => {
+  it('emits each line with its message, severity and fields', async () => {
     createLogger('info', quiet).warn({ orderId: 'o-1' }, 'late order');
-    const [record] = exporter.getFinishedLogRecords();
+    const [record] = await records();
     expect(record?.body).toBe('late order');
     expect(record?.severityNumber).toBe(SeverityNumber.WARN);
     expect(record?.severityText).toBe('warn');
@@ -37,21 +43,22 @@ describe('log lines sent to OpenTelemetry', () => {
     ['info', 30, SeverityNumber.INFO],
     ['error', 50, SeverityNumber.ERROR],
     ['fatal', 60, SeverityNumber.FATAL],
-  ] as const)('maps the %s level to its OpenTelemetry severity', (level, _number, severity) => {
+  ] as const)('maps the %s level to its OpenTelemetry severity', async (level, _number, severity) => {
     createLogger('trace', quiet)[level]('x');
-    expect(exporter.getFinishedLogRecords()[0]?.severityNumber).toBe(severity);
+    expect((await records())[0]?.severityNumber).toBe(severity);
   });
 
-  it('keeps the active trace on the record', () => {
+  it('keeps the active trace on the record', async () => {
     const logger = createLogger('info', quiet);
-    trace.getTracer('test').startActiveSpan('work', (span) => {
+    const traceId = trace.getTracer('test').startActiveSpan('work', (span) => {
       logger.info('inside');
       span.end();
-      expect(exporter.getFinishedLogRecords()[0]?.spanContext?.traceId).toBe(span.spanContext().traceId);
+      return span.spanContext().traceId;
     });
+    expect((await records())[0]?.spanContext?.traceId).toBe(traceId);
   });
 
-  it('still writes the line to the destination and keeps redacting secrets', () => {
+  it('still writes the line to the destination and keeps redacting secrets', async () => {
     const lines: string[] = [];
     const destination = new Writable({
       write(chunk: Buffer, _encoding, done) {
@@ -61,6 +68,6 @@ describe('log lines sent to OpenTelemetry', () => {
     });
     createLogger('info', destination).info({ password: 'leak-me' }, 'hello');
     expect(lines).toHaveLength(1);
-    expect(JSON.stringify(exporter.getFinishedLogRecords()[0]?.attributes)).not.toContain('leak-me');
+    expect(JSON.stringify((await records())[0]?.attributes)).not.toContain('leak-me');
   });
 });

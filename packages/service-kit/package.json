@@ -16,7 +16,6 @@
   "dependencies": {
     "@barpraza/contracts": "workspace:*",
     "@opentelemetry/api": "1.10.0",
-    "@opentelemetry/api-logs": "0.223.0",
     "@opentelemetry/exporter-logs-otlp-http": "0.301.2",
     "@opentelemetry/exporter-metrics-otlp-http": "0.301.2",
     "@opentelemetry/exporter-trace-otlp-http": "0.301.2",
