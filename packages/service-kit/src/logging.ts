@@ -3,7 +3,7 @@ import { Writable } from 'node:stream';
 import { logs, trace } from '@opentelemetry/api';
 import type { RequestHandler } from 'express';
 import { pino, type LevelWithSilent, type Logger } from 'pino';
-import { pinoHttp } from 'pino-http';
+import { pinoHttp, stdSerializers } from 'pino-http';
 import { REDACTED_KEYS } from './redact.js';
 
 const redactPaths = [
@@ -12,6 +12,8 @@ const redactPaths = [
   'req.headers.cookie',
   'res.headers["set-cookie"]',
 ];
+
+const SHARE_TOKEN = /(\/share(?:-links)?\/)[^/?#]+/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -64,10 +66,16 @@ export function createLogger(level: LevelWithSilent, destination: Writable = pro
   );
 }
 
-/** Request logging middleware. Keeps an incoming X-Request-Id when it is a UUID, otherwise creates one, and echoes it back. */
+/** Request logging middleware. Hides the token of /share/<token> and /share-links/<token> URLs. Keeps an incoming X-Request-Id when it is a UUID, otherwise creates one, and echoes it back. */
 export function httpLogger(logger: Logger): RequestHandler {
   return pinoHttp({
     logger,
+    serializers: {
+      req: (req: Parameters<typeof stdSerializers.req>[0]) => {
+        const serialized = stdSerializers.req(req);
+        return { ...serialized, url: serialized.url.replace(SHARE_TOKEN, '$1[REDACTED]') };
+      },
+    },
     genReqId: (req, res) => {
       const incoming = req.headers['x-request-id'];
       const id = typeof incoming === 'string' && UUID.test(incoming) ? incoming : randomUUID();

@@ -90,12 +90,136 @@ paths:
       tags:
         - ops
       x-access: auth
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The flags of the caller's venue, cached 60 s. An unknown venue has none.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FeatureFlag"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /ops/exports:
+    post:
+      summary: Store a CSV another service built and get a signed download URL (15 min)
+      operationId: postOpsExports
+      tags:
+        - ops
+      x-access: sys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportRequest"
+      responses:
+        "201":
+          description: The CSV is in the bp-exports bucket.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /ops/exports/{id}:
+    get:
+      summary: Export status and a new signed download URL (15 min)
+      operationId: getOpsExportsById
+      tags:
+        - ops
+      x-access: admin:reports.view
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The export of the caller's venue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Export"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: No such export in this venue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /share-links:
+    post:
+      summary: Create a read-only share link. The token is shown once and stored only as a SHA-256 hash.
+      operationId: postShareLinks
+      tags:
+        - ops
+      x-access: admin:stock.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareLinkRequest"
+      responses:
+        "201":
+          description: The link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareLink"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /share-links/{token}:
+    get:
+      summary: What a share link points to
+      operationId: getShareLinksByToken
+      tags:
+        - ops
+      x-access: pub
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The kind and id the link shares.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SharedRef"
+        "404":
+          description: Unknown token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: The link expired (code link_expired).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /healthz:
     get:
       summary: "Liveness: the process is up"
@@ -255,6 +379,106 @@ components:
         created_at:
           type: string
           format: date-time
+    FeatureFlag:
+      type: object
+      required:
+        - key
+        - enabled
+      properties:
+        key:
+          type: string
+        enabled:
+          type: boolean
+    ExportRequest:
+      type: object
+      required:
+        - venue_id
+        - kind
+        - requested_by
+        - rows
+      properties:
+        venue_id:
+          type: string
+        kind:
+          type: string
+          enum:
+            - orders
+            - reports
+            - stock
+        requested_by:
+          type: string
+        rows:
+          type: array
+          description: The CSV lines, header first. Every cell is text.
+          items:
+            type: array
+            items:
+              type: string
+    Export:
+      type: object
+      required:
+        - id
+        - kind
+        - status
+        - url
+        - expires_at
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+        status:
+          type: string
+          enum:
+            - pending
+            - ready
+            - failed
+        url:
+          type:
+            - string
+            - "null"
+          description: Signed GET URL, valid 15 minutes. null unless the export is ready.
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    ShareLinkRequest:
+      type: object
+      required:
+        - kind
+        - ref_id
+      properties:
+        kind:
+          type: string
+        ref_id:
+          type: string
+        ttl_minutes:
+          type: integer
+          minimum: 1
+          maximum: 10080
+          default: 1440
+    ShareLink:
+      type: object
+      required:
+        - token
+        - expires_at
+      properties:
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    SharedRef:
+      type: object
+      required:
+        - kind
+        - ref_id
+      properties:
+        kind:
+          type: string
+        ref_id:
+          type: string
     Error:
       type: object
       required:
