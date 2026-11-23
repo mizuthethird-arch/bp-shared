@@ -4,3 +4,4 @@ export { checkSuites, type SuiteCheck, type SuiteReport } from './check-suites.j
 export { expectEventMatches, expectMatchesOpenApi, type HttpResult } from './contracts.js';
 export { startTestJwks, TEST_ISSUER, type StaffTokenOptions, type TestJwks } from './fixtures.js';
 export { BAR_PRAZA_VENUE_ID, ROLE_IDS, type RoleKey } from './ids.js';
+export { migrationRoundTrip } from './migration-round-trip.js';
