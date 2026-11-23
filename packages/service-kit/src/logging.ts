@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
-import { logs, SeverityNumber, trace } from '@opentelemetry/api';
+import { logs, trace } from '@opentelemetry/api';
 import type { RequestHandler } from 'express';
 import { pino, type LevelWithSilent, type Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
@@ -24,16 +24,10 @@ function traceIds(): { trace_id?: string; span_id?: string } {
   return { trace_id: traceId, span_id: spanId };
 }
 
-const SEVERITY: Record<number, SeverityNumber> = {
-  10: SeverityNumber.TRACE,
-  20: SeverityNumber.DEBUG,
-  30: SeverityNumber.INFO,
-  40: SeverityNumber.WARN,
-  50: SeverityNumber.ERROR,
-  60: SeverityNumber.FATAL,
-};
-
-/** Sends each finished pino line to the OpenTelemetry logger, which does nothing until telemetry is started. */
+/**
+ * Sends each finished pino line to the OpenTelemetry logger, which does nothing until telemetry is started.
+ * Pino levels 10 to 60 map to OpenTelemetry severities 1, 5, 9, 13, 17 and 21.
+ */
 function openTelemetryStream(): Writable {
   return new Writable({
     write(chunk: Buffer, _encoding, done) {
@@ -42,7 +36,7 @@ function openTelemetryStream(): Writable {
         msg?: string;
       };
       logs.getLogger('@barpraza/service-kit').emit({
-        severityNumber: SEVERITY[level] ?? SeverityNumber.INFO,
+        severityNumber: (level * 4) / 10 - 3,
         severityText: String(pino.levels.labels[level]),
         body: msg ?? '',
         attributes: fields as Record<string, never>,

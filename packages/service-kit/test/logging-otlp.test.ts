@@ -37,10 +37,16 @@ describe('log lines sent to OpenTelemetry', () => {
     expect(record?.attributes).toMatchObject({ orderId: 'o-1' });
   });
 
+  it('uses an empty body for a line without a message', async () => {
+    createLogger('info', quiet).info({ orderId: 'o-1' });
+    expect((await records())[0]?.body).toBe('');
+  });
+
   it.each([
     ['trace', 10, SeverityNumber.TRACE],
     ['debug', 20, SeverityNumber.DEBUG],
     ['info', 30, SeverityNumber.INFO],
+    ['warn', 40, SeverityNumber.WARN],
     ['error', 50, SeverityNumber.ERROR],
     ['fatal', 60, SeverityNumber.FATAL],
   ] as const)('maps the %s level to its OpenTelemetry severity', async (level, _number, severity) => {
