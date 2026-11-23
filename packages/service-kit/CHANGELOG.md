@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.5.0
+
+### Minor Changes
+
+- Add OpenTelemetry: `startTelemetry` and `dist/instrument.js` (traces, metrics and logs over OTLP, HTTP, Express and mysql2 instrumented), `traceparent` carried through the outbox and RabbitMQ headers, `trace_id` and `span_id` on every log line, and every log line sent to OpenTelemetry. `createLogger` now writes to stdout by default.
+
 ## 0.4.1
 
 ### Patch Changes

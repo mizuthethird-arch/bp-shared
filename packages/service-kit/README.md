@@ -59,7 +59,7 @@ Common variables: `SERVICE_NAME`, `NODE_ENV`, `PORT` (3000), `LOG_LEVEL` (info),
 
 ### Logging
 
-`createLogger(level, destination?)` makes a pino logger that replaces `password`, `pin`, `token`, `code`, `cookie` and `authorization` (top level and nested) with `[REDACTED]`. `httpLogger(logger)` is the pino-http middleware: it keeps an incoming `X-Request-Id` that is a UUID, otherwise creates one, and returns it in the response header.
+`createLogger(level, destination = stdout)` makes a pino logger that adds `trace_id` and `span_id` of the active span to every line, sends every line to OpenTelemetry (Loki in the platform) and replaces `password`, `pin`, `token`, `code`, `cookie` and `authorization` (top level and nested) with `[REDACTED]`. `httpLogger(logger)` is the pino-http middleware: it keeps an incoming `X-Request-Id` that is a UUID, otherwise creates one, and returns it in the response header.
 
 ### Database
 
@@ -103,6 +103,19 @@ const token = await auth.getServiceToken('inventory.reserve');   // send as Bear
 - The permission cache (Valkey, key `perm:<venue>:<role>`, 15 min) wins over the token claims. Call `cache.applyChange(event)` from the `permissions.changed` consumer; payload `{ venue_id, role, permissions? }` (without `permissions` the entry is removed).
 - `verifyInternalHeader(header, requestId)` checks `X-BP-Identity` = `base64url(identity JSON).base64url(HMAC-SHA-256(payload + "\n" + requestId))` with `GATEWAY_INTERNAL_KEY`. The guards still verify the JWT and never trust this header alone (ADR-003).
 - Assumed, not built yet: identity `POST /internal/oauth/token` (form-encoded client credentials, answers `access_token` and `expires_in`) and the `permissions.changed` payload above.
+
+## Telemetry
+
+Traces, metrics and logs go to Grafana LGTM over OTLP. Start the SDK before the service imports express and mysql2:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://lgtm:4318 SERVICE_NAME=venue   node --import @barpraza/service-kit/dist/instrument.js dist/main.js
+```
+
+`dist/instrument.js` registers the ESM loader hook and calls `startTelemetry({ serviceName })`, which instruments HTTP, Express and mysql2 and exports with OTLP over HTTP. Without `OTEL_EXPORTER_OTLP_ENDPOINT` it does nothing, so tests and plain `node` runs are unchanged.
+
+- `enqueue` stores the `traceparent` of the active span beside the envelope in `outbox.payload`. The relay removes it before publishing, opens a `publish <type>` span in that trace and sends the context in the AMQP headers; the consumer runs the handler inside a `process <type>` span. A request, its event and the handler appear as one trace in Tempo.
+- To find a request in Grafana, search the logs by `X-Request-Id` or `trace_id` (see `bp-platform/docs/observability.md`).
 
 ## Messaging
 
