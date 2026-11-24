@@ -14,8 +14,8 @@ function appWith(store: RateLimitStore, rules: Parameters<typeof rateLimit>[1]):
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json());
-  app.post('/x', rateLimit(store, rules), (_req, res) => {
-    res.status(202).json({ status: 'accepted' });
+  app.post('/x', rateLimit(store, rules), (req, res) => {
+    res.status(req.query['fail'] === '1' ? 401 : 202).json({ status: 'done' });
   });
   return app;
 }
@@ -31,6 +31,10 @@ describe('T037 memory store', () => {
       expect(await store.hit('b', 1_000)).toEqual({ count: 1, resetMs: 1_000 });
       now = 2_000;
       expect(await store.hit('a', 1_000)).toEqual({ count: 1, resetMs: 1_000 });
+      await store.undo('a');
+      expect(await store.hit('a', 1_000)).toEqual({ count: 1, resetMs: 1_000 });
+      await store.undo('missing');
+      expect(await store.hit('missing', 1_000)).toEqual({ count: 1, resetMs: 1_000 });
     })();
   });
 });
@@ -86,6 +90,7 @@ describe('T037 rateLimit', () => {
         keys.push(key);
         return Promise.resolve({ count: 1, resetMs: 1 });
       },
+      undo: () => Promise.resolve(),
     };
     const app = appWith(store, [
       { name: 'ip', limit: 5, windowMs: 1_000, key: byIp },
@@ -96,8 +101,27 @@ describe('T037 rateLimit', () => {
     expect(keys.join()).not.toContain('ana@bar.es');
   });
 
+  it('with failuresOnly counts only answers of 400 and above', async () => {
+    const app = appWith(createMemoryStore(), [
+      { name: 'ip', limit: 2, windowMs: 60_000, key: byIp, failuresOnly: true },
+    ]);
+    for (let i = 0; i < 5; i += 1) expect((await request(app).post('/x')).status).toBe(202);
+    expect((await request(app).post('/x?fail=1')).status).toBe(401);
+    expect((await request(app).post('/x?fail=1')).status).toBe(401);
+    expect((await request(app).post('/x')).status).toBe(429);
+  });
+
+  it('ignores a store failure while undoing a success', async () => {
+    const store: RateLimitStore = {
+      hit: () => Promise.resolve({ count: 1, resetMs: 1 }),
+      undo: () => Promise.reject(new Error('valkey down')),
+    };
+    const app = appWith(store, [{ name: 'ip', limit: 1, windowMs: 1_000, key: byIp, failuresOnly: true }]);
+    expect((await request(app).post('/x')).status).toBe(202);
+  });
+
   it('passes a store failure to the error handler', async () => {
-    const store: RateLimitStore = { hit: () => Promise.reject(new Error('valkey down')) };
+    const store: RateLimitStore = { hit: () => Promise.reject(new Error('valkey down')), undo: () => Promise.resolve() };
     const app = appWith(store, [{ name: 'ip', limit: 1, windowMs: 1_000, key: byIp }]);
     expect((await request(app).post('/x')).status).toBe(500);
   });

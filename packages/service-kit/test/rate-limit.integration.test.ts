@@ -77,4 +77,12 @@ describe('T037 rate limits shared by two instances on a real Valkey', () => {
     expect(after.resetMs).toBeGreaterThan(0);
     expect(after.resetMs).toBeLessThanOrEqual(300);
   });
+
+  it('undoes a hit in Valkey', async () => {
+    const store = createValkeyStore(clientA);
+    await store.hit('u', 60_000);
+    await store.hit('u', 60_000);
+    await store.undo('u');
+    expect((await store.hit('u', 60_000)).count).toBe(2);
+  });
 });

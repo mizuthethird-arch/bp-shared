@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- rateLimit() with a Valkey store shared by every instance and a memory store, keyed by hashed IP or body field, answering 429 rate_limited with Retry-After. TRUST_PROXY in loadConfig and the trustProxy option of createService.
+- rateLimit() with a Valkey store shared by every instance and a memory store, keyed by hashed IP or body field, answering 429 rate_limited with Retry-After, with failuresOnly rules for login and PIN. TRUST_PROXY in loadConfig and the trustProxy option of createService.
 
 ## 0.9.1
 

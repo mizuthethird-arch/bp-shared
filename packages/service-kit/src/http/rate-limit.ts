@@ -11,6 +11,8 @@ export interface RateLimitHit {
 /** Counts hits per key in a fixed window. */
 export interface RateLimitStore {
   hit(key: string, windowMs: number): Promise<RateLimitHit>;
+  /** Takes one hit back, for a request that ended well under a failures-only rule. */
+  undo(key: string): Promise<void>;
 }
 
 export interface RateLimitRule {
@@ -20,6 +22,8 @@ export interface RateLimitRule {
   windowMs: number;
   /** The value to count by. Answers undefined to skip the rule for this request. */
   key: (req: Request) => string | undefined;
+  /** Counts only requests answered with 400 or above, so a shared venue IP is not locked by successes. */
+  failuresOnly?: boolean;
 }
 
 const RATE_LIMITED = { error: { code: 'rate_limited', message: 'Too many requests. Try again later.' } };
@@ -52,6 +56,11 @@ export function createMemoryStore(now: () => number = Date.now): RateLimitStore 
       entry.count += 1;
       return Promise.resolve({ count: entry.count, resetMs: entry.endsAt - time });
     },
+    undo(key) {
+      const entry = windows.get(key);
+      if (entry !== undefined) entry.count -= 1;
+      return Promise.resolve();
+    },
   };
 }
 
@@ -65,7 +74,16 @@ export function createValkeyStore(client: Redis, prefix = 'rl:'): RateLimitStore
       const ttl = Number(results?.[2]?.[1]);
       return { count, resetMs: ttl > 0 ? ttl : windowMs };
     },
+    async undo(key) {
+      await client.decr(prefix + key);
+    },
   };
+}
+
+function undoOnSuccess(store: RateLimitStore, key: string, res: Response): void {
+  res.on('finish', () => {
+    if (res.statusCode < 400) store.undo(key).catch(() => undefined);
+  });
 }
 
 /**
@@ -79,8 +97,10 @@ export function rateLimit(store: RateLimitStore, rules: RateLimitRule[]): Reques
       for (const rule of rules) {
         const value = rule.key(req);
         if (value === undefined) continue;
-        const hit = await store.hit(`${rule.name}:${hashKey(value)}`, rule.windowMs);
+        const key = `${rule.name}:${hashKey(value)}`;
+        const hit = await store.hit(key, rule.windowMs);
         if (hit.count > rule.limit) waitMs = Math.max(waitMs, hit.resetMs);
+        if (rule.failuresOnly === true) undoOnSuccess(store, key, res);
       }
       if (waitMs === 0) {
         next();
