@@ -91,3 +91,36 @@ export async function checkPermissionMatrix(app: RequestListener, service: strin
   }
   return gaps;
 }
+
+interface RouterLayer {
+  route?: { path: string | string[]; methods: Record<string, boolean> };
+}
+
+const shape = (url: string) => url.replace(/\{[^}]+\}|:[^/]+/g, '{}');
+
+/** Lists every route the app registers that the service contract does not declare, as "METHOD /path". */
+export function routesMissingFromContract(app: { router: { stack: RouterLayer[] } }, service: string): string[] {
+  const spec = loadSpec(service);
+  const declared = new Set(
+    Object.entries(spec.paths).flatMap(([path, operations]) =>
+      Object.keys(operations).map((method) => `${method.toUpperCase()} ${toUrl(shape(path))}`),
+    ),
+  );
+  const declaredAsIs = new Set(
+    Object.entries(spec.paths).flatMap(([path, operations]) =>
+      Object.keys(operations).map((method) => `${method.toUpperCase()} ${shape(path)}`),
+    ),
+  );
+  return app.router.stack.flatMap(({ route }) =>
+    route === undefined
+      ? []
+      : [route.path]
+          .flat()
+          .flatMap((path) => Object.keys(route.methods).map((method) => `${method.toUpperCase()} ${path}`))
+          .filter((key) => {
+            const [method, path] = key.split(' ');
+            const shaped = `${String(method)} ${shape(String(path))}`;
+            return !declared.has(shaped) && !declaredAsIs.has(shaped);
+          }),
+  );
+}

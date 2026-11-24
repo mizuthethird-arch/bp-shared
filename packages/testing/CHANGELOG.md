@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.0
+
+### Minor Changes
+
+- routesMissingFromContract() lists every Express route a service registers that its contract does not declare.
+
 ## 0.4.1
 
 ### Patch Changes
