@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.4.0
+
+### Minor Changes
+
+- dc4d897: permissionCases() and checkPermissionMatrix() build and run the permission-matrix test of a service from the x-access fields in its contract.
+
 ## 0.3.2
 
 ### Patch Changes
