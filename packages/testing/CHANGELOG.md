@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.4.1
+
+### Patch Changes
+
+- A staff cookie on a sys route counts as refused with 401 or 403.
+
 ## 0.4.0
 
 ### Minor Changes
