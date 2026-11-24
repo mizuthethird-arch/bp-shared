@@ -126,7 +126,7 @@ describe('T037 TRUST_PROXY', () => {
     ]);
   });
 
-  it.each(['', 'caddy', '10.0.0.0/33', '10.0.0.1/x', '::1/129'])('rejects %j', (value) => {
+  it.each(['', 'caddy', '10.0.0.0/33', '10.0.0.1/x', '::1/129', '10.0.0.0/8/1'])('rejects %j', (value) => {
     expect(() => loadConfig({}, { ...valid, TRUST_PROXY: value })).toThrow('TRUST_PROXY');
   });
 });
