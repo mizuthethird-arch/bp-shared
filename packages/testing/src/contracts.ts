@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+﻿import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { eventSchemas, type EventName } from '@barpraza/contracts';
@@ -8,6 +8,8 @@ import { parse } from 'yaml';
 
 interface Operation {
   operationId?: string;
+  'x-access': string;
+  'x-skeleton'?: boolean;
   responses: Record<string, { content?: { 'application/json'?: { schema?: unknown } } }>;
 }
 
@@ -20,7 +22,8 @@ const root = dirname(createRequire(import.meta.url).resolve('@barpraza/contracts
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 addFormats.default(ajv);
 
-function loadSpec(service: string): Spec {
+/** Reads the OpenAPI contract of a service from @barpraza/contracts. */
+export function loadSpec(service: string): Spec {
   try {
     return parse(readFileSync(join(root, 'openapi', `${service}.yaml`), 'utf8')) as Spec;
   } catch {
