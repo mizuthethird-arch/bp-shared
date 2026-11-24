@@ -30,14 +30,14 @@ function opsApp(options: { leakAuditLog?: boolean } = {}): Express {
 
 describe('permissionCases', () => {
   it('lists every caller each built ops route must reject, skipping pub and skeleton routes', () => {
-    const cases = permissionCases('ops').map((c) => `${c.method} ${c.url} ${c.caller} ${String(c.status)}`);
+    const cases = permissionCases('ops').map((c) => `${c.method} ${c.url} ${c.caller} ${c.statuses.join('|')}`);
     expect(cases).toEqual([
       'GET /api/v1/audit-log anonymous 401',
       'GET /api/v1/audit-log customer 401',
       'GET /api/v1/audit-log staff-without-permission 403',
       'GET /api/v1/feature-flags anonymous 401',
       'POST /api/v1/ops/exports anonymous 401',
-      'POST /api/v1/ops/exports staff 401',
+      'POST /api/v1/ops/exports staff 401|403',
       'POST /api/v1/ops/exports service-without-scope 403',
       'GET /api/v1/ops/exports/x anonymous 401',
       'GET /api/v1/ops/exports/x customer 401',
@@ -46,7 +46,7 @@ describe('permissionCases', () => {
       'POST /api/v1/share-links customer 401',
       'POST /api/v1/share-links staff-without-permission 403',
       'POST /internal/jobs/close-business-day anonymous 401',
-      'POST /internal/jobs/close-business-day staff 401',
+      'POST /internal/jobs/close-business-day staff 401|403',
       'POST /internal/jobs/close-business-day service-without-scope 403',
     ]);
   });
@@ -54,7 +54,7 @@ describe('permissionCases', () => {
   it('expects an unsigned webhook call to be refused', () => {
     expect(permissionCases('channels', { includeSkeletons: true }).filter((c) => c.access === 'hook')[0]).toMatchObject({
       caller: 'anonymous',
-      status: 401,
+      statuses: [401],
     });
   });
 

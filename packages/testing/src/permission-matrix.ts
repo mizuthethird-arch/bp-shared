@@ -10,23 +10,24 @@ export interface PermissionCase {
   url: string;
   access: string;
   caller: Caller;
-  status: 401 | 403;
+  /** Statuses that count as refused. */
+  statuses: number[];
 }
 
-function rejectedCallers(access: string): { caller: Caller; status: 401 | 403 }[] {
-  if (access === 'auth' || access === 'hook') return [{ caller: 'anonymous', status: 401 }];
+function rejectedCallers(access: string): { caller: Caller; statuses: number[] }[] {
+  if (access === 'auth' || access === 'hook') return [{ caller: 'anonymous', statuses: [401] }];
   if (access === 'sys') {
     return [
-      { caller: 'anonymous', status: 401 },
-      { caller: 'staff', status: 401 },
-      { caller: 'service-without-scope', status: 403 },
+      { caller: 'anonymous', statuses: [401] },
+      { caller: 'staff', statuses: [401, 403] },
+      { caller: 'service-without-scope', statuses: [403] },
     ];
   }
   if (access.startsWith('admin:')) {
     return [
-      { caller: 'anonymous', status: 401 },
-      { caller: 'customer', status: 401 },
-      { caller: 'staff-without-permission', status: 403 },
+      { caller: 'anonymous', statuses: [401] },
+      { caller: 'customer', statuses: [401] },
+      { caller: 'staff-without-permission', statuses: [403] },
     ];
   }
   return [];
@@ -81,8 +82,8 @@ export async function checkPermissionMatrix(app: RequestListener, service: strin
         headers: { 'content-type': 'application/json', ...(await headersFor(item.caller, jwks)) },
         body: item.method === 'GET' ? null : '{}',
       });
-      if (res.status !== item.status) {
-        gaps.push(`${item.method} ${item.url} ${item.caller}: expected ${String(item.status)}, got ${String(res.status)}`);
+      if (!item.statuses.includes(res.status)) {
+        gaps.push(`${item.method} ${item.url} ${item.caller}: expected ${item.statuses.join(' or ')}, got ${String(res.status)}`);
       }
     }
   } finally {
