@@ -272,17 +272,41 @@ paths:
           $ref: "#/components/responses/Forbidden"
   /internal/jobs/close-business-day:
     post:
-      summary: "Nightly: roll counters, aggregates, Z report"
+      summary: "Nightly: close a Madrid business day once and publish business_day.closed"
+      description: Needs a service token with the jobs.run scope. Not routed by the gateway. Without business_date it closes the day before today in Europe/Madrid. Running it again for a closed day changes nothing.
       operationId: postInternalJobsCloseBusinessDay
       tags:
         - ops
       x-access: sys
-      x-skeleton: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseBusinessDayRequest"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The job run, new or already done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobRun"
+        "400":
+          description: Invalid business date (code validation_error).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Another runner is closing the same day (code job_running).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /readyz:
     get:
       summary: "Readiness: MySQL and RabbitMQ answer"
@@ -479,6 +503,30 @@ components:
           type: string
         ref_id:
           type: string
+    CloseBusinessDayRequest:
+      type: object
+      properties:
+        business_date:
+          type: string
+          format: date
+          description: Business date to close, for example 2026-11-19.
+    JobRun:
+      type: object
+      required:
+        - name
+        - run_key
+        - status
+      properties:
+        name:
+          type: string
+        run_key:
+          type: string
+        status:
+          type: string
+          enum:
+            - running
+            - done
+            - failed
     Error:
       type: object
       required:
