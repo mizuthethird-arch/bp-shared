@@ -49,6 +49,9 @@ function buildApp(overrides = {}) {
       a.get('/orders', auth.requireStaff('orders.view'), (_req, res) => {
         res.json({ staff: res.locals.staff, requestId: res.locals.requestId });
       });
+      a.get('/any-staff', auth.requireStaff(), (_req, res) => {
+        res.json({ staff: res.locals.staff });
+      });
       a.get('/me', auth.requireCustomer(), (_req, res) => {
         res.json({ customer: res.locals.customer });
       });
@@ -61,6 +64,25 @@ function buildApp(overrides = {}) {
 }
 
 const staffCookie = (token: string) => `bp_staff=${token}`;
+
+describe('T035 requireStaff without a permission key', () => {
+  it('lets any signed-in staff through, whatever its permissions', async () => {
+    const { app } = buildApp();
+    const token = await signToken({ key, claims: { permissions: [] } });
+    const res = await request(app).get('/any-staff').set('Cookie', staffCookie(token));
+    expect(res.status).toBe(200);
+    expect(res.body.staff.venueId).toBe('venue-1');
+  });
+
+  it('still answers 401 session_expired to a customer token and to no cookie', async () => {
+    const { app } = buildApp();
+    const customer = await signToken({ key, aud: 'customer' });
+    const wrong = await request(app).get('/any-staff').set('Cookie', staffCookie(customer));
+    const none = await request(app).get('/any-staff');
+    expect([wrong.status, none.status]).toEqual([401, 401]);
+    expect(wrong.body.error.code).toBe('session_expired');
+  });
+});
 
 describe('T015.01 requireStaff', () => {
   it('lets a valid staff token with the permission through and exposes the identity', async () => {

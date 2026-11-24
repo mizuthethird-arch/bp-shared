@@ -60,11 +60,11 @@ export function createAuth(options: AuthOptions) {
   }
 
   return {
-    /** Lets a staff token that holds the permission key through and sets `res.locals.staff`. 401 session_expired or 403 forbidden otherwise. */
-    requireStaff(permission: string): RequestHandler {
+    /** Lets a staff token through and sets `res.locals.staff`. With a permission key the token must hold it. 401 session_expired or 403 forbidden otherwise. */
+    requireStaff(permission?: string): RequestHandler {
       return async (req: Request, res: Response, next: NextFunction) => {
         const staff = await staffIdentity(req);
-        if (!staff.permissions.includes(permission)) throw new AppError('forbidden', 'Forbidden');
+        if (permission !== undefined && !staff.permissions.includes(permission)) throw new AppError('forbidden', 'Forbidden');
         res.locals.staff = staff;
         res.locals.requestId = req.id;
         next();

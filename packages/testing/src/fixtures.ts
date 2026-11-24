@@ -17,6 +17,7 @@ export interface TestJwks {
   issuer: string;
   signStaffToken(options: StaffTokenOptions): Promise<string>;
   signCustomerToken(options?: { sub?: string; expiresInSeconds?: number }): Promise<string>;
+  signServiceToken(options: { sub: string; scope: string; expiresInSeconds?: number }): Promise<string>;
   close(): Promise<void>;
 }
 
@@ -59,6 +60,7 @@ export async function startTestJwks(): Promise<TestJwks> {
       sign('staff', sub, expiresInSeconds, { venue_id: BAR_PRAZA_VENUE_ID, role, permissions: perms }),
     signCustomerToken: ({ sub = 'customer-1', expiresInSeconds = 600 } = {}) =>
       sign('customer', sub, expiresInSeconds, {}),
+    signServiceToken: ({ sub, scope, expiresInSeconds = 600 }) => sign('service', sub, expiresInSeconds, { scope }),
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }

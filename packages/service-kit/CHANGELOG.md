@@ -1,5 +1,16 @@
 # @barpraza/service-kit
 
+## 0.9.0
+
+### Minor Changes
+
+- bfc2b44: ops.yaml specifies GET /feature-flags, POST and GET /ops/exports and the share-link routes. requireStaff() without a permission key lets any signed-in staff through. The test JWKS signs service tokens. The request log hides share-link tokens in the URL.
+
+### Patch Changes
+
+- Updated dependencies [bfc2b44]
+  - @barpraza/contracts@0.4.0
+
 ## 0.8.0
 
 ### Minor Changes
