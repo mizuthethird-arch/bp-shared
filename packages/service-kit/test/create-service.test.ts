@@ -109,3 +109,29 @@ describe('health contract', () => {
     expect(pingBroker).not.toHaveBeenCalled();
   });
 });
+
+describe('T037 trust proxy', () => {
+  function ipApp(trustProxy?: number | string[]) {
+    return createService({
+      serviceName: 'bp-test',
+      logLevel: 'silent',
+      ping: () => Promise.resolve(true),
+      trustProxy,
+      routes: (app) => {
+        app.get('/ip', (req, res) => {
+          res.json({ ip: req.ip });
+        });
+      },
+    });
+  }
+
+  it('trusts one proxy hop by default', async () => {
+    const res = await request(ipApp()).get('/ip').set('X-Forwarded-For', '203.0.113.7, 10.0.0.2');
+    expect(res.body.ip).toBe('10.0.0.2');
+  });
+
+  it('uses the configured hop count', async () => {
+    const res = await request(ipApp(2)).get('/ip').set('X-Forwarded-For', '203.0.113.7, 10.0.0.2');
+    expect(res.body.ip).toBe('203.0.113.7');
+  });
+});
