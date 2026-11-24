@@ -162,7 +162,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Nightly: roll counters, aggregates, Z report */
+        /**
+         * Nightly: close a Madrid business day once and publish business_day.closed
+         * @description Needs a service token with the jobs.run scope. Not routed by the gateway. Without business_date it closes the day before today in Europe/Madrid. Running it again for a closed day changes nothing.
+         */
         post: operations["postInternalJobsCloseBusinessDay"];
         delete?: never;
         options?: never;
@@ -264,6 +267,19 @@ export interface components {
         SharedRef: {
             kind: string;
             ref_id: string;
+        };
+        CloseBusinessDayRequest: {
+            /**
+             * Format: date
+             * @description Business date to close, for example 2026-11-19.
+             */
+            business_date?: string;
+        };
+        JobRun: {
+            name: string;
+            run_key: string;
+            /** @enum {string} */
+            status: "running" | "done" | "failed";
         };
         Error: {
             error: {
@@ -580,16 +596,41 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CloseBusinessDayRequest"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The job run, new or already done. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["JobRun"];
+                };
+            };
+            /** @description Invalid business date (code validation_error). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Another runner is closing the same day (code job_running). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getReadyz: {

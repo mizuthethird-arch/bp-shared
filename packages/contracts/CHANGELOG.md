@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.5.0
+
+### Minor Changes
+
+- POST /internal/jobs/close-business-day is specified: optional business_date, JobRun answer, 403 for staff and 409 job_running.
+
 ## 0.4.0
 
 ### Minor Changes
