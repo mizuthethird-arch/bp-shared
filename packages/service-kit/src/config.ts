@@ -1,5 +1,30 @@
 import { readFileSync } from 'node:fs';
+import { isIP } from 'node:net';
 import { z } from 'zod';
+
+function isAddressOrCidr(entry: string): boolean {
+  const [address, bits, extra] = entry.split('/');
+  const version = isIP(address ?? '');
+  if (version === 0 || extra !== undefined) return false;
+  if (bits === undefined) return true;
+  if (!/^\d+$/.test(bits)) return false;
+  return Number(bits) <= (version === 4 ? 32 : 128);
+}
+
+/** A hop count, or a comma-separated list of addresses and CIDR ranges trusted to set X-Forwarded-For. */
+const trustProxy = z
+  .string()
+  .default('1')
+  .transform((raw, ctx) => {
+    const value = raw.trim();
+    if (/^\d+$/.test(value)) return Number(value);
+    const entries = value.split(',').map((entry) => entry.trim());
+    if (value === '' || !entries.every(isAddressOrCidr)) {
+      ctx.addIssue({ code: 'custom', message: 'must be a hop count or a list of addresses or CIDR ranges' });
+      return z.NEVER;
+    }
+    return entries;
+  });
 
 const commonShape = {
   SERVICE_NAME: z.string().min(1),
@@ -13,6 +38,7 @@ const commonShape = {
   DB_PASSWORD: z.string().min(1),
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(100).default(10),
   RABBITMQ_URL: z.url(),
+  TRUST_PROXY: trustProxy,
 };
 
 export type EnvSource = Record<string, string | undefined>;

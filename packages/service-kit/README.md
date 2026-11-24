@@ -57,9 +57,21 @@ app.post('/orders', idempotent(pool, 'orders.create', async (req, tx) => {
 }));
 ```
 
+### `rateLimit(store, rules)`
+
+Counts each request against every rule and answers `429 rate_limited` with `Retry-After` when one is over. Use `createValkeyStore(redis)` so every instance shares the counters, and `createMemoryStore()` in unit tests. Keys are SHA-256 hashes of the IP or the body field, so no address or email is stored. A rule whose key answers `undefined` is skipped.
+
+```ts
+const store = createValkeyStore(new Redis(config.VALKEY_URL));
+app.post('/auth/magic-link', rateLimit(store, [
+  { name: 'magic-link-ip', limit: 10, windowMs: 15 * 60_000, key: byIp },
+  { name: 'magic-link-email', limit: 3, windowMs: 15 * 60_000, key: byBodyField('email') },
+]), handler);
+```
+
 ### `loadConfig(extra?, source = process.env)`
 
-Validates the common variables with zod and returns them typed. Pass a zod shape as `extra` for the service's own variables. The error lists variable names only, never values.
+Validates the common variables with zod and returns them typed. Pass a zod shape as `extra` for the service's own variables. The error lists variable names only, never values. `TRUST_PROXY` is a hop count or a comma-separated list of addresses and CIDR ranges (default `1`); pass it to `createService({ trustProxy })` so `req.ip` is the client behind Caddy and the gateway.
 
 Any variable can come from a file: set `<VAR>_FILE` (for example `DB_PASSWORD_FILE=/run/secrets/db_password`) and leave `<VAR>` unset. One trailing newline is removed. Setting both, or pointing at an unreadable file, is an error that names only the variable.
 

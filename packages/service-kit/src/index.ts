@@ -30,6 +30,17 @@ export { createOutbox, type Outbox, type OutboxSettings } from './messaging/outb
 export { createRelay, type Relay, type RelaySettings } from './messaging/relay.js';
 export { consume, type Consumer, type ConsumerSettings, type EventEnvelope } from './messaging/consumer.js';
 export { pingBroker } from './messaging/ping.js';
+export {
+  byBodyField,
+  byIp,
+  createMemoryStore,
+  createValkeyStore,
+  hashKey,
+  rateLimit,
+  type RateLimitHit,
+  type RateLimitRule,
+  type RateLimitStore,
+} from './http/rate-limit.js';
 export { idempotent, type IdempotentHandler, type IdempotentResult } from './http/idempotency.js';
 export { startTelemetry, type Telemetry, type TelemetryOptions } from './telemetry.js';
 export { runCheck } from './migrate-check.js';

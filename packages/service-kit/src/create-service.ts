@@ -14,6 +14,8 @@ export interface ServiceOptions {
   routes?: (app: Express) => void;
   logger?: Logger;
   logLevel?: LevelWithSilent;
+  /** TRUST_PROXY from the config: hops or trusted addresses in front of the service. Defaults to 1. */
+  trustProxy?: number | string[];
 }
 
 async function isReady(options: ServiceOptions): Promise<boolean> {
@@ -33,6 +35,7 @@ export function createService(options: ServiceOptions): Express {
   const logger = options.logger ?? createLogger(options.logLevel ?? 'info');
   const app = express();
   app.disable('x-powered-by');
+  app.set('trust proxy', options.trustProxy ?? 1);
   app.use(httpLogger(logger));
   app.use(helmet());
   app.use(express.json({ limit: '100kb' }));

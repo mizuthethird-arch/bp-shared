@@ -108,3 +108,25 @@ describe('loadConfig with <VAR>_FILE', () => {
     );
   });
 });
+
+describe('T037 TRUST_PROXY', () => {
+  it('defaults to one hop', () => {
+    expect(loadConfig({}, valid).TRUST_PROXY).toBe(1);
+  });
+
+  it('reads a hop count', () => {
+    expect(loadConfig({}, { ...valid, TRUST_PROXY: '2' }).TRUST_PROXY).toBe(2);
+  });
+
+  it('reads a list of addresses and CIDR ranges', () => {
+    expect(loadConfig({}, { ...valid, TRUST_PROXY: '10.0.0.0/8, 172.18.0.5,::1' }).TRUST_PROXY).toEqual([
+      '10.0.0.0/8',
+      '172.18.0.5',
+      '::1',
+    ]);
+  });
+
+  it.each(['', 'caddy', '10.0.0.0/33', '10.0.0.1/x', '::1/129', '10.0.0.0/8/1'])('rejects %j', (value) => {
+    expect(() => loadConfig({}, { ...valid, TRUST_PROXY: value })).toThrow('TRUST_PROXY');
+  });
+});
