@@ -1,7 +1,7 @@
 import { createAuth, createService, createLogger } from '@barpraza/service-kit';
 import type { Express } from 'express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { checkPermissionMatrix, permissionCases, startTestJwks, type TestJwks } from '../src/index.js';
+import { checkPermissionMatrix, permissionCases, routesMissingFromContract, startTestJwks, type TestJwks } from '../src/index.js';
 
 let jwks: TestJwks;
 
@@ -74,5 +74,17 @@ describe('checkPermissionMatrix', () => {
       'GET /api/v1/audit-log customer: expected 401, got 200',
       'GET /api/v1/audit-log staff-without-permission: expected 403, got 200',
     ]);
+  });
+});
+
+describe('routesMissingFromContract', () => {
+  it('finds nothing when every route is in the contract', () => {
+    expect(routesMissingFromContract(opsApp(), 'ops')).toEqual([]);
+  });
+
+  it('lists a route the contract does not declare', () => {
+    const app = opsApp();
+    app.delete('/api/v1/audit-log/:id', (_req, res) => res.json({}));
+    expect(routesMissingFromContract(app, 'ops')).toEqual(['DELETE /api/v1/audit-log/:id']);
   });
 });

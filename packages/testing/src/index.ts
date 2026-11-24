@@ -5,4 +5,4 @@ export { expectEventMatches, expectMatchesOpenApi, type HttpResult } from './con
 export { startTestJwks, TEST_ISSUER, type StaffTokenOptions, type TestJwks } from './fixtures.js';
 export { BAR_PRAZA_VENUE_ID, ROLE_IDS, type RoleKey } from './ids.js';
 export { migrationRoundTrip } from './migration-round-trip.js';
-export { checkPermissionMatrix, permissionCases, type Caller, type PermissionCase } from './permission-matrix.js';
+export { checkPermissionMatrix, permissionCases, routesMissingFromContract, type Caller, type PermissionCase } from './permission-matrix.js';
