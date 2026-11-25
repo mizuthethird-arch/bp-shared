@@ -1,0 +1,525 @@
+[
+ {
+  "name": "staff.invited",
+  "producer": "identity",
+  "consumers": [
+   "notify"
+  ],
+  "payloadKeys": [
+   "staff_id",
+   "venue_id",
+   "email",
+   "expires_at"
+  ]
+ },
+ {
+  "name": "staff.signed_in",
+  "producer": "identity",
+  "consumers": [
+   "ops"
+  ],
+  "payloadKeys": [
+   "staff_id",
+   "device_id",
+   "method",
+   "surface"
+  ]
+ },
+ {
+  "name": "device.revoked",
+  "producer": "identity",
+  "consumers": [
+   "realtime",
+   "ops"
+  ],
+  "payloadKeys": [
+   "device_id",
+   "venue_id",
+   "revoked_by"
+  ]
+ },
+ {
+  "name": "venue.status",
+  "producer": "venue",
+  "consumers": [
+   "realtime",
+   "ordering",
+   "notify"
+  ],
+  "payloadKeys": [
+   "venue_id",
+   "accepting_orders",
+   "paused_until",
+   "reason"
+  ]
+ },
+ {
+  "name": "venue.hours_changed",
+  "producer": "venue",
+  "consumers": [
+   "ordering",
+   "channels"
+  ],
+  "payloadKeys": [
+   "venue_id",
+   "weekday",
+   "applies_to"
+  ]
+ },
+ {
+  "name": "menu.availability",
+  "producer": "catalog",
+  "consumers": [
+   "realtime",
+   "ordering",
+   "channels"
+  ],
+  "payloadKeys": [
+   "product_id",
+   "is_available",
+   "reason"
+  ]
+ },
+ {
+  "name": "product.updated",
+  "producer": "catalog",
+  "consumers": [
+   "reports",
+   "channels",
+   "intel"
+  ],
+  "payloadKeys": [
+   "product_id",
+   "fields"
+  ]
+ },
+ {
+  "name": "order.created",
+  "producer": "ordering",
+  "consumers": [
+   "realtime",
+   "notify",
+   "inventory",
+   "reports",
+   "customers"
+  ],
+  "payloadKeys": [
+   "order_id",
+   "number",
+   "channel",
+   "total_cents",
+   "pickup_at"
+  ]
+ },
+ {
+  "name": "order.status_changed",
+  "producer": "ordering",
+  "consumers": [
+   "realtime",
+   "notify",
+   "reports"
+  ],
+  "payloadKeys": [
+   "order_id",
+   "from",
+   "to",
+   "actor_kind"
+  ]
+ },
+ {
+  "name": "order.cancelled",
+  "producer": "ordering",
+  "consumers": [
+   "inventory",
+   "payments",
+   "reports",
+   "notify"
+  ],
+  "payloadKeys": [
+   "order_id",
+   "reason",
+   "cancelled_by"
+  ]
+ },
+ {
+  "name": "order.collected",
+  "producer": "ordering",
+  "consumers": [
+   "reports",
+   "customers",
+   "growth",
+   "fiscal"
+  ],
+  "payloadKeys": [
+   "order_id",
+   "customer_id",
+   "total_cents"
+  ]
+ },
+ {
+  "name": "order.items_sent",
+  "producer": "ordering",
+  "consumers": [
+   "hardware",
+   "realtime"
+  ],
+  "payloadKeys": [
+   "order_id",
+   "item_ids",
+   "station"
+  ]
+ },
+ {
+  "name": "payment.succeeded",
+  "producer": "payments",
+  "consumers": [
+   "ordering",
+   "reports",
+   "fiscal"
+  ],
+  "payloadKeys": [
+   "payment_id",
+   "order_id",
+   "method",
+   "amount_cents"
+  ]
+ },
+ {
+  "name": "payment.refunded",
+  "producer": "payments",
+  "consumers": [
+   "ordering",
+   "reports",
+   "fiscal"
+  ],
+  "payloadKeys": [
+   "refund_id",
+   "payment_id",
+   "amount_cents"
+  ]
+ },
+ {
+  "name": "shift.closed",
+  "producer": "payments",
+  "consumers": [
+   "reports",
+   "fiscal"
+  ],
+  "payloadKeys": [
+   "shift_id",
+   "expected_cash_cents",
+   "counted_cash_cents"
+  ]
+ },
+ {
+  "name": "stock.low",
+  "producer": "inventory",
+  "consumers": [
+   "notify",
+   "catalog"
+  ],
+  "payloadKeys": [
+   "stock_item_id",
+   "on_hand",
+   "min_level"
+  ]
+ },
+ {
+  "name": "stock.depleted",
+  "producer": "inventory",
+  "consumers": [
+   "catalog"
+  ],
+  "payloadKeys": [
+   "stock_item_id",
+   "variant_ids"
+  ]
+ },
+ {
+  "name": "customer.created",
+  "producer": "customers",
+  "consumers": [
+   "growth"
+  ],
+  "payloadKeys": [
+   "customer_id",
+   "venue_id",
+   "has_account"
+  ]
+ },
+ {
+  "name": "customer.erasure_requested",
+  "producer": "customers",
+  "consumers": [
+   "ordering",
+   "payments",
+   "notify",
+   "ops"
+  ],
+  "payloadKeys": [
+   "customer_id",
+   "request_id",
+   "due_at"
+  ]
+ },
+ {
+  "name": "consent.changed",
+  "producer": "customers",
+  "consumers": [
+   "notify"
+  ],
+  "payloadKeys": [
+   "customer_id",
+   "kind",
+   "granted"
+  ]
+ },
+ {
+  "name": "agenda.published",
+  "producer": "content",
+  "consumers": [
+   "notify",
+   "channels"
+  ],
+  "payloadKeys": [
+   "event_id",
+   "starts_at",
+   "category"
+  ]
+ },
+ {
+  "name": "notification.failed",
+  "producer": "notify",
+  "consumers": [
+   "ops"
+  ],
+  "payloadKeys": [
+   "notification_id",
+   "channel",
+   "error"
+  ]
+ },
+ {
+  "name": "fiscal.record_created",
+  "producer": "fiscal",
+  "consumers": [
+   "ops"
+  ],
+  "payloadKeys": [
+   "invoice_id",
+   "series",
+   "hash"
+  ]
+ },
+ {
+  "name": "loyalty.stamp_added",
+  "producer": "growth",
+  "consumers": [
+   "notify"
+  ],
+  "payloadKeys": [
+   "customer_id",
+   "card_id",
+   "stamps"
+  ]
+ },
+ {
+  "name": "reservation.created",
+  "producer": "booking",
+  "consumers": [
+   "notify"
+  ],
+  "payloadKeys": [
+   "reservation_id",
+   "party_size",
+   "starts_at"
+  ]
+ },
+ {
+  "name": "timeclock.punched",
+  "producer": "staffing",
+  "consumers": [
+   "reports"
+  ],
+  "payloadKeys": [
+   "staff_id",
+   "kind",
+   "at"
+  ]
+ },
+ {
+  "name": "print.failed",
+  "producer": "hardware",
+  "consumers": [
+   "notify",
+   "realtime"
+  ],
+  "payloadKeys": [
+   "job_id",
+   "printer_id",
+   "error"
+  ]
+ },
+ {
+  "name": "customer.registered",
+  "producer": "identity",
+  "consumers": [
+   "customers"
+  ],
+  "payloadKeys": [
+   "user_id",
+   "venue_id",
+   "email",
+   "consents"
+  ]
+ },
+ {
+  "name": "permissions.changed",
+  "producer": "identity",
+  "consumers": [
+   "gateway",
+   "ordering",
+   "catalog",
+   "venue",
+   "ops"
+  ],
+  "payloadKeys": [
+   "role_id",
+   "permission_keys"
+  ]
+ },
+ {
+  "name": "audit.entry",
+  "producer": "any service",
+  "consumers": [
+   "ops"
+  ],
+  "payloadKeys": [
+   "actor_kind",
+   "actor_id",
+   "action",
+   "entity",
+   "entity_id",
+   "data",
+   "ip_hash",
+   "request_id"
+  ]
+ },
+ {
+  "name": "business_day.closed",
+  "producer": "ops",
+  "consumers": [
+   "reports",
+   "payments",
+   "fiscal"
+  ],
+  "payloadKeys": [
+   "venue_id",
+   "business_date"
+  ]
+ },
+ {
+  "name": "inventory.reserve_stock",
+  "producer": "ordering",
+  "consumers": [
+   "inventory"
+  ],
+  "payloadKeys": [
+   "order_id",
+   "lines"
+  ]
+ },
+ {
+  "name": "inventory.release_stock",
+  "producer": "ordering",
+  "consumers": [
+   "inventory"
+  ],
+  "payloadKeys": [
+   "order_id"
+  ]
+ },
+ {
+  "name": "stock.reserved",
+  "producer": "inventory",
+  "consumers": [
+   "ordering"
+  ],
+  "payloadKeys": [
+   "order_id",
+   "ok",
+   "missing"
+  ]
+ },
+ {
+  "name": "erasure.done",
+  "producer": "customers",
+  "consumers": [
+   "ops"
+  ],
+  "payloadKeys": [
+   "request_id",
+   "service"
+  ]
+ },
+ {
+  "name": "payment.failed",
+  "producer": "payments",
+  "consumers": [
+   "ordering",
+   "notify"
+  ],
+  "payloadKeys": [
+   "payment_id",
+   "order_id",
+   "reason"
+  ]
+ },
+ {
+  "name": "payment_method.saved",
+  "producer": "payments",
+  "consumers": [
+   "customers"
+  ],
+  "payloadKeys": [
+   "customer_id",
+   "provider_pm_id",
+   "brand",
+   "last4"
+  ]
+ },
+ {
+  "name": "payment_method.removed",
+  "producer": "payments",
+  "consumers": [
+   "customers"
+  ],
+  "payloadKeys": [
+   "customer_id",
+   "provider_pm_id"
+  ]
+ },
+ {
+  "name": "cost.snapshot_updated",
+  "producer": "procurement",
+  "consumers": [
+   "catalog",
+   "reports"
+  ],
+  "payloadKeys": [
+   "variant_id",
+   "cost_cents"
+  ]
+ },
+ {
+  "name": "goods.received",
+  "producer": "procurement",
+  "consumers": [
+   "inventory"
+  ],
+  "payloadKeys": [
+   "po_id",
+   "lines"
+  ]
+ }
+]

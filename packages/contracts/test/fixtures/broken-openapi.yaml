@@ -1,0 +1,12 @@
+openapi: 3.1.0
+info:
+  title: Broken
+paths:
+  /orders:
+    get:
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Missing'

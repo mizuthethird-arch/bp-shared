@@ -1,0 +1,93 @@
+# @barpraza/testing
+
+## 0.5.0
+
+### Minor Changes
+
+- routesMissingFromContract() lists every Express route a service registers that its contract does not declare.
+
+## 0.4.1
+
+### Patch Changes
+
+- A staff cookie on a sys route counts as refused with 401 or 403.
+
+## 0.4.0
+
+### Minor Changes
+
+- dc4d897: permissionCases() and checkPermissionMatrix() build and run the permission-matrix test of a service from the x-access fields in its contract.
+
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @barpraza/service-kit@0.10.0
+
+## 0.3.1
+
+### Patch Changes
+
+- Updated dependencies
+  - @barpraza/contracts@0.5.0
+  - @barpraza/service-kit@0.9.1
+
+## 0.3.0
+
+### Minor Changes
+
+- bfc2b44: ops.yaml specifies GET /feature-flags, POST and GET /ops/exports and the share-link routes. requireStaff() without a permission key lets any signed-in staff through. The test JWKS signs service tokens. The request log hides share-link tokens in the URL.
+
+### Patch Changes
+
+- Updated dependencies [bfc2b44]
+  - @barpraza/contracts@0.4.0
+  - @barpraza/service-kit@0.9.0
+
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [c677632]
+- Updated dependencies
+  - @barpraza/contracts@0.3.0
+  - @barpraza/service-kit@0.8.0
+
+## 0.2.0
+
+### Minor Changes
+
+- Add `bp-migrate check`, which fails when a migration has no down script, and `migrationRoundTrip(dir)` in `@barpraza/testing`, which runs up, down to nothing and up again and compares the SHOW CREATE TABLE dumps.
+
+### Patch Changes
+
+- Updated dependencies
+  - @barpraza/service-kit@0.6.0
+
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies [aef59bd]
+  - @barpraza/service-kit@0.4.1
+
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [5cfb7b4]
+  - @barpraza/service-kit@0.4.0
+
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [0cf32c6]
+  - @barpraza/service-kit@0.3.0
+
+## 0.1.0
+
+### Minor Changes
+
+- de7971e: First release: startMysql, startRabbit, checkSuites, expectMatchesOpenApi, expectEventMatches, startTestJwks token fixtures and seeded Bar Praza ids.

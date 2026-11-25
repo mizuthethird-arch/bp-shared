@@ -1,0 +1,268 @@
+paths:
+  /events:
+    get:
+      summary: "Agenda: upcoming events"
+      operationId: getEvents
+      tags:
+        - content
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+    post:
+      summary: Create event
+      operationId: postEvents
+      tags:
+        - content
+      x-access: admin:content.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /events/{id}:
+    get:
+      summary: Event detail
+      operationId: getEventsById
+      tags:
+        - content
+      x-access: pub
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+    patch:
+      summary: Edit / publish event
+      operationId: patchEventsById
+      tags:
+        - content
+      x-access: admin:content.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    delete:
+      summary: Delete event
+      operationId: deleteEventsById
+      tags:
+        - content
+      x-access: admin:content.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /events/{id}.ics:
+    get:
+      summary: Add to calendar file
+      operationId: getEventsByIdIcs
+      tags:
+        - content
+      x-access: pub
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+  /pages/{slug}:
+    get:
+      summary: Page content (Historia)
+      operationId: getPagesBySlug
+      tags:
+        - content
+      x-access: pub
+      x-skeleton: true
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+    put:
+      summary: Edit page
+      operationId: putPagesBySlug
+      tags:
+        - content
+      x-access: admin:content.manage
+      x-skeleton: true
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /media/uploads:
+    post:
+      summary: Signed upload URL for images
+      operationId: postMediaUploads
+      tags:
+        - content
+      x-access: admin:content.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /social/posts:
+    post:
+      summary: Schedule Instagram post of plato del día
+      operationId: postSocialPosts
+      tags:
+        - content
+      x-access: admin:content.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /events/{id}/rsvp:
+    post:
+      summary: RSVP to an event
+      operationId: postEventsByIdRsvp
+      tags:
+        - content
+      x-access: auth
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+openapi: 3.1.0
+info:
+  title: Bar Praza Content API
+  version: 0.1.0
+  description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+tags:
+  - name: content

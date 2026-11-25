@@ -1,0 +1,372 @@
+openapi: 3.1.0
+info:
+  title: Bar Praza Reports API
+  version: 0.1.0
+  description: "HTTP contract of the reports service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+paths:
+  /reports/today:
+    get:
+      summary: Today's counts and sales for the venue
+      description: |
+        Requires reports.view. The business day is the Madrid date today. Demo orders are left
+        out entirely. Cancelled orders count in orders.total and orders.cancelled but not in
+        revenue or the average ticket. average_ticket_cents is null when nothing has been billed.
+      operationId: reportsToday
+      tags:
+        - reports
+      security:
+        - staffAccessCookie: []
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayReport"
+        "401":
+          description: No valid staff session.
+        "403":
+          description: No reports.view.
+      x-access: admin:reports.view
+  /reports/summary:
+    get:
+      summary: KPIs for a period (orders, sales, % on time)
+      operationId: getReportsSummary
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /reports/orders-by-day:
+    get:
+      summary: Orders per day, App vs Barra y mesa
+      operationId: getReportsOrdersByDay
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /reports/top-products:
+    get:
+      summary: Lo más pedido
+      operationId: getReportsTopProducts
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /reports/peak-hours:
+    get:
+      summary: Horas punta and late orders
+      operationId: getReportsPeakHours
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /reports/channel-tallies:
+    put:
+      summary: Enter WhatsApp count for App vs WhatsApp
+      operationId: putReportsChannelTallies
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /exports:
+    post:
+      summary: Request export (orders CSV, report)
+      operationId: postExports
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /exports/{id}:
+    get:
+      summary: Export status + short-lived download URL
+      operationId: getExportsById
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /analytics/events:
+    post:
+      summary: Cookieless page/funnel events
+      operationId: postAnalyticsEvents
+      tags:
+        - reports
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+  /reports/margins:
+    get:
+      summary: Margin per dish (escandallo)
+      operationId: getReportsMargins
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /reports/forecast:
+    get:
+      summary: Prep list for tomorrow
+      operationId: getReportsForecast
+      tags:
+        - reports
+      x-access: admin:reports.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+    OrderList:
+      type: object
+      required:
+        - data
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderListItem"
+    OrderListItem:
+      type: object
+      required:
+        - id
+        - number
+        - business_date
+        - channel
+        - status
+        - customer_name
+        - total_cents
+        - payment_mode
+        - is_asap
+        - is_demo
+        - pickup_at
+        - placed_at
+        - cancelled_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        number:
+          type: string
+          examples:
+            - "#44"
+            - B-12
+        business_date:
+          type: string
+          format: date
+        channel:
+          type: string
+        status:
+          type: string
+        customer_name:
+          type:
+            - string
+            - "null"
+        total_cents:
+          type: integer
+        payment_mode:
+          type: string
+          examples:
+            - at_pickup
+            - online
+        is_asap:
+          type: boolean
+        is_demo:
+          type: boolean
+        pickup_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        placed_at:
+          type: string
+          format: date-time
+        cancelled_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    TodayReport:
+      type: object
+      required:
+        - business_date
+        - orders
+        - revenue_cents
+        - app_sales_cents
+        - average_ticket_cents
+      properties:
+        business_date:
+          type: string
+          format: date
+        orders:
+          type: object
+          required:
+            - total
+            - new
+            - in_progress
+            - ready
+            - collected
+            - cancelled
+          properties:
+            total:
+              type: integer
+            new:
+              type: integer
+            in_progress:
+              type: integer
+              description: Orders in status preparing.
+            ready:
+              type: integer
+            collected:
+              type: integer
+            cancelled:
+              type: integer
+        revenue_cents:
+          type: integer
+        app_sales_cents:
+          type: integer
+          description: Revenue from the app channel.
+        average_ticket_cents:
+          type:
+            - integer
+            - "null"
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+tags:
+  - name: reports

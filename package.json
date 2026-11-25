@@ -1,0 +1,23 @@
+{
+  "name": "bp-shared",
+  "private": true,
+  "packageManager": "pnpm@10.18.0",
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish",
+    "test:scripts": "node --test scripts/",
+    "release:tarballs": "git push --tags && sh scripts/release-tarballs.sh"
+  },
+  "devDependencies": {
+    "@changesets/cli": "3.0.3",
+    "typescript": "6.0.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "tslib": "2.9.1"
+    }
+  }
+}

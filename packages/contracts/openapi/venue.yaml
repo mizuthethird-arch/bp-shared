@@ -1,0 +1,454 @@
+openapi: 3.1.0
+info:
+  title: Bar Praza Venue API
+  version: 0.1.0
+  description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
+servers:
+  - url: /api/v1
+paths:
+  /venue/status:
+    get:
+      summary: Venue status for any signed-in staff member
+      operationId: venueStatus
+      tags:
+        - venue
+      security:
+        - staffAccessCookie: []
+      responses:
+        "200":
+          description: Status body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueStatus"
+        "401":
+          description: No valid staff session.
+      x-access: pub
+  /venue/pause:
+    post:
+      summary: Pause online orders for 15 minutes, 30 minutes or the rest of the day
+      description: |
+        Ends any open pause, opens a new one, writes a venue.pause audit event without the
+        reason, and publishes venue.status on the console stream. Requires orders.pause.
+        A pause with rest_of_day has until null and stays in force until resumed.
+      operationId: venuePause
+      tags:
+        - venue
+      security:
+        - staffAccessCookie: []
+        - csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PauseRequest"
+      responses:
+        "200":
+          description: Status body with the pause.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueStatus"
+        "400":
+          description: Unknown duration, or a reason longer than 200 characters.
+        "401":
+          description: No valid staff session.
+        "403":
+          description: csrf, or forbidden (no orders.pause).
+      x-access: admin:orders.pause
+    delete:
+      summary: Resume online orders
+      operationId: venueResume
+      tags:
+        - venue
+      security:
+        - staffAccessCookie: []
+        - csrfHeader: []
+      responses:
+        "200":
+          description: Status body with paused false.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueStatus"
+        "401":
+          description: No valid staff session.
+        "403":
+          description: csrf, or forbidden (no orders.pause).
+      x-access: admin:orders.pause
+  /venue:
+    get:
+      summary: "Public bar info: address, phone, links, amenities"
+      operationId: getVenue
+      tags:
+        - venue
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+    patch:
+      summary: Edit bar data (address, phone, links)
+      operationId: patchVenue
+      tags:
+        - venue
+      x-access: admin:settings.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /venue/hours:
+    get:
+      summary: Weekly hours + upcoming closures · panel calls it (mock only)
+      operationId: getVenueHours
+      tags:
+        - venue
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+    put:
+      summary: Replace weekly schedule
+      operationId: putVenueHours
+      tags:
+        - venue
+      x-access: admin:hours.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /venue/faqs:
+    get:
+      summary: FAQ for Visítanos
+      operationId: getVenueFaqs
+      tags:
+        - venue
+      x-access: pub
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+    put:
+      summary: Edit FAQ
+      operationId: putVenueFaqs
+      tags:
+        - venue
+      x-access: admin:content.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /venue/settings:
+    get:
+      summary: Ordering rules, demo mode, payment toggles · panel calls it (mock only)
+      operationId: getVenueSettings
+      tags:
+        - venue
+      x-access: auth
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      summary: Toggle demo mode, payments, sound, auto sold-out
+      operationId: patchVenueSettings
+      tags:
+        - venue
+      x-access: admin:settings.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /venue/order-rules:
+    patch:
+      summary: Prep time, last order, max per 15 min
+      operationId: patchVenueOrderRules
+      tags:
+        - venue
+      x-access: admin:hours.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /venue/closures:
+    get:
+      summary: List special closures
+      operationId: getVenueClosures
+      tags:
+        - venue
+      x-access: admin:hours.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Add special closure / custom hours
+      operationId: postVenueClosures
+      tags:
+        - venue
+      x-access: admin:hours.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /venue/closures/{id}:
+    delete:
+      summary: Remove closure
+      operationId: deleteVenueClosuresById
+      tags:
+        - venue
+      x-access: admin:hours.manage
+      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /demo-codes:
+    get:
+      summary: List test codes
+      operationId: getDemoCodes
+      tags:
+        - venue
+      x-access: admin:settings.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Create a test code
+      operationId: postDemoCodes
+      tags:
+        - venue
+      x-access: admin:settings.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /tables:
+    get:
+      summary: Zones and tables for StaffTake
+      operationId: getTables
+      tags:
+        - venue
+      x-access: admin:orders.view
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      summary: Edit zones / tables
+      operationId: putTables
+      tags:
+        - venue
+      x-access: admin:settings.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /integrations/google-business/sync:
+    post:
+      summary: Push hours & closures to Google Business Profile
+      operationId: postIntegrationsGoogleBusinessSync
+      tags:
+        - venue
+      x-access: admin:integrations.manage
+      x-skeleton: true
+      responses:
+        "200":
+          description: OK. Body not specified yet.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - unavailable
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              pattern: ^[a-z][a-z0-9_]*$
+              description: Lowercase snake_case error code.
+            message:
+              type: string
+            details:
+              type: object
+              additionalProperties: true
+    Money:
+      type: integer
+      minimum: 0
+      description: Amount in euro cents (integer, never decimals).
+    CursorPage:
+      type: object
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items: {}
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
+    VenueStatus:
+      type: object
+      required:
+        - accepting_orders
+        - paused
+        - pause
+        - open_now
+        - closes_at
+        - demo_mode
+      properties:
+        accepting_orders:
+          type: boolean
+        paused:
+          type: boolean
+        pause:
+          oneOf:
+            - type: "null"
+            - type: object
+              required:
+                - until
+                - reason
+                - by
+              properties:
+                until:
+                  type:
+                    - string
+                    - "null"
+                  format: date-time
+                reason:
+                  type:
+                    - string
+                    - "null"
+                  maxLength: 200
+                by:
+                  type: string
+        open_now:
+          type: boolean
+        closes_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Closing time of the trading session open now, or null when closed.
+        demo_mode:
+          type: boolean
+    PauseRequest:
+      type: object
+      required:
+        - duration
+      additionalProperties: false
+      properties:
+        duration:
+          type: string
+          enum:
+            - 15m
+            - 30m
+            - rest_of_day
+        reason:
+          type: string
+          maxLength: 200
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 100
+  responses:
+    Unauthorized:
+      description: No valid session.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+tags:
+  - name: venue
