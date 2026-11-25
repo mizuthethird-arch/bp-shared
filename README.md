@@ -37,6 +37,12 @@ docker run --rm --network bp-platform_default \
   sh -c "apk add -q git && git config --global --add safe.directory /app && npm i -g pnpm@10.18.0 && pnpm install --frozen-lockfile && pnpm release"
 ```
 
+Then, on your PC, attach the published tarballs to the GitHub releases. Service CI publishes these exact files into its own Verdaccio, because a rebuild is not byte-identical:
+
+```bash
+NPM_REGISTRY=http://127.0.0.1:4873 pnpm release:tarballs
+```
+
 Only the `publisher` user can publish `@barpraza/*`. Everything else is proxied from npmjs.
 
 ## Consume
