@@ -7,7 +7,8 @@
     "typecheck": "pnpm -r typecheck",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "pnpm build && changeset publish"
+    "release": "pnpm build && changeset publish",
+    "test:scripts": "node --test scripts/"
   },
   "devDependencies": {
     "@changesets/cli": "3.0.3",
