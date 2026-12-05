@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Venue API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -79,29 +79,58 @@ paths:
       x-access: admin:orders.pause
   /venue:
     get:
-      summary: "Public bar info: address, phone, links, amenities"
+      summary: Public bar info, never the tax id
       operationId: getVenue
       tags:
         - venue
       x-access: pub
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicVenue"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     patch:
-      summary: Edit bar data (address, phone, links)
+      summary: Edit bar data and amenities
       operationId: patchVenue
       tags:
         - venue
       x-access: admin:settings.manage
-      x-skeleton: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VenueUpdate"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: validation_error, the body is not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /venue/hours:
     get:
       summary: Weekly hours, day groups and upcoming closures for any staff
@@ -148,29 +177,52 @@ paths:
                 $ref: "#/components/schemas/Error"
   /venue/faqs:
     get:
-      summary: FAQ for Visítanos
+      summary: Published questions for the public site, optionally of one locale (?locale=es or gl)
       operationId: getVenueFaqs
       tags:
         - venue
       x-access: pub
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FaqList"
+        "422":
+          description: validation_error, the body is not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     put:
-      summary: Edit FAQ
+      summary: Replace the questions, in the order sent
       operationId: putVenueFaqs
       tags:
         - venue
       x-access: admin:content.manage
-      x-skeleton: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FaqList"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FaqList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: validation_error, the body is not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /venue/settings:
     get:
       summary: Ordering rules, demo mode and payment toggles for any staff
@@ -328,62 +380,96 @@ paths:
                 $ref: "#/components/schemas/Error"
   /demo-codes:
     get:
-      summary: List test codes
+      summary: List test codes, without the codes themselves
       operationId: getDemoCodes
       tags:
         - venue
       x-access: admin:settings.manage
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemoCodeList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
-      summary: Create a test code
+      summary: Create a test code and show it this one time
       operationId: postDemoCodes
       tags:
         - venue
       x-access: admin:settings.manage
-      x-skeleton: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewDemoCode"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedDemoCode"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: validation_error, the body is not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /tables:
     get:
-      summary: Zones and tables for StaffTake
+      summary: Zones and tables for taking orders
       operationId: getTables
       tags:
         - venue
       x-access: admin:orders.view
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Floor"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
     put:
-      summary: Edit zones / tables
+      summary: Replace zones and tables
       operationId: putTables
       tags:
         - venue
       x-access: admin:settings.manage
-      x-skeleton: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Floor"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Floor"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: validation_error, the body is not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /integrations/google-business/sync:
     post:
       summary: Push hours & closures to Google Business Profile
@@ -618,6 +704,129 @@ components:
           type: boolean
         auto_soldout_at_zero:
           type: boolean
+    Amenity:
+      type: object
+      required: [key, value_text]
+      properties:
+        key: { type: string, maxLength: 20 }
+        value_text: { type: [string, "null"], maxLength: 200 }
+    PublicVenue:
+      type: object
+      required: [name, address_line, postal_code, city, country, phone_e164, maps_url, instagram_url, default_locale, timezone, amenities]
+      properties:
+        name: { type: string }
+        slug: { type: [string, "null"] }
+        address_line: { type: [string, "null"] }
+        postal_code: { type: [string, "null"] }
+        city: { type: [string, "null"] }
+        country: { type: string }
+        lat: { type: [number, "null"] }
+        lng: { type: [number, "null"] }
+        phone_e164: { type: [string, "null"] }
+        maps_url: { type: [string, "null"] }
+        instagram_url: { type: [string, "null"] }
+        default_locale: { type: string, enum: [es, gl] }
+        timezone: { type: string }
+        amenities:
+          type: array
+          items: { $ref: "#/components/schemas/Amenity" }
+    Venue:
+      allOf:
+        - $ref: "#/components/schemas/PublicVenue"
+        - type: object
+          required: [legal_name, tax_id]
+          properties:
+            legal_name: { type: [string, "null"] }
+            tax_id: { type: [string, "null"] }
+    VenueUpdate:
+      type: object
+      properties:
+        name: { type: string, maxLength: 120 }
+        slug: { type: [string, "null"], maxLength: 60 }
+        legal_name: { type: [string, "null"], maxLength: 120 }
+        tax_id: { type: [string, "null"], maxLength: 20 }
+        address_line: { type: [string, "null"], maxLength: 200 }
+        postal_code: { type: [string, "null"], maxLength: 12 }
+        city: { type: [string, "null"], maxLength: 80 }
+        country: { type: string, minLength: 2, maxLength: 2 }
+        lat: { type: [number, "null"], minimum: -90, maximum: 90 }
+        lng: { type: [number, "null"], minimum: -180, maximum: 180 }
+        phone_e164: { type: [string, "null"] }
+        maps_url: { type: [string, "null"], maxLength: 500 }
+        instagram_url: { type: [string, "null"], maxLength: 500 }
+        default_locale: { type: string, enum: [es, gl] }
+        amenities:
+          type: array
+          items: { $ref: "#/components/schemas/Amenity" }
+    Faq:
+      type: object
+      required: [locale, question, answer, is_published]
+      properties:
+        locale: { type: string, enum: [es, gl] }
+        question: { type: string, maxLength: 300 }
+        answer: { type: string, maxLength: 2000 }
+        is_published: { type: boolean }
+    FaqList:
+      type: object
+      required: [faqs]
+      properties:
+        faqs:
+          type: array
+          items: { $ref: "#/components/schemas/Faq" }
+    Table:
+      type: object
+      required: [label]
+      properties:
+        id: { type: string }
+        label: { type: string, maxLength: 20 }
+        seats: { type: [integer, "null"], minimum: 1, maximum: 100 }
+        is_active: { type: boolean }
+    Zone:
+      type: object
+      required: [name, tables]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 40 }
+        tables:
+          type: array
+          items: { $ref: "#/components/schemas/Table" }
+    Floor:
+      type: object
+      required: [zones]
+      properties:
+        zones:
+          type: array
+          items: { $ref: "#/components/schemas/Zone" }
+    NewDemoCode:
+      type: object
+      properties:
+        label: { type: string, maxLength: 40 }
+        max_uses: { type: [integer, "null"], minimum: 1 }
+        expires_at: { type: [string, "null"], format: date-time }
+    DemoCode:
+      type: object
+      required: [id, label, max_uses, uses, expires_at, created_at]
+      properties:
+        id: { type: string }
+        label: { type: [string, "null"] }
+        max_uses: { type: [integer, "null"] }
+        uses: { type: integer }
+        expires_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    CreatedDemoCode:
+      allOf:
+        - $ref: "#/components/schemas/DemoCode"
+        - type: object
+          required: [code]
+          properties:
+            code: { type: string }
+    DemoCodeList:
+      type: object
+      required: [codes]
+      properties:
+        codes:
+          type: array
+          items: { $ref: "#/components/schemas/DemoCode" }
     VenueStatus:
       type: object
       required:

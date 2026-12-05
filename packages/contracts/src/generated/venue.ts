@@ -47,14 +47,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public bar info: address, phone, links, amenities */
+        /** Public bar info, never the tax id */
         get: operations["getVenue"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit bar data (address, phone, links) */
+        /** Edit bar data and amenities */
         patch: operations["patchVenue"];
         trace?: never;
     };
@@ -83,9 +83,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** FAQ for Visítanos */
+        /** Published questions for the public site, optionally of one locale (?locale=es or gl) */
         get: operations["getVenueFaqs"];
-        /** Edit FAQ */
+        /** Replace the questions, in the order sent */
         put: operations["putVenueFaqs"];
         post?: never;
         delete?: never;
@@ -171,10 +171,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List test codes */
+        /** List test codes, without the codes themselves */
         get: operations["getDemoCodes"];
         put?: never;
-        /** Create a test code */
+        /** Create a test code and show it this one time */
         post: operations["postDemoCodes"];
         delete?: never;
         options?: never;
@@ -189,9 +189,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Zones and tables for StaffTake */
+        /** Zones and tables for taking orders */
         get: operations["getTables"];
-        /** Edit zones / tables */
+        /** Replace zones and tables */
         put: operations["putTables"];
         post?: never;
         delete?: never;
@@ -315,6 +315,95 @@ export interface components {
             online_payment_enabled: boolean;
             console_sound: boolean;
             auto_soldout_at_zero: boolean;
+        };
+        Amenity: {
+            key: string;
+            value_text: string | null;
+        };
+        PublicVenue: {
+            name: string;
+            slug?: string | null;
+            address_line: string | null;
+            postal_code: string | null;
+            city: string | null;
+            country: string;
+            lat?: number | null;
+            lng?: number | null;
+            phone_e164: string | null;
+            maps_url: string | null;
+            instagram_url: string | null;
+            /** @enum {string} */
+            default_locale: "es" | "gl";
+            timezone: string;
+            amenities: components["schemas"]["Amenity"][];
+        };
+        Venue: components["schemas"]["PublicVenue"] & {
+            legal_name: string | null;
+            tax_id: string | null;
+        };
+        VenueUpdate: {
+            name?: string;
+            slug?: string | null;
+            legal_name?: string | null;
+            tax_id?: string | null;
+            address_line?: string | null;
+            postal_code?: string | null;
+            city?: string | null;
+            country?: string;
+            lat?: number | null;
+            lng?: number | null;
+            phone_e164?: string | null;
+            maps_url?: string | null;
+            instagram_url?: string | null;
+            /** @enum {string} */
+            default_locale?: "es" | "gl";
+            amenities?: components["schemas"]["Amenity"][];
+        };
+        Faq: {
+            /** @enum {string} */
+            locale: "es" | "gl";
+            question: string;
+            answer: string;
+            is_published: boolean;
+        };
+        FaqList: {
+            faqs: components["schemas"]["Faq"][];
+        };
+        Table: {
+            id?: string;
+            label: string;
+            seats?: number | null;
+            is_active?: boolean;
+        };
+        Zone: {
+            id?: string;
+            name: string;
+            tables: components["schemas"]["Table"][];
+        };
+        Floor: {
+            zones: components["schemas"]["Zone"][];
+        };
+        NewDemoCode: {
+            label?: string;
+            max_uses?: number | null;
+            /** Format: date-time */
+            expires_at?: string | null;
+        };
+        DemoCode: {
+            id: string;
+            label: string | null;
+            max_uses: number | null;
+            uses: number;
+            /** Format: date-time */
+            expires_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        CreatedDemoCode: components["schemas"]["DemoCode"] & {
+            code: string;
+        };
+        DemoCodeList: {
+            codes: components["schemas"]["DemoCode"][];
         };
         VenueStatus: {
             accepting_orders: boolean;
@@ -486,12 +575,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PublicVenue"];
+                };
+            };
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -502,17 +602,41 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VenueUpdate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getVenueHours: {
@@ -580,12 +704,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FaqList"];
+                };
+            };
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -596,17 +731,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FaqList"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FaqList"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getVenueSettings: {
@@ -808,12 +958,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DemoCodeList"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -826,17 +978,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NewDemoCode"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CreatedDemoCode"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getTables: {
@@ -848,12 +1015,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Floor"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -866,17 +1035,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Floor"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Floor"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postIntegrationsGoogleBusinessSync: {
