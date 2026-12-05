@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.7.0
+
+### Minor Changes
+
+- venue.yaml specifies venue info, FAQ, zones and tables, and demo codes.
+
 ## 0.6.0
 
 ### Minor Changes
