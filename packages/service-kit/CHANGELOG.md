@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.11.0
+
+### Minor Changes
+
+- A shared denylist of revoked sessions: createSessionDenylist() and the denylist option of createAuth().
+
 ## 0.10.2
 
 ### Patch Changes

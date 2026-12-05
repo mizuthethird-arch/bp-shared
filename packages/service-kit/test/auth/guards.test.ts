@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createAuth } from '../../src/auth/guards.js';
 import { signInternalHeader } from '../../src/auth/internal-header.js';
 import { createPermissionCache } from '../../src/auth/permission-cache.js';
+import { createSessionDenylist } from '../../src/auth/session-denylist.js';
 import { createService } from '../../src/create-service.js';
 import { ISSUER, makeKey, signToken, startFakeIdentity, type FakeIdentity, type TestKey } from './helpers/identity-fake.js';
 
@@ -289,5 +290,34 @@ describe('T015.05 auth.getServiceToken', () => {
   it('fails clearly when the service has no client credentials configured', async () => {
     const { auth } = buildApp({ identityUrl: undefined, clientId: undefined, clientSecret: undefined });
     await expect(auth.getServiceToken('x')).rejects.toThrow('service token client is not configured');
+  });
+});
+
+describe('revoked sessions', () => {
+  const customerCookie = (token: string) => `bp_customer=${token}`;
+
+  it('refuses the staff and customer tokens of a revoked session at once, and no other', async () => {
+    const denylist = createSessionDenylist(redis);
+    const { app } = buildApp({ denylist });
+    const staff = await signToken({ key, claims: { sid: 's1' } });
+    const other = await signToken({ key, claims: { sid: 's2' } });
+    const customer = await signToken({ key, aud: 'customer', claims: { sid: 's1' } });
+    expect((await request(app).get('/orders').set('Cookie', staffCookie(staff))).status).toBe(200);
+
+    await denylist.add(['s1']);
+
+    const refused = await request(app).get('/orders').set('Cookie', staffCookie(staff));
+    expect(refused.status).toBe(401);
+    expect(refused.body.error.code).toBe('session_expired');
+    expect((await request(app).get('/me').set('Cookie', customerCookie(customer))).status).toBe(401);
+    expect((await request(app).get('/orders').set('Cookie', staffCookie(other))).status).toBe(200);
+  });
+
+  it('refuses the request when the denylist cannot be read', async () => {
+    const { app } = buildApp({ denylist: { has: () => Promise.reject(new Error('valkey is down')) } });
+    const staff = await signToken({ key, claims: { sid: 's1' } });
+    const res = await request(app).get('/orders').set('Cookie', staffCookie(staff));
+    expect(res.status).toBe(500);
+    expect(res.text).not.toContain('valkey');
   });
 });
