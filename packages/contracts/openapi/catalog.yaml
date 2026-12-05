@@ -71,15 +71,24 @@ paths:
           description: OK. Body not specified yet.
   /admin/products:
     get:
-      summary: All products incl. hidden, bar-only, stock levels · panel calls it (mock only)
+      summary: Every dish that is not archived, with hidden and bar-only ones, and the categories
       operationId: getAdminProducts
       tags:
         - catalog
-      x-access: admin:catalog.manage
-      x-skeleton: true
+      x-access: admin:orders.view
+      parameters:
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProducts"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -242,25 +251,45 @@ paths:
           $ref: "#/components/responses/Forbidden"
   /products/{id}/availability:
     patch:
-      summary: Mark sold out / available again · panel calls it (mock only)
+      summary: Mark a dish sold out or available again
       operationId: patchProductsByIdAvailability
       tags:
         - catalog
       x-access: admin:products.soldout
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvailabilityUpdate"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Availability"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /daily-features:
     put:
       summary: Set today’s plato del día & specials
@@ -355,6 +384,59 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    AdminProducts:
+      type: object
+      required: [categories, items]
+      properties:
+        categories:
+          type: array
+          items:
+            type: object
+            required: [slug, name, count]
+            properties:
+              slug: { type: string, maxLength: 40 }
+              name: { type: string, maxLength: 40 }
+              count: { type: integer, minimum: 0 }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProduct"
+    AdminProduct:
+      type: object
+      required: [id, name, category, prices_cents, allergens, may_contain, is_available, sold_out_reason, badge, channel_visibility, stock_level]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 80 }
+        category: { type: string }
+        prices_cents:
+          type: array
+          items: { type: integer, minimum: 0 }
+        allergens:
+          type: array
+          description: Every allergen of the dish, those it may contain included.
+          items: { type: string }
+        may_contain:
+          type: array
+          items: { type: string }
+        is_available: { type: boolean }
+        sold_out_reason: { type: [string, "null"] }
+        badge: { type: [string, "null"] }
+        channel_visibility:
+          type: array
+          items: { type: string, enum: [app, bar] }
+        stock_level: { type: [integer, "null"], description: Null until stock is tracked. }
+    AvailabilityUpdate:
+      type: object
+      properties:
+        is_available: { type: boolean }
+        reason: { type: string, maxLength: 12 }
+    Availability:
+      type: object
+      required: [id, is_available, sold_out_reason]
+      properties:
+        id: { type: string }
+        is_available: { type: boolean }
+        sold_out_reason: { type: [string, "null"] }
     Health:
       type: object
       required:
@@ -429,7 +511,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

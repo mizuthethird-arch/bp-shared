@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.8.0
+
+### Minor Changes
+
+- catalog.yaml specifies the admin product list and dish availability.
+
 ## 0.7.0
 
 ### Minor Changes
