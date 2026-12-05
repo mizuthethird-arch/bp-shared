@@ -65,9 +65,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Weekly hours + upcoming closures · panel calls it (mock only) */
+        /** Weekly hours, day groups and upcoming closures for any staff */
         get: operations["getVenueHours"];
-        /** Replace weekly schedule */
+        /** Replace the whole weekly schedule */
         put: operations["putVenueHours"];
         post?: never;
         delete?: never;
@@ -101,14 +101,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ordering rules, demo mode, payment toggles · panel calls it (mock only) */
+        /** Ordering rules, demo mode and payment toggles for any staff */
         get: operations["getVenueSettings"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Toggle demo mode, payments, sound, auto sold-out */
+        /** Toggle demo mode, accepting orders, payments, sound and auto sold-out */
         patch: operations["patchVenueSettings"];
         trace?: never;
     };
@@ -125,7 +125,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Prep time, last order, max per 15 min */
+        /** Prep time, last order, slot length and orders per slot */
         patch: operations["patchVenueOrderRules"];
         trace?: never;
     };
@@ -136,10 +136,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List special closures */
+        /** Special closures from today on */
         get: operations["getVenueClosures"];
         put?: never;
-        /** Add special closure / custom hours */
+        /** Add a special closure or special hours for one date */
         post: operations["postVenueClosures"];
         delete?: never;
         options?: never;
@@ -157,7 +157,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove closure */
+        /** Remove a closure */
         delete: operations["deleteVenueClosuresById"];
         options?: never;
         head?: never;
@@ -242,6 +242,80 @@ export interface components {
             /** @description Pass as ?cursor= to get the next page. null on the last page. */
             next_cursor: string | null;
         };
+        TimeOfDay: string | null;
+        DayHours: {
+            /** @description 1 is Monday, 7 is Sunday. */
+            weekday: number;
+            opens_at: components["schemas"]["TimeOfDay"];
+            closes_at: components["schemas"]["TimeOfDay"];
+            is_open: boolean;
+            /** @description True when the day closes at or after midnight. */
+            past_midnight?: boolean;
+        };
+        HoursUpdate: {
+            /** @description All seven weekdays, each once. An open day needs opens_at and closes_at. */
+            days?: components["schemas"]["DayHours"][];
+        };
+        Closure: {
+            id: string;
+            /** Format: date */
+            date: string;
+            closed_all_day: boolean;
+            opens_at: components["schemas"]["TimeOfDay"];
+            closes_at: components["schemas"]["TimeOfDay"];
+            note: string | null;
+        };
+        NewClosure: {
+            /** Format: date */
+            date?: string;
+            closed_all_day?: boolean;
+            opens_at?: components["schemas"]["TimeOfDay"];
+            closes_at?: components["schemas"]["TimeOfDay"];
+            note?: string;
+        };
+        ClosureList: {
+            closures: components["schemas"]["Closure"][];
+        };
+        DeletedClosure: {
+            id: string;
+        };
+        VenueHours: {
+            weekly: components["schemas"]["DayHours"][];
+            /** @description Consecutive days with the same hours. */
+            groups: {
+                label: string;
+                text: string;
+                days: number[];
+                past_midnight: boolean;
+            }[];
+            upcoming_closures: components["schemas"]["Closure"][];
+        };
+        OrderRulesUpdate: {
+            min_prep_minutes?: number;
+            last_order_before_close_min?: number;
+            slot_minutes?: number;
+            max_orders_per_slot?: number;
+        };
+        SettingsUpdate: {
+            demo_mode?: boolean;
+            accepting_orders?: boolean;
+            pay_at_pickup_enabled?: boolean;
+            online_payment_enabled?: boolean;
+            console_sound?: boolean;
+            auto_soldout_at_zero?: boolean;
+        };
+        VenueSettings: {
+            min_prep_minutes: number;
+            last_order_before_close_min: number;
+            slot_minutes: number;
+            max_orders_per_slot: number;
+            demo_mode: boolean;
+            accepting_orders: boolean;
+            pay_at_pickup_enabled: boolean;
+            online_payment_enabled: boolean;
+            console_sound: boolean;
+            auto_soldout_at_zero: boolean;
+        };
         VenueStatus: {
             accepting_orders: boolean;
             paused: boolean;
@@ -258,6 +332,8 @@ export interface components {
              */
             closes_at: string | null;
             demo_mode: boolean;
+            /** @description closed_today when a special closure keeps the bar closed, otherwise null. */
+            closed_reason: string | null;
         };
         PauseRequest: {
             /** @enum {string} */
@@ -448,13 +524,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VenueHours"];
+                };
             };
+            401: components["responses"]["Unauthorized"];
         };
     };
     putVenueHours: {
@@ -464,17 +543,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HoursUpdate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VenueHours"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getVenueFaqs: {
@@ -524,12 +618,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VenueSettings"];
+                };
             };
             401: components["responses"]["Unauthorized"];
         };
@@ -541,17 +637,41 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SettingsUpdate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VenueSettings"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_available, online payment cannot be turned on yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     patchVenueOrderRules: {
@@ -561,17 +681,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrderRulesUpdate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VenueSettings"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getVenueClosures: {
@@ -583,12 +718,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ClosureList"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -601,17 +738,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["NewClosure"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Closure"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     deleteVenueClosuresById: {
@@ -625,15 +777,26 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DeletedClosure"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getDemoCodes: {

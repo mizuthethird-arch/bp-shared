@@ -3,7 +3,7 @@ import { expectEventMatches, expectMatchesOpenApi } from '../src/index.js';
 
 describe('expectMatchesOpenApi', () => {
   it('accepts a declared status with a body that fits the schema', () => {
-    const body = { accepting_orders: true, paused: false, pause: null, open_now: true, closes_at: null, demo_mode: false };
+    const body = { accepting_orders: true, paused: false, pause: null, open_now: true, closes_at: null, demo_mode: false, closed_reason: null };
     expect(() => expectMatchesOpenApi({ status: 200, body }, 'venue', 'venueStatus')).not.toThrow();
   });
 
