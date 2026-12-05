@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.6.0
+
+### Minor Changes
+
+- venue.yaml specifies hours, settings, closures and order rules, and the venue status carries closed_reason.
+
 ## 0.5.0
 
 ### Minor Changes
