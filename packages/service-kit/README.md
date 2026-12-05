@@ -125,6 +125,7 @@ const token = await auth.getServiceToken('inventory.reserve');   // send as Bear
 
 - Tokens are ES256 JWTs checked against the JWKS (cached 10 min, one refetch on an unknown kid), issuer, audience (`staff`, `customer`, `service`) and expiry with `clockSkewSeconds` (default 30). Any failure is `401 session_expired`; a missing permission or scope is `403 forbidden`.
 - Staff token: cookie `bp_staff`; customer: cookie `bp_customer`; service: `Authorization: Bearer`. Staff claims: `venue_id`, `role`, `permissions[]`. Service claim: `scope` (space separated).
+- Revoked sessions: identity calls `createSessionDenylist(redis).add(ids)`; pass the same denylist to `createAuth({ denylist })` and their tokens get `401 session_expired` at once (key `revoked:sid:<id>`, kept 1 h). If Valkey cannot be read the request fails with 500: nothing is let through unchecked.
 - The permission cache (Valkey, key `perm:<venue>:<role>`, 15 min) wins over the token claims. Call `cache.applyChange(event)` from the `permissions.changed` consumer; payload `{ venue_id, role, permissions? }` (without `permissions` the entry is removed).
 - `verifyInternalHeader(header, requestId)` checks `X-BP-Identity` = `base64url(identity JSON).base64url(HMAC-SHA-256(payload + "\n" + requestId))` with `GATEWAY_INTERNAL_KEY`. The guards still verify the JWT and never trust this header alone (ADR-003).
 - Assumed, not built yet: identity `POST /internal/oauth/token` (form-encoded client credentials, answers `access_token` and `expires_in`) and the `permissions.changed` payload above.

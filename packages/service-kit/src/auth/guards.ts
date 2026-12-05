@@ -5,6 +5,7 @@ import { verifyInternalHeader } from './internal-header.js';
 import { createTokenVerifier } from './jwks.js';
 import type { PermissionCache } from './permission-cache.js';
 import { createServiceTokenClient } from './service-token.js';
+import type { SessionDenylist } from './session-denylist.js';
 
 export interface AuthOptions {
   jwksUrl: string;
@@ -19,6 +20,8 @@ export interface AuthOptions {
   clientSecret?: string;
   staffCookie?: string;
   customerCookie?: string;
+  /** Revoked sessions. With it, their staff and customer tokens are refused at once. */
+  denylist?: Pick<SessionDenylist, 'has'>;
 }
 
 function readCookie(req: Request, name: string): string | undefined {
@@ -47,10 +50,15 @@ export function createAuth(options: AuthOptions) {
       ? createServiceTokenClient({ identityUrl: options.identityUrl, clientId: options.clientId, clientSecret: options.clientSecret })
       : undefined;
 
+  async function refuseRevoked(sessionId: unknown): Promise<void> {
+    if (typeof sessionId === 'string' && (await options.denylist?.has(sessionId))) throw notSignedIn();
+  }
+
   async function staffIdentity(req: Request): Promise<StaffIdentity> {
     const token = readCookie(req, options.staffCookie ?? 'bp_staff');
     if (!token) throw notSignedIn();
     const claims = await verifier.verify(token, 'staff');
+    await refuseRevoked(claims['sid']);
     const { sub, venue_id: venueId, role, permissions } = claims;
     const validPermissions = Array.isArray(permissions) && permissions.every((p) => typeof p === 'string');
     if (!sub || typeof venueId !== 'string' || typeof role !== 'string' || !validPermissions) throw notSignedIn();
@@ -78,6 +86,7 @@ export function createAuth(options: AuthOptions) {
         if (!token) throw notSignedIn();
         const claims = await verifier.verify(token, 'customer');
         if (!claims.sub) throw notSignedIn();
+        await refuseRevoked(claims['sid']);
         res.locals.customer = { userId: claims.sub } satisfies CustomerIdentity;
         next();
       };
