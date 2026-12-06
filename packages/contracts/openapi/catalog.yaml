@@ -312,10 +312,21 @@ paths:
           schema:
             type: string
       requestBody:
+        description: The image itself, not JSON. Its size is at most 1 MB and its bytes must match the content type.
+        required: true
         content:
-          application/json:
+          image/jpeg:
             schema:
-              $ref: "#/components/schemas/MediaWrite"
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
       responses:
         "200":
           description: OK.
@@ -653,13 +664,6 @@ components:
         specials:
           type: array
           items: { type: string }
-    MediaWrite:
-      type: object
-      required: [content_type, data_base64]
-      additionalProperties: false
-      properties:
-        content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
-        data_base64: { type: string, minLength: 1, maxLength: 1400000 }
     Media:
       type: object
       required: [id, url, content_type]
@@ -969,6 +973,12 @@ components:
             $ref: "#/components/schemas/Error"
     Conflict:
       description: allergens_unconfirmed. A public dish needs its allergens saved first (Reg. (EU) 1169/2011).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    PayloadTooLarge:
+      description: payload_too_large. The photo is bigger than 1 MB.
       content:
         application/json:
           schema:

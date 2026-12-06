@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.9
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.13.1, so the photo upload is checked as a raw image.
+
 ## 0.5.8
 
 ### Patch Changes
