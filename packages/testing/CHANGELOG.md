@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.5
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.9.0, so the contract checks read the T101 catalog writes and the public menu.
+
 ## 0.5.4
 
 ### Patch Changes
