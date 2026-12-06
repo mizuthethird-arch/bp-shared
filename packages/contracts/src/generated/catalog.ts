@@ -494,8 +494,10 @@ export interface components {
         };
         AdminProducts: {
             categories: {
+                id: string;
                 slug: string;
                 name: string;
+                sort: number;
                 count: number;
             }[];
             items: components["schemas"]["AdminProduct"][];

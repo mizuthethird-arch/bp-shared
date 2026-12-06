@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.11
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.14.0, so the carta list is checked with the category id and order.
+
 ## 0.5.10
 
 ### Patch Changes
