@@ -380,6 +380,8 @@ export interface components {
             badge: string | null;
             channel: components["schemas"]["Channel"];
             sort: number;
+            /** @description False until the owner saves the allergens of the dish. A dish cannot be shown publicly before that. */
+            allergens_confirmed?: boolean;
         };
         /** @enum {string} */
         Channel: "all" | "app" | "bar" | "hidden";
@@ -513,6 +515,15 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description allergens_unconfirmed. A public dish needs its allergens saved first (Reg. (EU) 1169/2011). */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description not_found. */
         NotFound: {
             headers: {
@@ -635,6 +646,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -761,6 +773,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

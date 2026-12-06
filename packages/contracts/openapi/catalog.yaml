@@ -94,6 +94,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
   /allergens:
@@ -212,6 +214,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/ValidationError"
   /products/{id}/variants:
@@ -579,6 +583,7 @@ components:
         badge: { type: [string, "null"], maxLength: 20 }
         channel: { $ref: "#/components/schemas/Channel" }
         sort: { type: integer, minimum: 0, maximum: 999 }
+        allergens_confirmed: { type: boolean, description: "False until the owner saves the allergens of the dish. A dish cannot be shown publicly before that." }
     Channel:
       type: string
       enum: [all, app, bar, hidden]
@@ -804,6 +809,12 @@ components:
             $ref: "#/components/schemas/Error"
     Forbidden:
       description: Signed in but not allowed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: allergens_unconfirmed. A public dish needs its allergens saved first (Reg. (EU) 1169/2011).
       content:
         application/json:
           schema:
