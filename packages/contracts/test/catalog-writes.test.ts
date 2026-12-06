@@ -34,8 +34,15 @@ describe('catalog T101 operations', () => {
     expect(operation.responses['200']?.content?.['application/json']?.schema).toBeDefined();
   });
 
-  it.each(WRITES)('%s declares 401, 403 and 422 answers', (operationId) => {
+  it.each(WRITES)('%s declares 401 and 403 answers', (operationId) => {
     const responses = find(operationId).responses;
-    expect(Object.keys(responses)).toEqual(expect.arrayContaining(['200', '401', '403', '422']));
+    expect(Object.keys(responses)).toEqual(expect.arrayContaining(['401', '403']));
   });
+
+  it.each(WRITES.filter((operationId) => operationId !== 'postProductsByIdArchive'))(
+    '%s declares a 422 answer for a body it refuses',
+    (operationId) => {
+      expect(Object.keys(find(operationId).responses)).toContain('422');
+    },
+  );
 });

@@ -7,7 +7,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public menu: categories, products, variants, allergens (?locale, ?exclude_allergens) */
+        /** Public menu: active categories and their dishes with allergens (?locale=es|gl) */
         get: operations["getMenu"];
         put?: never;
         post?: never;
@@ -48,7 +48,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit name, description, badge, visibility */
+        /** Edit category, name, description, badge, channel or order of a dish */
         patch: operations["patchProductsById"];
         trace?: never;
     };
@@ -328,6 +328,118 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Menu: {
+            categories: components["schemas"]["MenuCategory"][];
+        };
+        MenuCategory: {
+            slug: string;
+            name: string;
+            items: components["schemas"]["MenuItem"][];
+        };
+        MenuItem: {
+            id: string;
+            name: string;
+            description: string | null;
+            badge: string | null;
+            prices_cents: components["schemas"]["Money"][];
+            is_available: boolean;
+            sold_out_reason: string | null;
+            allergens: components["schemas"]["MenuAllergen"][];
+            pairs_with: string[];
+        };
+        MenuAllergen: {
+            code: components["schemas"]["AllergenCode"];
+            name: string;
+            may_contain: boolean;
+        };
+        /** @enum {string} */
+        AllergenCode: "gluten" | "crustaceos" | "huevo" | "pescado" | "cacahuetes" | "soja" | "leche" | "frutos_secos" | "apio" | "mostaza" | "sesamo" | "sulfitos" | "altramuces" | "moluscos";
+        Category: {
+            id: string;
+            slug: string;
+            name: string;
+            sort: number;
+            is_active: boolean;
+        };
+        CategoryCreate: {
+            slug: string;
+            name: string;
+            /** @default 0 */
+            sort: number;
+        };
+        CategoryUpdate: {
+            name?: string;
+            sort?: number;
+            is_active?: boolean;
+        };
+        Product: {
+            id: string;
+            category: string;
+            name: string;
+            description: string | null;
+            badge: string | null;
+            channel: components["schemas"]["Channel"];
+            sort: number;
+        };
+        /** @enum {string} */
+        Channel: "all" | "app" | "bar" | "hidden";
+        ProductCreate: {
+            category: string;
+            name: string;
+            description?: string | null;
+            badge?: string | null;
+            /** @default all */
+            channel: components["schemas"]["Channel"];
+            /** @default 0 */
+            sort: number;
+        };
+        ProductUpdate: {
+            category?: string;
+            name?: string;
+            description?: string | null;
+            badge?: string | null;
+            channel?: components["schemas"]["Channel"];
+            sort?: number;
+        };
+        ProductArchived: {
+            id: string;
+            /** @constant */
+            archived: true;
+        };
+        VariantsWrite: {
+            variants: {
+                name: string;
+                price_cents: components["schemas"]["Money"];
+            }[];
+        };
+        Variants: {
+            id: string;
+            variants: {
+                name: string;
+                price_cents: components["schemas"]["Money"];
+            }[];
+        };
+        AllergensWrite: {
+            allergens: {
+                code: components["schemas"]["AllergenCode"];
+                /** @default false */
+                may_contain: boolean;
+            }[];
+        };
+        AllergenSet: {
+            id: string;
+            allergens: {
+                code: components["schemas"]["AllergenCode"];
+                may_contain: boolean;
+            }[];
+        };
+        PairingsWrite: {
+            product_ids: string[];
+        };
+        PairingsSet: {
+            id: string;
+            pairs_with: string[];
+        };
         AdminProducts: {
             categories: {
                 slug: string;
@@ -401,6 +513,24 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description not_found. */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description validation_error. The body or the query does not match the contract. */
+        ValidationError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
@@ -414,20 +544,25 @@ export type $defs = Record<string, never>;
 export interface operations {
     getMenu: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: "es" | "gl";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Menu"];
+                };
             };
+            422: components["responses"]["ValidationError"];
         };
     };
     getMenuToday: {
@@ -477,17 +612,25 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProductUpdate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     getAllergens: {
@@ -539,17 +682,24 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     patchCategoriesById: {
@@ -561,17 +711,25 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Category"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     postProducts: {
@@ -581,17 +739,24 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProductCreate"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     putProductsByIdVariants: {
@@ -603,17 +768,25 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VariantsWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Variants"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     putProductsByIdAllergens: {
@@ -625,17 +798,25 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AllergensWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AllergenSet"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     postProductsByIdMedia: {
@@ -669,17 +850,25 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PairingsWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PairingsSet"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     postProductsByIdArchive: {
@@ -693,15 +882,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ProductArchived"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     patchProductsByIdAvailability: {
