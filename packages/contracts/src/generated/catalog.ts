@@ -24,7 +24,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hoy en la barra: plato del día, temporada, de la casa */
+        /** Hoy en la barra: plato del día and specials, only dishes the public menu shows */
         get: operations["getMenuToday"];
         put?: never;
         post?: never;
@@ -180,7 +180,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Get signed upload URL for a dish photo */
+        /** Upload the photo of a dish (JPEG, PNG or WebP, up to 1 MB). It replaces the previous photo. */
         post: operations["postProductsByIdMedia"];
         delete?: never;
         options?: never;
@@ -247,7 +247,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set today’s plato del día & specials */
+        /** Set today’s plato del día and specials. Only dishes the public menu shows can be chosen. */
         put: operations["putDailyFeatures"];
         post?: never;
         delete?: never;
@@ -264,8 +264,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save translations (gl, en, pt) */
+        /** Save the gl, en and pt names of a dish. The Spanish name is the dish name. */
         put: operations["putTranslationsByEntityById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Photo of a dish that the public menu shows */
+        get: operations["getMediaById"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -339,6 +356,7 @@ export interface components {
         MenuItem: {
             id: string;
             name: string;
+            photo_url: string | null;
             description: string | null;
             badge: string | null;
             prices_cents: components["schemas"]["Money"][];
@@ -346,6 +364,43 @@ export interface components {
             sold_out_reason: string | null;
             allergens: components["schemas"]["MenuAllergen"][];
             pairs_with: string[];
+        };
+        TodayMenu: {
+            plato_del_dia: components["schemas"]["MenuItem"] | null;
+            specials: components["schemas"]["MenuItem"][];
+        };
+        DailyFeaturesWrite: {
+            plato_del_dia: string | null;
+            specials: string[];
+        };
+        DailyFeatures: {
+            plato_del_dia: string | null;
+            specials: string[];
+        };
+        MediaWrite: {
+            /** @enum {string} */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            data_base64: string;
+        };
+        Media: {
+            id: string;
+            url: string;
+            content_type: string;
+        };
+        TranslationsWrite: {
+            translations: {
+                gl?: string;
+                en?: string;
+                pt?: string;
+            };
+        };
+        Translations: {
+            id: string;
+            translations: {
+                gl?: string | null;
+                en?: string | null;
+                pt?: string | null;
+            };
         };
         MenuAllergen: {
             code: components["schemas"]["AllergenCode"];
@@ -556,7 +611,7 @@ export interface operations {
     getMenu: {
         parameters: {
             query?: {
-                locale?: "es" | "gl";
+                locale?: "es" | "gl" | "en" | "pt";
                 /** @description Comma-separated allergen codes; dishes that contain or may contain any of them are left out. */
                 exclude_allergens?: string;
             };
@@ -580,20 +635,25 @@ export interface operations {
     };
     getMenuToday: {
         parameters: {
-            query?: never;
+            query?: {
+                locale?: "es" | "gl" | "en" | "pt";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TodayMenu"];
+                };
             };
+            422: components["responses"]["ValidationError"];
         };
     };
     getProductsById: {
@@ -846,17 +906,25 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MediaWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Media"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     putProductsByIdPairings: {
@@ -967,17 +1035,24 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DailyFeaturesWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DailyFeatures"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     putTranslationsByEntityById: {
@@ -985,22 +1060,55 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                entity: string;
+                entity: "products";
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TranslationsWrite"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Translations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getMediaById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 id: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. The image bytes, with its own content type. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
+                    "image/webp": string;
+                };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     putProductsByIdModifiers: {

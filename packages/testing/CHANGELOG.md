@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.8
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.13.0, so the contract checks read the media, translation and daily feature routes.
+
 ## 0.5.7
 
 ### Patch Changes
