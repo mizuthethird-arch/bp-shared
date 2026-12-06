@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.6
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.11.0, so the contract checks read the T101 menu gaps (exclude_allergens, the dish detail and the 3-dish pairings limit).
+
 ## 0.5.5
 
 ### Patch Changes
