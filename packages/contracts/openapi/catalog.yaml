@@ -14,6 +14,14 @@ paths:
             type: string
             enum: [es, gl]
             default: es
+        - name: exclude_allergens
+          in: query
+          required: false
+          description: Comma-separated allergen codes; dishes that contain or may contain any of them are left out.
+          schema:
+            type: string
+            maxLength: 200
+            example: gluten,leche
       responses:
         "200":
           description: OK.
@@ -36,12 +44,11 @@ paths:
           description: OK. Body not specified yet.
   /products/{id}:
     get:
-      summary: Dish detail with allergens, photos and pairings
+      summary: Dish detail with allergens and pairings, only for dishes the public menu shows
       operationId: getProductsById
       tags:
         - catalog
       x-access: pub
-      x-skeleton: true
       parameters:
         - name: id
           in: path
@@ -50,7 +57,13 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuItem"
+        "404":
+          $ref: "#/components/responses/NotFound"
     patch:
       summary: Edit category, name, description, badge, channel or order of a dish
       operationId: patchProductsById
@@ -661,7 +674,7 @@ components:
       properties:
         product_ids:
           type: array
-          maxItems: 10
+          maxItems: 3
           items: { type: string, maxLength: 36 }
     PairingsSet:
       type: object
