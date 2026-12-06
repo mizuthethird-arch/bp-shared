@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.15.0
+
+### Minor Changes
+
+- catalog.yaml 0.5.2: GET /admin/products/{id} gives every field of one dish for the carta form.
+
 ## 0.14.0
 
 ### Minor Changes

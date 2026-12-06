@@ -69,6 +69,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every field of one dish for the carta form, hidden and bar-only ones included */
+        get: operations["getAdminProductsById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/products": {
         parameters: {
             query?: never;
@@ -492,6 +509,28 @@ export interface components {
             id: string;
             pairs_with: string[];
         };
+        ProductDetail: {
+            id: string;
+            category: string;
+            name: string;
+            description: string | null;
+            badge: string | null;
+            channel: components["schemas"]["Channel"];
+            allergens_confirmed: boolean;
+            variants: {
+                name: string;
+                price_cents: components["schemas"]["Money"];
+            }[];
+            allergens: {
+                code: components["schemas"]["AllergenCode"];
+                may_contain: boolean;
+            }[];
+            translations: {
+                gl: string | null;
+                en: string | null;
+                pt: string | null;
+            };
+        };
         AdminProducts: {
             categories: {
                 id: string;
@@ -732,6 +771,31 @@ export interface operations {
                 };
                 content?: never;
             };
+        };
+    };
+    getAdminProductsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getAdminProducts: {

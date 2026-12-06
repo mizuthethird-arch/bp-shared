@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.12
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.15.0, so the carta form detail is checked against the contract.
+
 ## 0.5.11
 
 ### Patch Changes
