@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.13.2
+
+### Patch Changes
+
+- catalog.yaml: the dish photo upload declares the 413 payload_too_large response.
+
 ## 0.13.1
 
 ### Patch Changes

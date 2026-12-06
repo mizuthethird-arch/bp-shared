@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.10
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.13.2, so the photo upload checks its 413 response.
+
 ## 0.5.9
 
 ### Patch Changes
