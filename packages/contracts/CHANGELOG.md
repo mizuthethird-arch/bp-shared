@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.9.0
+
+### Minor Changes
+
+- b89f548: catalog.yaml specifies the T101 writes (categories, products, variants with price history, allergens, pairings, archive) and the public menu with its body.
+
 ## 0.8.0
 
 ### Minor Changes
