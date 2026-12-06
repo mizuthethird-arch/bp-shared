@@ -31,6 +31,10 @@ describe('catalog T103 to T105 media, translations and daily features', () => {
     expect(Object.keys(content)).toEqual(['image/jpeg', 'image/png', 'image/webp']);
   });
 
+  it('answers 413 for a photo over 1 MB', () => {
+    expect(find('postProductsByIdMedia').responses).toHaveProperty(['413']);
+  });
+
   it('lets only the catalog managers upload a photo, translate a dish and set the daily features', () => {
     for (const operationId of ['postProductsByIdMedia', 'putTranslationsByEntityById', 'putDailyFeatures']) {
       expect(find(operationId)['x-access']).toBe('admin:catalog.manage');
