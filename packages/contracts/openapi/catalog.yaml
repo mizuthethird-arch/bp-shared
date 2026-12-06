@@ -123,6 +123,32 @@ paths:
       responses:
         "200":
           description: OK. Body not specified yet.
+  /admin/products/{id}:
+    get:
+      summary: Every field of one dish for the carta form, hidden and bar-only ones included
+      operationId: getAdminProductsById
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /admin/products:
     get:
       summary: Every dish that is not archived, with hidden and bar-only ones, and the categories
@@ -849,6 +875,40 @@ components:
         pairs_with:
           type: array
           items: { type: string }
+    ProductDetail:
+      type: object
+      required: [id, category, name, description, badge, channel, allergens_confirmed, variants, allergens, translations]
+      properties:
+        id: { type: string }
+        category: { type: string, maxLength: 40 }
+        name: { type: string, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+        badge: { type: [string, "null"], maxLength: 20 }
+        channel: { $ref: "#/components/schemas/Channel" }
+        allergens_confirmed: { type: boolean }
+        variants:
+          type: array
+          items:
+            type: object
+            required: [name, price_cents]
+            properties:
+              name: { type: string, maxLength: 40 }
+              price_cents: { $ref: "#/components/schemas/Money" }
+        allergens:
+          type: array
+          items:
+            type: object
+            required: [code, may_contain]
+            properties:
+              code: { $ref: "#/components/schemas/AllergenCode" }
+              may_contain: { type: boolean }
+        translations:
+          type: object
+          required: [gl, en, pt]
+          properties:
+            gl: { type: [string, "null"] }
+            en: { type: [string, "null"] }
+            pt: { type: [string, "null"] }
     AdminProducts:
       type: object
       required: [categories, items]
@@ -1002,7 +1062,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 0.5.1
+  version: 0.5.2
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

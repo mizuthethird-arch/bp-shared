@@ -55,7 +55,12 @@ describe('catalog T103 to T105 media, translations and daily features', () => {
     expect(categories.items?.required).toEqual(expect.arrayContaining(['id', 'sort']));
   });
 
+  it('gives the carta form every field of one dish, for staff only', () => {
+    expect(find('getAdminProductsById')['x-access']).toBe('admin:catalog.manage');
+    expect(catalog.components.schemas['ProductDetail']?.properties).toHaveProperty(['translations']);
+  });
+
   it('bumps the catalog version because the contract grows', () => {
-    expect(catalog.info.version).toBe('0.5.1');
+    expect(catalog.info.version).toBe('0.5.2');
   });
 });
