@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.7
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.12.0, so the contract checks read the 409 allergens_unconfirmed responses of the dish writes.
+
 ## 0.5.6
 
 ### Patch Changes
