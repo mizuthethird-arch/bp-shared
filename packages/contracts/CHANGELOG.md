@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.13.0
+
+### Minor Changes
+
+- catalog.yaml 0.5.0 adds the photo of a dish (POST /products/{id}/media, GET /media/{id}, photo_url), Hoy en la barra (GET /menu/today, PUT /daily-features), the names in gl, en and pt (PUT /translations/{entity}/{id}) and the en and pt locales.
+
 ## 0.12.0
 
 ### Minor Changes

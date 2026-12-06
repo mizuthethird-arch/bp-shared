@@ -12,7 +12,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [es, gl]
+            enum: [es, gl, en, pt]
             default: es
         - name: exclude_allergens
           in: query
@@ -33,15 +33,29 @@ paths:
           $ref: "#/components/responses/ValidationError"
   /menu/today:
     get:
-      summary: "Hoy en la barra: plato del día, temporada, de la casa"
+      summary: "Hoy en la barra: plato del día and specials, only dishes the public menu shows"
       operationId: getMenuToday
       tags:
         - catalog
       x-access: pub
-      x-skeleton: true
+      parameters:
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [es, gl, en, pt]
+            default: es
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TodayMenu"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /products/{id}:
     get:
       summary: Dish detail with allergens and pairings, only for dishes the public menu shows
@@ -286,25 +300,38 @@ paths:
           $ref: "#/components/responses/ValidationError"
   /products/{id}/media:
     post:
-      summary: Get signed upload URL for a dish photo
+      summary: Upload the photo of a dish (JPEG, PNG or WebP, up to 1 MB). It replaces the previous photo.
       operationId: postProductsByIdMedia
       tags:
         - catalog
       x-access: admin:catalog.manage
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MediaWrite"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Media"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /products/{id}/pairings:
     put:
       summary: Set “Va bien con”
@@ -407,33 +434,78 @@ paths:
                 $ref: "#/components/schemas/Error"
   /daily-features:
     put:
-      summary: Set today’s plato del día & specials
+      summary: Set today’s plato del día and specials. Only dishes the public menu shows can be chosen.
       operationId: putDailyFeatures
       tags:
         - catalog
       x-access: admin:catalog.manage
-      x-skeleton: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DailyFeaturesWrite"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyFeatures"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
   /translations/{entity}/{id}:
     put:
-      summary: Save translations (gl, en, pt)
+      summary: Save the gl, en and pt names of a dish. The Spanish name is the dish name.
       operationId: putTranslationsByEntityById
       tags:
         - catalog
       x-access: admin:catalog.manage
-      x-skeleton: true
       parameters:
         - name: entity
           in: path
           required: true
           schema:
             type: string
+            enum: [products]
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TranslationsWrite"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Translations"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /media/{id}:
+    get:
+      summary: Photo of a dish that the public menu shows
+      operationId: getMediaById
+      tags:
+        - catalog
+      x-access: pub
+      parameters:
         - name: id
           in: path
           required: true
@@ -441,11 +513,23 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
+          description: OK. The image bytes, with its own content type.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /products/{id}/modifiers:
     put:
       summary: Attach modifier groups
@@ -519,10 +603,11 @@ components:
             $ref: "#/components/schemas/MenuItem"
     MenuItem:
       type: object
-      required: [id, name, description, badge, prices_cents, is_available, sold_out_reason, allergens, pairs_with]
+      required: [id, name, description, badge, photo_url, prices_cents, is_available, sold_out_reason, allergens, pairs_with]
       properties:
         id: { type: string }
         name: { type: string, maxLength: 80 }
+        photo_url: { type: [string, "null"], maxLength: 200 }
         description: { type: [string, "null"], maxLength: 500 }
         badge: { type: [string, "null"] }
         prices_cents:
@@ -537,6 +622,75 @@ components:
         pairs_with:
           type: array
           items: { type: string }
+    TodayMenu:
+      type: object
+      required: [plato_del_dia, specials]
+      properties:
+        plato_del_dia:
+          oneOf:
+            - $ref: "#/components/schemas/MenuItem"
+            - type: "null"
+        specials:
+          type: array
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/MenuItem"
+    DailyFeaturesWrite:
+      type: object
+      required: [plato_del_dia, specials]
+      additionalProperties: false
+      properties:
+        plato_del_dia: { type: [string, "null"], maxLength: 36 }
+        specials:
+          type: array
+          maxItems: 6
+          items: { type: string, maxLength: 36 }
+    DailyFeatures:
+      type: object
+      required: [plato_del_dia, specials]
+      properties:
+        plato_del_dia: { type: [string, "null"] }
+        specials:
+          type: array
+          items: { type: string }
+    MediaWrite:
+      type: object
+      required: [content_type, data_base64]
+      additionalProperties: false
+      properties:
+        content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        data_base64: { type: string, minLength: 1, maxLength: 1400000 }
+    Media:
+      type: object
+      required: [id, url, content_type]
+      properties:
+        id: { type: string }
+        url: { type: string, maxLength: 200 }
+        content_type: { type: string }
+    TranslationsWrite:
+      type: object
+      required: [translations]
+      additionalProperties: false
+      properties:
+        translations:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            gl: { type: string, minLength: 1, maxLength: 80 }
+            en: { type: string, minLength: 1, maxLength: 80 }
+            pt: { type: string, minLength: 1, maxLength: 80 }
+    Translations:
+      type: object
+      required: [id, translations]
+      properties:
+        id: { type: string }
+        translations:
+          type: object
+          properties:
+            gl: { type: [string, "null"] }
+            en: { type: [string, "null"] }
+            pt: { type: [string, "null"] }
     MenuAllergen:
       type: object
       required: [code, name, may_contain]
@@ -834,7 +988,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
