@@ -41,7 +41,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Dish detail with allergens, photos and pairings */
+        /** Dish detail with allergens and pairings, only for dishes the public menu shows */
         get: operations["getProductsById"];
         put?: never;
         post?: never;
@@ -546,6 +546,8 @@ export interface operations {
         parameters: {
             query?: {
                 locale?: "es" | "gl";
+                /** @description Comma-separated allergen codes; dishes that contain or may contain any of them are left out. */
+                exclude_allergens?: string;
             };
             header?: never;
             path?: never;
@@ -594,13 +596,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MenuItem"];
+                };
             };
+            404: components["responses"]["NotFound"];
         };
     };
     patchProductsById: {

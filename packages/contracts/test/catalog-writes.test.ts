@@ -28,7 +28,7 @@ const WRITES = [
 ];
 
 describe('catalog T101 operations', () => {
-  it.each(['getMenu', ...WRITES])('%s has a response body contract and is not a skeleton', (operationId) => {
+  it.each(['getMenu', 'getProductsById', ...WRITES])('%s has a response body contract and is not a skeleton', (operationId) => {
     const operation = find(operationId);
     expect(operation['x-skeleton']).toBeUndefined();
     expect(operation.responses['200']?.content?.['application/json']?.schema).toBeDefined();
@@ -45,4 +45,25 @@ describe('catalog T101 operations', () => {
       expect(Object.keys(find(operationId).responses)).toContain('422');
     },
   );
+});
+
+describe('catalog T101 menu gaps', () => {
+  const parameterNames = (operationId: string) =>
+    (find(operationId) as unknown as { parameters?: { name: string }[] }).parameters?.map((item) => item.name) ?? [];
+
+  it('getMenu filters by exclude_allergens', () => {
+    expect(parameterNames('getMenu')).toEqual(expect.arrayContaining(['locale', 'exclude_allergens']));
+  });
+
+  it('getProductsById answers a dish with its allergens', () => {
+    const schema = find('getProductsById').responses['200']?.content?.['application/json']?.schema;
+    expect(schema).toEqual({ $ref: '#/components/schemas/MenuItem' });
+  });
+
+  it('pairings allow at most 3 dishes', () => {
+    const catalogYaml = loadYaml('openapi/catalog.yaml') as unknown as {
+      components: { schemas: { PairingsWrite: { properties: { product_ids: { maxItems: number } } } } };
+    };
+    expect(catalogYaml.components.schemas.PairingsWrite.properties.product_ids.maxItems).toBe(3);
+  });
 });
