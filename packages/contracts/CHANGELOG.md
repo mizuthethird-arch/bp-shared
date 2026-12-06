@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.14.0
+
+### Minor Changes
+
+- catalog.yaml 0.5.1: the admin list of the carta gives the id and the order of each category, so the dashboard can reorder them.
+
 ## 0.13.2
 
 ### Patch Changes

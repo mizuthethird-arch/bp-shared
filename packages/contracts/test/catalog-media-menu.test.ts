@@ -50,7 +50,12 @@ describe('catalog T103 to T105 media, translations and daily features', () => {
     expect(catalog.components.schemas['MenuItem']?.properties).toHaveProperty(['photo_url']);
   });
 
+  it('lists the id and the order of each category for the carta screen', () => {
+    const categories = (catalog.components.schemas['AdminProducts']?.properties?.['categories'] ?? {}) as { items?: { required?: string[] } };
+    expect(categories.items?.required).toEqual(expect.arrayContaining(['id', 'sort']));
+  });
+
   it('bumps the catalog version because the contract grows', () => {
-    expect(catalog.info.version).toBe('0.5.0');
+    expect(catalog.info.version).toBe('0.5.1');
   });
 });

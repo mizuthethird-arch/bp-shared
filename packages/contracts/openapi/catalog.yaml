@@ -857,10 +857,12 @@ components:
           type: array
           items:
             type: object
-            required: [slug, name, count]
+            required: [id, slug, name, sort, count]
             properties:
+              id: { type: string }
               slug: { type: string, maxLength: 40 }
               name: { type: string, maxLength: 40 }
+              sort: { type: integer, minimum: 0, maximum: 999 }
               count: { type: integer, minimum: 0 }
         items:
           type: array
@@ -1000,7 +1002,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 0.5.0
+  version: 0.5.1
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
