@@ -377,11 +377,6 @@ export interface components {
             plato_del_dia: string | null;
             specials: string[];
         };
-        MediaWrite: {
-            /** @enum {string} */
-            content_type: "image/jpeg" | "image/png" | "image/webp";
-            data_base64: string;
-        };
         Media: {
             id: string;
             url: string;
@@ -572,6 +567,15 @@ export interface components {
         };
         /** @description allergens_unconfirmed. A public dish needs its allergens saved first (Reg. (EU) 1169/2011). */
         Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description payload_too_large. The photo is bigger than 1 MB. */
+        PayloadTooLarge: {
             headers: {
                 [name: string]: unknown;
             };
@@ -906,9 +910,12 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        /** @description The image itself, not JSON. Its size is at most 1 MB and its bytes must match the content type. */
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["MediaWrite"];
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
             };
         };
         responses: {
