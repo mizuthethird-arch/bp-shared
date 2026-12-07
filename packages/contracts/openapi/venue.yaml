@@ -273,6 +273,64 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /venue/audit:
+    get:
+      summary: The latest audit entries of the venue, newest first
+      operationId: getVenueAudit
+      tags:
+        - venue
+      x-access: admin:settings.manage
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [entries]
+                properties:
+                  entries:
+                    type: array
+                    items:
+                      type: object
+                      required: [action, entity, entity_id, actor_id, data, request_id, created_at]
+                      properties:
+                        action:
+                          type: string
+                        entity:
+                          type: string
+                        entity_id:
+                          type: string
+                        actor_id:
+                          type: string
+                        data:
+                          type: object
+                          additionalProperties:
+                            type: string
+                        request_id:
+                          type: string
+                        created_at:
+                          type: string
+                          format: date-time
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: validation_error, limit is not a whole number from 1 to 100.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /venue/order-rules:
     patch:
       summary: Prep time, last order, slot length and orders per slot
