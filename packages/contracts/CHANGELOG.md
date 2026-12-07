@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.17.0
+
+### Minor Changes
+
+- asyncapi.yaml: add optional customer_email, customer_id, and locale to order.created and add customer.export_ready event for notify.
+
 ## 0.16.0
 
 ### Minor Changes

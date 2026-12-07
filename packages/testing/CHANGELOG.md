@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.14
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.17.0 for order.created contact fields and customer.export_ready.
+
 ## 0.5.13
 
 ### Patch Changes
