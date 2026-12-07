@@ -108,7 +108,10 @@
    "number",
    "channel",
    "total_cents",
-   "pickup_at"
+   "pickup_at",
+   "customer_email",
+   "customer_id",
+   "locale"
   ]
  },
  {
@@ -260,6 +263,20 @@
    "customer_id",
    "request_id",
    "due_at"
+  ]
+ },
+ {
+  "name": "customer.export_ready",
+  "producer": "customers",
+  "consumers": [
+   "notify"
+  ],
+  "payloadKeys": [
+   "customer_id",
+   "email",
+   "export_url",
+   "expires_at",
+   "locale"
   ]
  },
  {

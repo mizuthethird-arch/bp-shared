@@ -33,8 +33,12 @@ const names = Object.keys(asyncapi.components.messages);
 let events = `${header}import { z } from 'zod';\n\n`;
 for (const name of names) {
   const payload = asyncapi.components.messages[name].payload;
+  const required = new Set(payload.properties.data.required ?? []);
   const fields = Object.entries(payload.properties.data.properties)
-    .map(([key, schema]) => `  ${key}: ${zodOf(schema)},`)
+    .map(([key, schema]) => {
+      const base = zodOf(schema);
+      return `  ${key}: ${required.has(key) ? base : `${base}.optional()`},`;
+    })
     .join('\n');
   events += `export const ${camel(name)}Data = z.strictObject({\n${fields}\n});\n\n`;
   events += `export const ${camel(name)}Event = z.strictObject({\n  id: z.uuid(),\n  type: z.literal('${name}'),\n  occurred_at: z.iso.datetime(),\n  producer: ${payload.properties.producer.const === undefined ? 'z.string()' : `z.literal('${payload.properties.producer.const}')`},\n  venue_id: z.string(),\n  data: ${camel(name)}Data,\n});\n\n`;

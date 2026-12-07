@@ -114,6 +114,9 @@ export const orderCreatedData = z.strictObject({
   channel: z.string(),
   total_cents: z.number().int(),
   pickup_at: z.iso.datetime(),
+  customer_email: z.string().nullable().optional(),
+  customer_id: z.string().nullable().optional(),
+  locale: z.string().optional(),
 });
 
 export const orderCreatedEvent = z.strictObject({
@@ -289,6 +292,23 @@ export const customerErasureRequestedEvent = z.strictObject({
   producer: z.literal('customers'),
   venue_id: z.string(),
   data: customerErasureRequestedData,
+});
+
+export const customerExportReadyData = z.strictObject({
+  customer_id: z.string(),
+  email: z.string(),
+  export_url: z.string(),
+  expires_at: z.iso.datetime(),
+  locale: z.string(),
+});
+
+export const customerExportReadyEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('customer.export_ready'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('customers'),
+  venue_id: z.string(),
+  data: customerExportReadyData,
 });
 
 export const consentChangedData = z.strictObject({
@@ -624,6 +644,7 @@ export const eventDataSchemas = {
   'stock.depleted': stockDepletedData,
   'customer.created': customerCreatedData,
   'customer.erasure_requested': customerErasureRequestedData,
+  'customer.export_ready': customerExportReadyData,
   'consent.changed': consentChangedData,
   'agenda.published': agendaPublishedData,
   'notification.failed': notificationFailedData,
@@ -667,6 +688,7 @@ export const eventSchemas = {
   'stock.depleted': stockDepletedEvent,
   'customer.created': customerCreatedEvent,
   'customer.erasure_requested': customerErasureRequestedEvent,
+  'customer.export_ready': customerExportReadyEvent,
   'consent.changed': consentChangedEvent,
   'agenda.published': agendaPublishedEvent,
   'notification.failed': notificationFailedEvent,

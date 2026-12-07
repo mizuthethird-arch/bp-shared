@@ -275,6 +275,20 @@ channels:
           type: topic
           durable: true
           vhost: /
+  customer.export_ready:
+    address: customer.export_ready
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      customer.export_ready:
+        $ref: "#/components/messages/customer.export_ready"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
   consent.changed:
     address: consent.changed
     description: Routing key on the topic exchange bp.events.
@@ -920,6 +934,16 @@ operations:
     channel:
       $ref: "#/channels/consent.changed"
     summary: notify consumes consent.changed from its own queue and dedupes through its inbox.
+  customersPublishCustomerExportReady:
+    action: send
+    channel:
+      $ref: "#/channels/customer.export_ready"
+    summary: customers publishes customer.export_ready through its outbox.
+  notifyConsumeCustomerExportReady:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.export_ready"
+    summary: notify consumes customer.export_ready from its own queue and dedupes through its inbox.
   contentPublishAgendaPublished:
     action: send
     channel:
@@ -1534,6 +1558,19 @@ components:
               pickup_at:
                 type: string
                 format: date-time
+              customer_email:
+                type:
+                  - string
+                  - "null"
+              customer_id:
+                type:
+                  - string
+                  - "null"
+              locale:
+                type: string
+                enum:
+                  - es
+                  - gl
     order.status_changed:
       name: order.status_changed
       summary: order.status_changed, published by ordering.
@@ -2001,6 +2038,57 @@ components:
               due_at:
                 type: string
                 format: date-time
+    customer.export_ready:
+      name: customer.export_ready
+      summary: customer.export_ready, published by customers.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: customer.export_ready
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: customers
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - customer_id
+              - email
+              - export_url
+              - expires_at
+              - locale
+            properties:
+              customer_id:
+                type: string
+              email:
+                type: string
+              export_url:
+                type: string
+              expires_at:
+                type: string
+                format: date-time
+              locale:
+                type: string
+                enum:
+                  - es
+                  - gl
     consent.changed:
       name: consent.changed
       summary: consent.changed, published by customers.
