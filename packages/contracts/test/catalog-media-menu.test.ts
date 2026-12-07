@@ -22,21 +22,31 @@ const find = (operationId: string): Operation => {
 };
 
 describe('catalog T103 to T105 media, translations and daily features', () => {
-  it('serves the photo of a dish to the public and never to staff only', () => {
-    expect(find('getMediaById')['x-access']).toBe('pub');
-  });
-
-  it('takes the photo as the raw image, not as JSON, so it passes the 100 kB JSON limit', () => {
+  it('asks for a signed upload URL with JSON, not with the image', () => {
     const content = find('postProductsByIdMedia').requestBody?.content ?? {};
-    expect(Object.keys(content)).toEqual(['image/jpeg', 'image/png', 'image/webp']);
+    expect(Object.keys(content)).toEqual(['application/json']);
+    expect(catalog.components.schemas['MediaUpload']?.properties).toHaveProperty(['upload_url']);
+    expect(catalog.components.schemas['MediaUpload']?.properties).toHaveProperty(['expires_at']);
   });
 
-  it('answers 413 for a photo over 1 MB', () => {
-    expect(find('postProductsByIdMedia').responses).toHaveProperty(['413']);
+  it('confirms an upload, and answers 404 for an unknown media', () => {
+    const confirm = find('postProductsByIdMediaByMediaIdConfirm');
+    expect(confirm['x-access']).toBe('admin:catalog.manage');
+    expect(confirm.responses).toHaveProperty(['404']);
+  });
+
+  it('gives a photo the 1200 px and the 400 px address', () => {
+    expect(catalog.components.schemas['Media']?.properties).toHaveProperty(['thumb_url']);
+    expect(catalog.components.schemas['MenuItem']?.properties).toHaveProperty(['photo_thumb_url']);
   });
 
   it('lets only the catalog managers upload a photo, translate a dish and set the daily features', () => {
-    for (const operationId of ['postProductsByIdMedia', 'putTranslationsByEntityById', 'putDailyFeatures']) {
+    for (const operationId of [
+      'postProductsByIdMedia',
+      'putTranslationsByEntityById',
+      'putDailyFeatures',
+      'getAdminDailyFeatures',
+    ]) {
       expect(find(operationId)['x-access']).toBe('admin:catalog.manage');
     }
   });
@@ -44,6 +54,29 @@ describe('catalog T103 to T105 media, translations and daily features', () => {
   it('publishes the Hoy en la barra menu without a skeleton', () => {
     expect(find('getMenuToday')['x-access']).toBe('pub');
     expect(catalog.components.schemas['TodayMenu']?.properties).toHaveProperty(['plato_del_dia']);
+    expect(catalog.components.schemas['TodayMenu']?.properties).toHaveProperty(['temporada']);
+    expect(catalog.components.schemas['TodayMenu']?.properties).toHaveProperty(['de_la_casa']);
+  });
+
+  it('lets the public ask for the features of a business date', () => {
+    const names = (find('getMenuToday') as unknown as { parameters: { name: string }[] }).parameters.map((p) => p.name);
+    expect(names).toEqual(expect.arrayContaining(['locale', 'date']));
+  });
+
+  it('lists the 14 allergens in Spanish and Galician for everyone', () => {
+    expect(find('getAllergens')['x-access']).toBe('pub');
+    expect(catalog.components.schemas['Allergens']?.properties).toHaveProperty(['allergens']);
+  });
+
+  it('tells the dashboard which dishes have unconfirmed allergens', () => {
+    expect(catalog.components.schemas['AdminProduct']?.properties).toHaveProperty(['allergens_confirmed']);
+  });
+
+  it('translates categories, products, variants and daily features', () => {
+    const entity = (find('putTranslationsByEntityById') as unknown as {
+      parameters: { name: string; schema: { enum?: string[] } }[];
+    }).parameters.find((p) => p.name === 'entity');
+    expect(entity?.schema.enum).toEqual(['category', 'product', 'variant', 'daily_feature']);
   });
 
   it('gives every menu item its photo address, or null when it has none', () => {
@@ -61,6 +94,6 @@ describe('catalog T103 to T105 media, translations and daily features', () => {
   });
 
   it('bumps the catalog version because the contract grows', () => {
-    expect(catalog.info.version).toBe('0.5.2');
+    expect(catalog.info.version).toBe('1.0.0');
   });
 });

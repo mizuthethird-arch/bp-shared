@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.16.0
+
+### Minor Changes
+
+- catalog.yaml 1.0.0: GET /allergens lists the 14 allergens, the admin list shows allergens_confirmed and the photo, photos use a signed upload URL and a confirm step with 1200 px and 400 px copies, translations cover categories, products, variants and daily features with name, description and note, and Hoy en la barra is set per business date with plato del día, temporada and de la casa.
+
 ## 0.15.0
 
 ### Minor Changes

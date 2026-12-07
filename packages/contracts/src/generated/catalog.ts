@@ -24,7 +24,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Hoy en la barra: plato del día and specials, only dishes the public menu shows */
+        /** Hoy en la barra: the plato del día, temporada and de la casa dishes of one business day (Europe/Madrid, the day ends at 06:00), only dishes the public menu shows */
         get: operations["getMenuToday"];
         put?: never;
         post?: never;
@@ -59,7 +59,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The 14 EU allergens */
+        /** The 14 EU allergens with their Spanish and Galician names */
         get: operations["getAllergens"];
         put?: never;
         post?: never;
@@ -197,8 +197,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload the photo of a dish (JPEG, PNG or WebP, up to 1 MB). It replaces the previous photo. */
+        /** Ask for a signed upload URL for the photo of a dish. The URL is valid for 10 minutes. */
         post: operations["postProductsByIdMedia"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/products/{id}/media/{mediaId}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the uploaded photo, resize it to 1200 px and 400 px WebP and make it the photo of the dish */
+        post: operations["postProductsByIdMediaByMediaIdConfirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -264,8 +281,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set today’s plato del día and specials. Only dishes the public menu shows can be chosen. */
+        /** Replace the features of one business day. Only dishes the public menu shows can be chosen. */
         put: operations["putDailyFeatures"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/daily-features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The features of one business day as the owner saved them, with ids and notes in every language */
+        get: operations["getAdminDailyFeatures"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -281,25 +315,8 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Save the gl, en and pt names of a dish. The Spanish name is the dish name. */
+        /** Save, change or delete one translated text. An empty value deletes it. Spanish is the text of the entity itself, so the locales are gl, en and pt. */
         put: operations["putTranslationsByEntityById"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/media/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Photo of a dish that the public menu shows */
-        get: operations["getMediaById"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -373,8 +390,15 @@ export interface components {
         MenuItem: {
             id: string;
             name: string;
+            /** @description The 1200 px photo. Null when the dish has none. */
             photo_url: string | null;
+            /** @description The 400 px photo. Null when the dish has none. */
+            photo_thumb_url: string | null;
             description: string | null;
+            variants: {
+                name: string;
+                price_cents: components["schemas"]["Money"];
+            }[];
             badge: string | null;
             prices_cents: components["schemas"]["Money"][];
             is_available: boolean;
@@ -383,36 +407,109 @@ export interface components {
             pairs_with: string[];
         };
         TodayMenu: {
-            plato_del_dia: components["schemas"]["MenuItem"] | null;
-            specials: components["schemas"]["MenuItem"][];
+            /** @description The business date the features belong to */
+            date: string;
+            plato_del_dia: components["schemas"]["TodayFeature"] | null;
+            temporada: components["schemas"]["TodayFeature"][];
+            de_la_casa: components["schemas"]["TodayFeature"][];
+        };
+        TodayFeature: {
+            /** @description The note in the locale asked for */
+            note: string | null;
+            /** @description The dish. Its is_available and sold_out_reason flag a sold-out dish. */
+            dish: components["schemas"]["MenuItem"];
         };
         DailyFeaturesWrite: {
-            plato_del_dia: string | null;
-            specials: string[];
+            /** @description Business date. Defaults to the business date of now. */
+            date?: string;
+            items: {
+                kind: components["schemas"]["DailyKind"];
+                product_id: string;
+                note?: string | null;
+            }[];
         };
+        /** @enum {string} */
+        DailyKind: "plato_del_dia" | "temporada" | "de_la_casa";
         DailyFeatures: {
-            plato_del_dia: string | null;
-            specials: string[];
+            date: string;
+            items: {
+                kind: components["schemas"]["DailyKind"];
+                product_id: string;
+                note: string | null;
+            }[];
+        };
+        DailyFeaturesAdmin: {
+            date: string;
+            items: {
+                id: string;
+                kind: components["schemas"]["DailyKind"];
+                product_id: string;
+                product_name: string;
+                note: string | null;
+                translations: components["schemas"]["TranslationsByLocale"];
+            }[];
         };
         Media: {
             id: string;
+            /** @description The 1200 px WebP. */
             url: string;
+            /** @description The 400 px WebP. */
+            thumb_url: string;
             content_type: string;
         };
+        MediaUploadRequest: {
+            /** @enum {string} */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            /** @description Size of the file */
+            bytes: number;
+        };
+        MediaUpload: {
+            media_id: string;
+            /** @description Signed URL. PUT the file to it before expires_at. */
+            upload_url: string;
+            /**
+             * Format: date-time
+             * @description Ten minutes after the request.
+             */
+            expires_at: string;
+        };
+        Photo: {
+            url: string;
+            thumb_url: string;
+        };
         TranslationsWrite: {
-            translations: {
-                gl?: string;
-                en?: string;
-                pt?: string;
+            /** @enum {string} */
+            locale: "gl" | "en" | "pt";
+            /** @description An empty string deletes the translation of that field. */
+            fields: {
+                name?: string;
+                description?: string;
+                note?: string;
             };
         };
         Translations: {
             id: string;
-            translations: {
-                gl?: string | null;
-                en?: string | null;
-                pt?: string | null;
-            };
+            /** @enum {string} */
+            entity: "category" | "product" | "variant" | "daily_feature";
+            translations: components["schemas"]["TranslationsByLocale"];
+        };
+        /** @description Only the fields the entity has. A field without a translation is null. */
+        TranslationFields: {
+            name?: string | null;
+            description?: string | null;
+            note?: string | null;
+        };
+        TranslationsByLocale: {
+            gl: components["schemas"]["TranslationFields"];
+            en: components["schemas"]["TranslationFields"];
+            pt: components["schemas"]["TranslationFields"];
+        };
+        Allergens: {
+            allergens: {
+                code: components["schemas"]["AllergenCode"];
+                name_es: string;
+                name_gl: string;
+            }[];
         };
         MenuAllergen: {
             code: components["schemas"]["AllergenCode"];
@@ -518,21 +615,21 @@ export interface components {
             channel: components["schemas"]["Channel"];
             allergens_confirmed: boolean;
             variants: {
+                id: string;
                 name: string;
                 price_cents: components["schemas"]["Money"];
+                translations: components["schemas"]["TranslationsByLocale"];
             }[];
             allergens: {
                 code: components["schemas"]["AllergenCode"];
                 may_contain: boolean;
             }[];
-            translations: {
-                gl: string | null;
-                en: string | null;
-                pt: string | null;
-            };
+            photo: components["schemas"]["Photo"] | null;
+            translations: components["schemas"]["TranslationsByLocale"];
         };
         AdminProducts: {
             categories: {
+                translations: components["schemas"]["TranslationsByLocale"];
                 id: string;
                 slug: string;
                 name: string;
@@ -549,6 +646,9 @@ export interface components {
             /** @description Every allergen of the dish, those it may contain included. */
             allergens: string[];
             may_contain: string[];
+            /** @description False until the owner saves the allergens of the dish. The dashboard shows Alérgenos sin confirmar. */
+            allergens_confirmed: boolean;
+            photo: components["schemas"]["Photo"] | null;
             is_available: boolean;
             sold_out_reason: string | null;
             badge: string | null;
@@ -615,7 +715,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description payload_too_large. The photo is bigger than 1 MB. */
+        /** @description payload_too_large. The photo is bigger than 5 MB. */
         PayloadTooLarge: {
             headers: {
                 [name: string]: unknown;
@@ -682,6 +782,8 @@ export interface operations {
         parameters: {
             query?: {
                 locale?: "es" | "gl" | "en" | "pt";
+                /** @description Business date, YYYY-MM-DD. Defaults to the business date of now. */
+                date?: string;
             };
             header?: never;
             path?: never;
@@ -764,12 +866,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Allergens"];
+                };
             };
         };
     };
@@ -976,14 +1080,38 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description The image itself, not JSON. Its size is at most 1 MB and its bytes must match the content type. */
         requestBody: {
             content: {
-                "image/jpeg": string;
-                "image/png": string;
-                "image/webp": string;
+                "application/json": components["schemas"]["MediaUploadRequest"];
             };
         };
+        responses: {
+            /** @description OK. PUT the image bytes to upload_url with the same content type, then confirm. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaUpload"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    postProductsByIdMediaByMediaIdConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                mediaId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK. */
             200: {
@@ -997,7 +1125,6 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            413: components["responses"]["PayloadTooLarge"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -1129,12 +1256,38 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    getAdminDailyFeatures: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyFeaturesAdmin"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     putTranslationsByEntityById: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                entity: "products";
+                /** @description Allowed fields: category name, product name and description, variant name, daily_feature note. */
+                entity: "category" | "product" | "variant" | "daily_feature";
                 id: string;
             };
             cookie?: never;
@@ -1145,7 +1298,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK. */
+            /** @description OK. Every translation of the entity after the change. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1158,31 +1311,6 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
-        };
-    };
-    getMediaById: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. The image bytes, with its own content type. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "image/jpeg": string;
-                    "image/png": string;
-                    "image/webp": string;
-                };
-            };
-            404: components["responses"]["NotFound"];
         };
     };
     putProductsByIdModifiers: {
