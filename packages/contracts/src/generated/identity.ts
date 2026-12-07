@@ -166,6 +166,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/auth/confirm-pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the PIN of the signed-in person before a sensitive change
+         * @description Answers 204 when the PIN is right. Needs settings.manage. Uses the same wrong-PIN and lockout answers as switch.
+         */
+        post: operations["staffConfirmPin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/auth/me": {
         parameters: {
             query?: never;
@@ -1232,6 +1252,33 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["SessionExpired"];
             403: components["responses"]["CsrfError"];
+            423: components["responses"]["Locked"];
+            429: components["responses"]["RateLimited"];
+        };
+    };
+    staffConfirmPin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PinRequest"];
+            };
+        };
+        responses: {
+            /** @description The PIN is right. No body. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["WrongPin"];
+            403: components["responses"]["Forbidden"];
             423: components["responses"]["Locked"];
             429: components["responses"]["RateLimited"];
         };

@@ -58,6 +58,23 @@ export interface paths {
         patch: operations["patchVenue"];
         trace?: never;
     };
+    "/venue/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All the bar data, with the legal name and the tax id */
+        get: operations["getVenueProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/venue/hours": {
         parameters: {
             query?: never;
@@ -110,6 +127,23 @@ export interface paths {
         head?: never;
         /** Toggle demo mode, accepting orders, payments, sound and auto sold-out */
         patch: operations["patchVenueSettings"];
+        trace?: never;
+    };
+    "/venue/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest audit entries of the venue, newest first */
+        get: operations["getVenueAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/venue/order-rules": {
@@ -332,6 +366,7 @@ export interface components {
             phone_e164: string | null;
             maps_url: string | null;
             instagram_url: string | null;
+            facebook_url?: string | null;
             /** @enum {string} */
             default_locale: "es" | "gl";
             timezone: string;
@@ -355,6 +390,7 @@ export interface components {
             phone_e164?: string | null;
             maps_url?: string | null;
             instagram_url?: string | null;
+            facebook_url?: string | null;
             /** @enum {string} */
             default_locale?: "es" | "gl";
             amenities?: components["schemas"]["Amenity"][];
@@ -639,6 +675,37 @@ export interface operations {
             };
         };
     };
+    getVenueProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Venue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getVenueHours: {
         parameters: {
             query?: never;
@@ -814,6 +881,52 @@ export interface operations {
                 };
             };
             /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getVenueAudit: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: {
+                            action: string;
+                            entity: string;
+                            entity_id: string;
+                            actor_id: string;
+                            data: {
+                                [key: string]: string;
+                            };
+                            request_id: string;
+                            /** Format: date-time */
+                            created_at: string;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description validation_error, limit is not a whole number from 1 to 100. */
             422: {
                 headers: {
                     [name: string]: unknown;
