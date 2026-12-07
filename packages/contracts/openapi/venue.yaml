@@ -131,6 +131,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /venue/profile:
+    get:
+      summary: All the bar data, with the legal name and the tax id
+      operationId: getVenueProfile
+      tags:
+        - venue
+      x-access: admin:settings.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Venue"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /venue/hours:
     get:
       summary: Weekly hours, day groups and upcoming closures for any staff
@@ -783,6 +807,7 @@ components:
         phone_e164: { type: [string, "null"] }
         maps_url: { type: [string, "null"] }
         instagram_url: { type: [string, "null"] }
+        facebook_url: { type: [string, "null"] }
         default_locale: { type: string, enum: [es, gl] }
         timezone: { type: string }
         amenities:
@@ -812,6 +837,7 @@ components:
         phone_e164: { type: [string, "null"] }
         maps_url: { type: [string, "null"], maxLength: 500 }
         instagram_url: { type: [string, "null"], maxLength: 500 }
+        facebook_url: { type: [string, "null"], maxLength: 500 }
         default_locale: { type: string, enum: [es, gl] }
         amenities:
           type: array
