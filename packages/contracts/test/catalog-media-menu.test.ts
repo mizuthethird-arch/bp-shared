@@ -22,6 +22,11 @@ const find = (operationId: string): Operation => {
 };
 
 describe('catalog T103 to T105 media, translations and daily features', () => {
+  it('takes a photo of at most 8 MB', () => {
+    const upload = catalog.components.schemas['MediaUploadRequest']?.properties?.['bytes'];
+    expect(upload).toMatchObject({ maximum: 8 * 1024 * 1024 });
+  });
+
   it('asks for a signed upload URL with JSON, not with the image', () => {
     const content = find('postProductsByIdMedia').requestBody?.content ?? {};
     expect(Object.keys(content)).toEqual(['application/json']);
@@ -94,6 +99,6 @@ describe('catalog T103 to T105 media, translations and daily features', () => {
   });
 
   it('bumps the catalog version because the contract grows', () => {
-    expect(catalog.info.version).toBe('1.0.0');
+    expect(catalog.info.version).toBe('1.1.0');
   });
 });

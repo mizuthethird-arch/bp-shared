@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.18.0
+
+### Minor Changes
+
+- catalog.yaml 1.1.0: a dish photo can be up to 8 MB.
+
 ## 0.17.0
 
 ### Minor Changes

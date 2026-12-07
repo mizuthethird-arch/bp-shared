@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.15
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.18.0 for the 8 MB photo limit.
+
 ## 0.5.14
 
 ### Patch Changes
