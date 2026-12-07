@@ -1,5 +1,11 @@
 # @barpraza/testing
 
+## 0.5.13
+
+### Patch Changes
+
+- Rebuilt on @barpraza/contracts 0.16.0, so the catalog contract 1.0.0 (allergens, signed photo upload, translations, daily features by date) is checked in service tests.
+
 ## 0.5.12
 
 ### Patch Changes
