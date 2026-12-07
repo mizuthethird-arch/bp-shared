@@ -715,7 +715,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description payload_too_large. The photo is bigger than 5 MB. */
+        /** @description payload_too_large. The photo is bigger than 8 MB. */
         PayloadTooLarge: {
             headers: {
                 [name: string]: unknown;

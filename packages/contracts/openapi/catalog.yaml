@@ -788,7 +788,7 @@ components:
       additionalProperties: false
       properties:
         content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
-        bytes: { type: integer, minimum: 1, maximum: 5242880, description: Size of the file, at most 5 MB. }
+        bytes: { type: integer, minimum: 1, maximum: 8388608, description: Size of the file, at most 8 MB. }
     MediaUpload:
       type: object
       required: [media_id, upload_url, expires_at]
@@ -1178,7 +1178,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     PayloadTooLarge:
-      description: payload_too_large. The photo is bigger than 5 MB.
+      description: payload_too_large. The photo is bigger than 8 MB.
       content:
         application/json:
           schema:
@@ -1198,7 +1198,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 1.0.0
+  version: 1.1.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
