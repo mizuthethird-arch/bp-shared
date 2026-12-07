@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.20.0
+
+### Minor Changes
+
+- b59061c: Declare GET /venue/profile and the venue facebook_url.
+
 ## 0.19.0
 
 ### Minor Changes
