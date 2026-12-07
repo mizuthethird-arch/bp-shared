@@ -295,6 +295,36 @@ paths:
         "429":
           $ref: "#/components/responses/RateLimited"
       x-access: pub
+  /staff/auth/confirm-pin:
+    post:
+      summary: Check the PIN of the signed-in person before a sensitive change
+      description: Answers 204 when the PIN is right. Needs settings.manage. Uses the same wrong-PIN and lockout answers as switch.
+      operationId: staffConfirmPin
+      tags:
+        - staff-auth
+      security:
+        - staffAccessCookie: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PinRequest"
+      responses:
+        "204":
+          description: The PIN is right. No body.
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/WrongPin"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "423":
+          $ref: "#/components/responses/Locked"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+      x-access: admin:settings.manage
   /staff/auth/me:
     get:
       summary: Return the current staff session
