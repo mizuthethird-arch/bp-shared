@@ -1,5 +1,23 @@
 # @barpraza/contracts
 
+## 0.19.0
+
+### Minor Changes
+
+- 741d71d: catalog.yaml moves to 0.4.0 because the pairings limit went down from 10 to 3, a breaking change for the write.
+- 62aac40: catalog.yaml closes the T101 menu gaps: getMenu filters by exclude_allergens, GET products/{id} returns a dish body with allergens and pairings, and pairings allow at most 3 dishes.
+- 9d2f2c0: catalog.yaml adds the 409 allergens_unconfirmed response to creating and editing a dish, and allergens_confirmed on the dish. A public dish needs its allergens saved first.
+- a07a098: catalog.yaml 0.5.0: photo upload and photo address of a dish (POST /products/{id}/media, GET /media/{id}, photo_url), Hoy en la barra (GET /menu/today, PUT /daily-features), names in gl, en and pt (PUT /translations/{entity}/{id}). Locale accepts en and pt.
+- 95e1d0f: catalog.yaml 0.5.2: GET /admin/products/{id} gives every field of one dish for the carta form: description, variants with their names, allergens with may_contain, the gl, en and pt names, and whether the allergens are confirmed.
+- 9abe1a6: catalog.yaml 0.5.1: the admin list of the carta gives the id and the order of each category, so the dashboard can reorder them.
+- 085f166: Declare the venue audit list and the owner PIN check (T208).
+- c0add33: asyncapi.yaml: add optional customer_email, customer_id, and locale to order.created and add customer.export_ready event for notify; rebuild testing on contracts 0.17.0.
+
+### Patch Changes
+
+- e468475: catalog.yaml: the dish photo upload declares the 413 payload_too_large response.
+- 62555b2: catalog.yaml: the dish photo is sent as the raw image (image/jpeg, image/png or image/webp, at most 1 MB), not as base64 JSON, so it passes the 100 kB JSON limit. Adds the 413 payload_too_large response.
+
 ## 0.18.0
 
 ### Minor Changes

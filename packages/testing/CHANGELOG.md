@@ -1,5 +1,30 @@
 # @barpraza/testing
 
+## 0.5.16
+
+### Patch Changes
+
+- 0898812: Rebuilt on @barpraza/contracts 0.11.0, so the contract checks read the T101 menu gaps.
+- 6304763: Rebuilt on @barpraza/contracts 0.12.0, so the contract checks read the 409 allergens_unconfirmed responses.
+- e468475: Rebuilt on @barpraza/contracts 0.13.2, so the photo upload checks its 413 response.
+- 62555b2: Rebuilt on @barpraza/contracts 0.13.1, so the photo upload is checked as a raw image.
+- a07a098: Rebuilt on @barpraza/contracts 0.13.0, so the contract checks read the media, translation and daily feature routes.
+- 95e1d0f: Rebuilt on @barpraza/contracts 0.15.0, so the carta form detail is checked against the contract.
+- 9abe1a6: Rebuilt on @barpraza/contracts 0.14.0, so the carta list is checked with the category id and order.
+- c0add33: asyncapi.yaml: add optional customer_email, customer_id, and locale to order.created and add customer.export_ready event for notify; rebuild testing on contracts 0.17.0.
+- Updated dependencies [741d71d]
+- Updated dependencies [62aac40]
+- Updated dependencies [9d2f2c0]
+- Updated dependencies [e468475]
+- Updated dependencies [62555b2]
+- Updated dependencies [a07a098]
+- Updated dependencies [95e1d0f]
+- Updated dependencies [9abe1a6]
+- Updated dependencies [085f166]
+- Updated dependencies [c0add33]
+  - @barpraza/contracts@0.19.0
+  - @barpraza/service-kit@0.11.2
+
 ## 0.5.15
 
 ### Patch Changes
