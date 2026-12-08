@@ -253,6 +253,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /venue/faqs/all:
+    get:
+      summary: Every question, drafts included, for the editor
+      operationId: getVenueFaqsAll
+      tags:
+        - venue
+      x-access: admin:content.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FaqList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /venue/pauses:
+    get:
+      summary: The latest 50 order pauses, newest first
+      operationId: getVenuePauses
+      tags:
+        - venue
+      x-access: admin:hours.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PauseList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /venue/settings:
     get:
       summary: Ordering rules, demo mode and payment toggles for any staff
@@ -581,6 +617,44 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    PauseList:
+      type: object
+      required:
+        - pauses
+      properties:
+        pauses:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - paused_at
+              - resume_at
+              - ended_at
+              - reason
+              - by
+            properties:
+              id:
+                type: string
+              paused_at:
+                type: string
+                format: date-time
+              resume_at:
+                type:
+                  - string
+                  - "null"
+                format: date-time
+              ended_at:
+                type:
+                  - string
+                  - "null"
+                format: date-time
+              reason:
+                type:
+                  - string
+                  - "null"
+              by:
+                type: string
     Health:
       type: object
       required:

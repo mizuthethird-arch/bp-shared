@@ -1,5 +1,12 @@
 # @barpraza/service-kit
 
+## 0.11.4
+
+### Patch Changes
+
+- Updated dependencies [577177a]
+  - @barpraza/contracts@0.21.0
+
 ## 0.11.3
 
 ### Patch Changes
