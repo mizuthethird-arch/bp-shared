@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.21.0
+
+### Minor Changes
+
+- 577177a: Declare GET /venue/pauses and GET /venue/faqs/all.
+
 ## 0.20.0
 
 ### Minor Changes
