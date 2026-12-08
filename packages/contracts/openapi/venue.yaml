@@ -726,6 +726,11 @@ components:
         past_midnight:
           type: boolean
           description: True when the day closes at or after midnight.
+        second_opens_at:
+          $ref: "#/components/schemas/TimeOfDay"
+          description: Opening of the second shift, or null. It starts after closes_at.
+        second_closes_at:
+          $ref: "#/components/schemas/TimeOfDay"
     HoursUpdate:
       type: object
       properties:

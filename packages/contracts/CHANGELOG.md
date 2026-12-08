@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.21.2
+
+### Patch Changes
+
+- 69f3df5: A day of the weekly hours can have a second shift (second_opens_at, second_closes_at).
+
 ## 0.21.1
 
 ### Patch Changes
