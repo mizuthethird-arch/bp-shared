@@ -1,5 +1,13 @@
 # @barpraza/testing
 
+## 0.5.22
+
+### Patch Changes
+
+- Updated dependencies
+  - @barpraza/contracts@0.23.0
+  - @barpraza/service-kit@0.11.8
+
 ## 0.5.21
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.23.0
+
+### Minor Changes
+
+- Declare GET /pickup-slots and the internal venue rules route.
+
 ## 0.22.0
 
 ### Minor Changes

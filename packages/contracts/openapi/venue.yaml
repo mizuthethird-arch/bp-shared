@@ -1,11 +1,30 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Venue API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
 paths:
+  /internal/venue/rules:
+    get:
+      summary: Everything another service needs to compute pickup times
+      description: Needs a service token with the venue.rules scope. Served at the root of the service and not routed by the gateway.
+      operationId: getInternalVenueRules
+      tags:
+        - venue
+      x-access: sys
+      responses:
+        "200":
+          description: The ordering rules, the pause, the weekly shifts and the upcoming closures.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueRules"
+        "401":
+          description: No valid service token.
+        "403":
+          description: The token lacks venue.rules, or the request carries a cookie.
   /venue/status:
     get:
       summary: Venue status for any signed-in staff member
@@ -617,6 +636,65 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    Shift:
+      type: object
+      additionalProperties: false
+      required: [opens_at, closes_at]
+      properties:
+        opens_at:
+          type: string
+        closes_at:
+          type: string
+    VenueRules:
+      type: object
+      additionalProperties: false
+      required: [read_at, accepting_orders, paused, paused_until, min_prep_minutes, last_order_before_close_min, slot_minutes, max_orders_per_slot, week, closures]
+      properties:
+        read_at:
+          type: string
+          format: date-time
+        accepting_orders:
+          type: boolean
+        paused:
+          type: boolean
+        paused_until:
+          type: [string, "null"]
+          format: date-time
+        min_prep_minutes:
+          type: integer
+        last_order_before_close_min:
+          type: integer
+        slot_minutes:
+          type: integer
+        max_orders_per_slot:
+          type: integer
+        week:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [weekday, shifts]
+            properties:
+              weekday:
+                type: integer
+              shifts:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shift"
+        closures:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [date, shifts]
+            properties:
+              date:
+                type: string
+                format: date
+              shifts:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Shift"
     PauseList:
       type: object
       required:
