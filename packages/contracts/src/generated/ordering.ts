@@ -12,7 +12,7 @@ export interface paths {
          * @description Newest first. Requires orders.view. The period is a business-date range: today
          *     (default), yesterday, or last_7_days (the last seven business days, today included).
          *     q matches the order number or the customer name, case-insensitively; % and _ are
-         *     matched literally.
+         *     matched literally. A business day ends at 02:00 Europe/Madrid.
          */
         get: operations["ordersList"];
         put?: never;
@@ -357,9 +357,15 @@ export interface components {
             next_cursor: string | null;
         };
         OrderList: {
+            /** @description Pass as ?cursor= to get the next page. null on the last page. */
+            next_cursor: string | null;
             data: components["schemas"]["OrderListItem"][];
         };
         OrderListItem: {
+            /** @description Units on the order, voided lines left out. */
+            items_count: number;
+            /** @example 2× Pulpo, 1× Tortilla */
+            items_summary: string;
             /** Format: uuid */
             id: string;
             /**
@@ -443,6 +449,8 @@ export interface operations {
                 status?: "new" | "preparing" | "ready" | "collected" | "open" | "paid" | "cancelled";
                 q?: string;
                 limit?: number;
+                /** @description next_cursor of the previous page. */
+                cursor?: string;
             };
             header?: never;
             path?: never;
@@ -459,7 +467,7 @@ export interface operations {
                     "application/json": components["schemas"]["OrderList"];
                 };
             };
-            /** @description An unknown period, channel or status, a limit out of range, or a search over 60 characters. */
+            /** @description An unknown period, channel or status, a limit out of range, a search over 60 characters, or an unknown cursor. */
             400: {
                 headers: {
                     [name: string]: unknown;

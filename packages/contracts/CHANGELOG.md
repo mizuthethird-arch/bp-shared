@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.22.0
+
+### Minor Changes
+
+- dd5445f: The order list takes a cursor and answers next_cursor, items_count and items_summary.
+
 ## 0.21.2
 
 ### Patch Changes
