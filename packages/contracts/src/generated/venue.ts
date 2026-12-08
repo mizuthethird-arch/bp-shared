@@ -634,7 +634,10 @@ export interface operations {
     patchVenue: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The confirmation that confirm-pin returned, valid for 2 minutes. Without it the answer is 403 pin_required. */
+                "X-Pin-Confirmation": string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -850,7 +853,10 @@ export interface operations {
     patchVenueSettings: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description The confirmation that confirm-pin returned, valid for 2 minutes. Without it the answer is 403 pin_required. */
+                "X-Pin-Confirmation": string;
+            };
             path?: never;
             cookie?: never;
         };

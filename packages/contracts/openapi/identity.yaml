@@ -314,6 +314,10 @@ paths:
       responses:
         "204":
           description: The PIN is right. No body.
+          headers:
+            X-Pin-Confirmation:
+              description: Short-lived proof of the typed PIN, required on sensitive venue saves.
+              schema: { type: string }
         "400":
           $ref: "#/components/responses/ValidationError"
         "401":

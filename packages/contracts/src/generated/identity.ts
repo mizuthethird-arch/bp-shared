@@ -1272,6 +1272,8 @@ export interface operations {
             /** @description The PIN is right. No body. */
             204: {
                 headers: {
+                    /** @description Short-lived proof of the typed PIN, required on sensitive venue saves. */
+                    "X-Pin-Confirmation"?: string;
                     [name: string]: unknown;
                 };
                 content?: never;
