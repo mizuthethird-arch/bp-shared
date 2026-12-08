@@ -332,6 +332,9 @@ export interface components {
             is_open: boolean;
             /** @description True when the day closes at or after midnight. */
             past_midnight?: boolean;
+            /** @description Opening of the second shift, or null. It starts after closes_at. */
+            second_opens_at?: components["schemas"]["TimeOfDay"];
+            second_closes_at?: components["schemas"]["TimeOfDay"];
         };
         HoursUpdate: {
             /** @description All seven weekdays, each once. An open day needs opens_at and closes_at. */
