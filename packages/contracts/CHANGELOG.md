@@ -1,5 +1,12 @@
 # @barpraza/contracts
 
+## 0.21.1
+
+### Patch Changes
+
+- venue.yaml moves to 0.4.0 because the PIN confirmation header is now required on the venue and settings writes.
+- 063686d: Declare the PIN confirmation header of confirm-pin and the venue saves.
+
 ## 0.21.0
 
 ### Minor Changes
