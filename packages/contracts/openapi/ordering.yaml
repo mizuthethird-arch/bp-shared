@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -13,7 +13,7 @@ paths:
         Newest first. Requires orders.view. The period is a business-date range: today
         (default), yesterday, or last_7_days (the last seven business days, today included).
         q matches the order number or the customer name, case-insensitively; % and _ are
-        matched literally.
+        matched literally. A business day ends at 02:00 Europe/Madrid.
       operationId: ordersList
       tags:
         - orders
@@ -65,6 +65,12 @@ paths:
             minimum: 1
             maximum: 100
             default: 50
+        - name: cursor
+          in: query
+          description: next_cursor of the previous page.
+          schema:
+            type: string
+            maxLength: 200
       responses:
         "200":
           description: The matching orders.
@@ -73,7 +79,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/OrderList"
         "400":
-          description: An unknown period, channel or status, a limit out of range, or a search over 60 characters.
+          description: An unknown period, channel or status, a limit out of range, a search over 60 characters, or an unknown cursor.
         "401":
           description: No valid staff session.
         "403":
@@ -486,7 +492,13 @@ components:
       type: object
       required:
         - data
+        - next_cursor
       properties:
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
         data:
           type: array
           items:
@@ -507,7 +519,16 @@ components:
         - pickup_at
         - placed_at
         - cancelled_at
+        - items_count
+        - items_summary
       properties:
+        items_count:
+          type: integer
+          description: Units on the order, voided lines left out.
+        items_summary:
+          type: string
+          examples:
+            - "2× Pulpo, 1× Tortilla"
         id:
           type: string
           format: uuid
