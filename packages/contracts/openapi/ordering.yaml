@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -98,14 +98,30 @@ paths:
   /pickup-slots:
     get:
       summary: Free pickup times for a date (respects capacity, hours, pauses)
+      description: |
+        Public. date is a business date, today by default; a night past midnight belongs to the day it
+        started. Past dates, closed days and paused ordering answer an empty list. asap is the first
+        free slot of today.
       operationId: getPickupSlots
       tags:
         - ordering
       x-access: pub
-      x-skeleton: true
+      parameters:
+        - name: date
+          in: query
+          description: YYYY-MM-DD, at most 30 days after today.
+          schema:
+            type: string
+            format: date
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The free slots, earliest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PickupSlots"
+        "400":
+          description: A date that is not YYYY-MM-DD or is more than 30 days ahead.
   /orders/quote:
     post:
       summary: "Validate cart: prices, availability, slot, demo code"
@@ -440,6 +456,33 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 components:
   schemas:
+    PickupSlot:
+      type: object
+      additionalProperties: false
+      required: [starts_at, remaining]
+      properties:
+        starts_at:
+          type: string
+          format: date-time
+        remaining:
+          type: integer
+          minimum: 1
+    PickupSlots:
+      type: object
+      additionalProperties: false
+      required: [date, asap, slots]
+      properties:
+        date:
+          type: string
+          format: date
+        asap:
+          oneOf:
+            - $ref: "#/components/schemas/PickupSlot"
+            - type: "null"
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/PickupSlot"
     Health:
       type: object
       required:
