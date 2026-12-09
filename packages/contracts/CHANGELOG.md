@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.29.1
+
+### Patch Changes
+
+- T200: raise the content contract version to 0.2.0, as filling the skeleton routes is a breaking change for the contract diff.
+
 ## 0.29.0
 
 ### Minor Changes

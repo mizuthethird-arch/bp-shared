@@ -705,7 +705,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Content API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
