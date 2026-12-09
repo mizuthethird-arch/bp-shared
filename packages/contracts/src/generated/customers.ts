@@ -7,7 +7,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Customer list (phones masked), filter account / guest */
+        /** Customer list with masked phone and email, filter account or guest */
         get: operations["getCustomers"];
         put?: never;
         post?: never;
@@ -161,6 +161,43 @@ export interface components {
             /** @enum {string} */
             status: "ok" | "unavailable";
         };
+        /** @enum {string} */
+        CustomerKind: "account" | "guest";
+        CustomerSummary: {
+            id: string;
+            name: string | null;
+            kind: components["schemas"]["CustomerKind"];
+            /** @description Only the last three digits, as "··· ··· 123". */
+            phone_masked: string | null;
+            /** @description First letter and domain, as "a···@example.com". */
+            email_masked: string | null;
+            orders_count: number;
+            /** Format: date-time */
+            last_order_at: string;
+        };
+        CustomerList: {
+            items: components["schemas"]["CustomerSummary"][];
+            next_cursor: string | null;
+        };
+        UsualItem: {
+            variant_id: string;
+            name: string;
+            /** @description Units ordered in all the customer's orders. */
+            qty: number;
+        };
+        CustomerDetail: {
+            id: string;
+            name: string | null;
+            kind: components["schemas"]["CustomerKind"];
+            phone_masked: string | null;
+            email_masked: string | null;
+            orders_count: number;
+            /** Format: date-time */
+            first_order_at: string;
+            /** Format: date-time */
+            last_order_at: string;
+            usual_items: components["schemas"]["UsualItem"][];
+        };
         Error: {
             error: {
                 /** @description Lowercase snake_case error code. */
@@ -211,19 +248,35 @@ export type $defs = Record<string, never>;
 export interface operations {
     getCustomers: {
         parameters: {
-            query?: never;
+            query?: {
+                kind?: components["schemas"]["CustomerKind"];
+                /** @description Part of the name, or the last three digits of the phone. */
+                q?: string;
+                cursor?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Newest order first, 50 per page. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CustomerList"];
+                };
+            };
+            /** @description Invalid query. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -240,15 +293,26 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. Sent with Cache-Control no-store. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CustomerDetail"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description No customer with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     patchMePreferences: {

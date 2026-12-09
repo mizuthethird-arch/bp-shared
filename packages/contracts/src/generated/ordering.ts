@@ -406,6 +406,8 @@ export interface components {
             customer_name: string;
             /** Format: email */
             customer_email?: string;
+            /** @description Optional phone, used only to recognise the customer again. */
+            customer_phone?: string;
             notes?: string;
             /** @enum {string} */
             locale?: "es" | "gl";
