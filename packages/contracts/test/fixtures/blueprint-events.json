@@ -111,7 +111,10 @@
    "pickup_at",
    "customer_email",
    "customer_id",
-   "locale"
+   "locale",
+   "customer_name",
+   "customer_phone",
+   "items"
   ]
  },
  {

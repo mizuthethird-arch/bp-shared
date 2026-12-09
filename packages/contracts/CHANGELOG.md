@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.30.0
+
+### Minor Changes
+
+- T150: declare the staff customer list. GET /customers lists customers with masked phone and email, filtered by account or guest and searched by name or the last three digits, and GET /customers/{id} adds the first order and the usual items. order.created gains optional customer_name, customer_phone and items, and checkout takes an optional customer_phone.
+
 ## 0.29.1
 
 ### Patch Changes

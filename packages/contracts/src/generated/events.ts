@@ -116,6 +116,13 @@ export const orderCreatedData = z.strictObject({
   pickup_at: z.iso.datetime(),
   customer_email: z.string().nullable().optional(),
   customer_id: z.string().nullable().optional(),
+  customer_name: z.string().nullable().optional(),
+  customer_phone: z.string().nullable().optional(),
+  items: z.array(z.strictObject({
+    variant_id: z.string(),
+    name: z.string(),
+    qty: z.number().int().min(1),
+  })).min(0).optional(),
   locale: z.string().optional(),
 });
 

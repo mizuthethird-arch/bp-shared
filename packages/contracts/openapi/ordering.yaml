@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -857,6 +857,10 @@ components:
               type: string
               format: email
               maxLength: 254
+            customer_phone:
+              type: string
+              pattern: '^\+?[0-9 ]{9,20}$'
+              description: Optional phone, used only to recognise the customer again.
             notes:
               type: string
               maxLength: 280

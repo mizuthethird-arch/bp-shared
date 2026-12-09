@@ -1566,6 +1566,32 @@ components:
                 type:
                   - string
                   - "null"
+              customer_name:
+                type:
+                  - string
+                  - "null"
+              customer_phone:
+                type:
+                  - string
+                  - "null"
+                description: Only customers reads it; it keeps a keyed hash and the last three digits.
+              items:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - variant_id
+                    - name
+                    - qty
+                  properties:
+                    variant_id:
+                      type: string
+                    name:
+                      type: string
+                    qty:
+                      type: integer
+                      minimum: 1
               locale:
                 type: string
                 enum:

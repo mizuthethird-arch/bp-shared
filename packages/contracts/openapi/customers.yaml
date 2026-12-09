@@ -1,15 +1,44 @@
 paths:
   /customers:
     get:
-      summary: Customer list (phones masked), filter account / guest
+      summary: Customer list with masked phone and email, filter account or guest
       operationId: getCustomers
       tags:
         - customers
       x-access: admin:customers.view
-      x-skeleton: true
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/CustomerKind"
+        - name: q
+          in: query
+          required: false
+          description: Part of the name, or the last three digits of the phone.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 80
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Newest order first, 50 per page.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerList"
+        "400":
+          description: Invalid query.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -21,20 +50,30 @@ paths:
       tags:
         - customers
       x-access: admin:customers.view
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            maxLength: 36
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK. Sent with Cache-Control no-store.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerDetail"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: No customer with this id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/preferences:
     patch:
       summary: Notify when ready, payment, language, allergen filter
@@ -152,6 +191,122 @@ components:
           enum:
             - ok
             - unavailable
+    CustomerKind:
+      type: string
+      enum:
+        - account
+        - guest
+    CustomerSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - kind
+        - phone_masked
+        - email_masked
+        - orders_count
+        - last_order_at
+      properties:
+        id:
+          type: string
+        name:
+          type:
+            - string
+            - "null"
+        kind:
+          $ref: "#/components/schemas/CustomerKind"
+        phone_masked:
+          type:
+            - string
+            - "null"
+          description: Only the last three digits, as "··· ··· 123".
+        email_masked:
+          type:
+            - string
+            - "null"
+          description: First letter and domain, as "a···@example.com".
+        orders_count:
+          type: integer
+          minimum: 0
+        last_order_at:
+          type: string
+          format: date-time
+    CustomerList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerSummary"
+        next_cursor:
+          type:
+            - string
+            - "null"
+    UsualItem:
+      type: object
+      additionalProperties: false
+      required:
+        - variant_id
+        - name
+        - qty
+      properties:
+        variant_id:
+          type: string
+        name:
+          type: string
+        qty:
+          type: integer
+          minimum: 1
+          description: Units ordered in all the customer's orders.
+    CustomerDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - kind
+        - phone_masked
+        - email_masked
+        - orders_count
+        - first_order_at
+        - last_order_at
+        - usual_items
+      properties:
+        id:
+          type: string
+        name:
+          type:
+            - string
+            - "null"
+        kind:
+          $ref: "#/components/schemas/CustomerKind"
+        phone_masked:
+          type:
+            - string
+            - "null"
+        email_masked:
+          type:
+            - string
+            - "null"
+        orders_count:
+          type: integer
+          minimum: 0
+        first_order_at:
+          type: string
+          format: date-time
+        last_order_at:
+          type: string
+          format: date-time
+        usual_items:
+          type: array
+          maxItems: 5
+          items:
+            $ref: "#/components/schemas/UsualItem"
     Error:
       type: object
       required:
@@ -216,7 +371,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Customers API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the customers service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
