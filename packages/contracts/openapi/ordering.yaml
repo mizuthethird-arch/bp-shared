@@ -341,11 +341,28 @@ paths:
       operationId: getConsoleOrders
       tags:
         - ordering
+      description: Pickup orders of today's business date by column, oldest first. Send the last ETag as If-None-Match to get 304 when nothing changed.
       x-access: admin:orders.view
-      x-skeleton: true
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema:
+            type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The board.
+          headers:
+            ETag:
+              description: Changes whenever the board body changes.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsoleBoard"
+        "304":
+          description: The board is the one of the If-None-Match ETag.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -916,6 +933,53 @@ components:
         sent_at: { type: [string, "null"], format: date-time }
         served_at: { type: [string, "null"], format: date-time }
         voided_at: { type: [string, "null"], format: date-time }
+    ConsoleBoard:
+      type: object
+      additionalProperties: false
+      required: [business_date, new, preparing, ready]
+      properties:
+        business_date: { type: string, format: date }
+        new:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsoleCard"
+        preparing:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsoleCard"
+        ready:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConsoleCard"
+    ConsoleCard:
+      type: object
+      additionalProperties: false
+      required: [id, number, channel, status, customer_name, is_asap, pickup_at, placed_at, total_cents, minutes_waiting, late, lines]
+      properties:
+        id: { type: string }
+        number: { type: string }
+        channel: { type: string }
+        status: { type: string, enum: [new, preparing, ready] }
+        customer_name: { type: [string, "null"] }
+        is_asap: { type: boolean }
+        pickup_at: { type: [string, "null"], format: date-time }
+        placed_at: { type: string, format: date-time }
+        total_cents: { type: integer }
+        minutes_waiting: { type: integer, description: Whole minutes since the order was placed. }
+        late: { type: boolean, description: "Past its pickup time, or waiting 15 minutes or more when it has none." }
+        lines:
+          type: array
+          description: The lines that are not voided, oldest first.
+          items:
+            $ref: "#/components/schemas/ConsoleLine"
+    ConsoleLine:
+      type: object
+      additionalProperties: false
+      required: [name, qty, note]
+      properties:
+        name: { type: string }
+        qty: { type: integer }
+        note: { type: [string, "null"] }
     Ticket:
       type: object
       additionalProperties: false
