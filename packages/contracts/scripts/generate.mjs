@@ -15,12 +15,24 @@ for (const file of readdirSync(join(root, 'openapi')).filter((f) => f.endsWith('
   writeFileSync(join(outDir, file.replace('.yaml', '.ts')), header + astToString(ast));
 }
 
-const zodOf = (schema) => {
+const fieldsOf = (schema, indent) => {
+  const required = new Set(schema.required ?? []);
+  return Object.entries(schema.properties)
+    .map(([key, field]) => {
+      const base = zodOf(field, `${indent}  `);
+      return `${indent}  ${key}: ${required.has(key) ? base : `${base}.optional()`},`;
+    })
+    .join('\n');
+};
+
+const zodOf = (schema, indent) => {
   const type = Array.isArray(schema.type) ? schema.type.find((t) => t !== 'null') : schema.type;
   let code = 'z.string()';
-  if (type === 'integer') code = 'z.number().int()';
+  if (type === 'integer') code = schema.minimum === undefined ? 'z.number().int()' : `z.number().int().min(${schema.minimum})`;
   else if (type === 'boolean') code = 'z.boolean()';
+  else if (type === 'array' && schema.items?.type === 'object') code = `z.array(${zodOf(schema.items, indent)}).min(${schema.minItems ?? 0})`;
   else if (type === 'array') code = 'z.array(z.string())';
+  else if (type === 'object' && schema.properties) code = `z.strictObject({\n${fieldsOf(schema, indent)}\n${indent}})`;
   else if (type === 'object') code = 'z.record(z.string(), z.string())';
   else if (schema.format === 'date-time') code = 'z.iso.datetime()';
   else if (schema.format === 'uuid') code = 'z.uuid()';
@@ -33,13 +45,7 @@ const names = Object.keys(asyncapi.components.messages);
 let events = `${header}import { z } from 'zod';\n\n`;
 for (const name of names) {
   const payload = asyncapi.components.messages[name].payload;
-  const required = new Set(payload.properties.data.required ?? []);
-  const fields = Object.entries(payload.properties.data.properties)
-    .map(([key, schema]) => {
-      const base = zodOf(schema);
-      return `  ${key}: ${required.has(key) ? base : `${base}.optional()`},`;
-    })
-    .join('\n');
+  const fields = fieldsOf(payload.properties.data, '');
   events += `export const ${camel(name)}Data = z.strictObject({\n${fields}\n});\n\n`;
   events += `export const ${camel(name)}Event = z.strictObject({\n  id: z.uuid(),\n  type: z.literal('${name}'),\n  occurred_at: z.iso.datetime(),\n  producer: ${payload.properties.producer.const === undefined ? 'z.string()' : `z.literal('${payload.properties.producer.const}')`},\n  venue_id: z.string(),\n  data: ${camel(name)}Data,\n});\n\n`;
 }

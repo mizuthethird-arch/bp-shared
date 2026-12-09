@@ -9,6 +9,7 @@ type JsonSchema = {
   format?: string;
   const?: string;
   properties?: Record<string, JsonSchema>;
+  items?: JsonSchema;
 };
 
 const routes = loadJson<RouteRef[]>('blueprint-routes.json');
@@ -22,7 +23,7 @@ const sampleOf = (schema: JsonSchema): unknown => {
   const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
   if (type === 'integer') return 1;
   if (type === 'boolean') return true;
-  if (type === 'array') return [];
+  if (type === 'array') return schema.items ? [sampleOf(schema.items)] : [];
   if (schema.format === 'date-time') return '2026-01-01T00:00:00.000Z';
   if (schema.format === 'uuid') return '0b8f9d4e-5a52-4f0e-9c52-0f4f5f0a1b2c';
   return 'x';

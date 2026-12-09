@@ -497,7 +497,10 @@ export const businessDayClosedEvent = z.strictObject({
 
 export const inventoryReserveStockData = z.strictObject({
   order_id: z.string(),
-  lines: z.string(),
+  lines: z.array(z.strictObject({
+    variant_id: z.string(),
+    qty: z.number().int().min(1),
+  })).min(1),
 });
 
 export const inventoryReserveStockEvent = z.strictObject({
@@ -524,8 +527,8 @@ export const inventoryReleaseStockEvent = z.strictObject({
 
 export const stockReservedData = z.strictObject({
   order_id: z.string(),
-  ok: z.string(),
-  missing: z.string(),
+  ok: z.boolean(),
+  missing: z.array(z.string()),
 });
 
 export const stockReservedEvent = z.strictObject({
