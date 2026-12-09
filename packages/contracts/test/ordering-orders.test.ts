@@ -58,6 +58,13 @@ describe('ordering T110 operations', () => {
     );
   });
 
+  it('lists every field of a placed order in one strict schema, so a validator accepts it', () => {
+    const schemas = ordering.components.schemas as Record<string, { properties?: Record<string, unknown>; allOf?: unknown }>;
+    const placed = schemas['PlacedOrder'];
+    expect(placed?.allOf).toBeUndefined();
+    expect(Object.keys(placed?.properties ?? {})).toEqual([...Object.keys(schemas['OrderDetail']?.properties ?? {}), 'tracking_token']);
+  });
+
   it('gives every public menu variant its id so a cart can name it', () => {
     const item = catalog.components.schemas['MenuItem'] as {
       properties: { variants: { items: { required: string[] } } };
