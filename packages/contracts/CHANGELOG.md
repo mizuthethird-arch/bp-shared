@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.29.0
+
+### Minor Changes
+
+- T200: declare the agenda and the pages. GET /events lists the published events that have not ended, GET /events/{id} and /events/{id}.ics answer one published event, POST, PATCH and DELETE /events manage them as draft, scheduled or published, and GET /content/events lists every event for the panel. GET /pages/{slug} answers the published Markdown of historia, aviso-legal, privacidad or cookies in es or gl, PUT /pages/{slug} saves and publishes a locale, and GET /content/pages/{slug} answers the drafts for the editor.
+
 ## 0.28.0
 
 ### Minor Changes

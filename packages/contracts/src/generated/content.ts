@@ -7,10 +7,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Agenda: upcoming events */
+        /** Agenda: published events that have not ended, soonest first, optionally of one category */
         get: operations["getEvents"];
         put?: never;
-        /** Create event */
+        /** Create event, as a draft, scheduled or published */
         post: operations["postEvents"];
         delete?: never;
         options?: never;
@@ -25,7 +25,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Event detail */
+        /** Event detail, only when published */
         get: operations["getEventsById"];
         put?: never;
         post?: never;
@@ -33,7 +33,7 @@ export interface paths {
         delete: operations["deleteEventsById"];
         options?: never;
         head?: never;
-        /** Edit / publish event */
+        /** Edit, schedule or publish an event. agenda.published goes out when it becomes published. */
         patch: operations["patchEventsById"];
         trace?: never;
     };
@@ -44,8 +44,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Add to calendar file */
+        /** Add to calendar file (iCalendar) of a published event */
         get: operations["getEventsByIdIcs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/content/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every event for the panel, newest start first, optionally of one category and status */
+        get: operations["getContentEvents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -61,10 +78,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Page content (Historia) */
+        /** Published text of a page (historia, aviso-legal, privacidad, cookies) in one locale */
         get: operations["getPagesBySlug"];
-        /** Edit page */
+        /** Save the draft of one locale, and publish it when publish is true */
         put: operations["putPagesBySlug"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/content/pages/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Draft and published text of every locale of a page, for the editor */
+        get: operations["getContentPagesBySlug"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -127,6 +161,111 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        EventCategory: "football" | "music" | "special_menu" | "party";
+        /**
+         * @description scheduled turns into published at publish_at.
+         * @enum {string}
+         */
+        EventStatus: "draft" | "scheduled" | "published";
+        /** @enum {string} */
+        Locale: "es" | "gl";
+        EventInput: {
+            title: string;
+            category: components["schemas"]["EventCategory"];
+            description?: string;
+            /** Format: date-time */
+            starts_at: string;
+            /**
+             * Format: date-time
+             * @description After starts_at.
+             */
+            ends_at?: string | null;
+            location?: string | null;
+            capacity?: number | null;
+            /** @description An https link; uploads come with T201. */
+            image_url?: string | null;
+            featured?: boolean;
+            rsvp_enabled?: boolean;
+            status: components["schemas"]["EventStatus"];
+            /**
+             * Format: date-time
+             * @description Required, and in the future, when status is scheduled.
+             */
+            publish_at?: string | null;
+        };
+        /** @description Any field of EventInput; the result is checked as a whole. */
+        EventPatch: {
+            title?: string;
+            category?: components["schemas"]["EventCategory"];
+            description?: string;
+            /** Format: date-time */
+            starts_at?: string;
+            /** Format: date-time */
+            ends_at?: string | null;
+            location?: string | null;
+            capacity?: number | null;
+            image_url?: string | null;
+            featured?: boolean;
+            rsvp_enabled?: boolean;
+            status?: components["schemas"]["EventStatus"];
+            /** Format: date-time */
+            publish_at?: string | null;
+        };
+        Event: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            category: components["schemas"]["EventCategory"];
+            description: string;
+            /** Format: date-time */
+            starts_at: string;
+            /** Format: date-time */
+            ends_at: string | null;
+            location: string | null;
+            capacity: number | null;
+            image_url: string | null;
+            featured: boolean;
+            rsvp_enabled: boolean;
+            status: components["schemas"]["EventStatus"];
+            /** Format: date-time */
+            publish_at: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        EventList: {
+            items: components["schemas"]["Event"][];
+        };
+        Page: {
+            slug: string;
+            locale: components["schemas"]["Locale"];
+            /** @description Markdown. Clients render it without raw HTML. */
+            body_md: string;
+            /** Format: date-time */
+            published_at: string;
+        };
+        PageInput: {
+            locale: components["schemas"]["Locale"];
+            body_md: string;
+            publish: boolean;
+        };
+        PageVersion: {
+            locale: components["schemas"]["Locale"];
+            draft_md: string;
+            published_md: string | null;
+            /** Format: date-time */
+            published_at: string | null;
+            /** @description Display name of the last staff member who saved it. */
+            updated_by: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        PageEditor: {
+            slug: string;
+            versions: components["schemas"]["PageVersion"][];
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -170,6 +309,8 @@ export interface components {
         };
     };
     parameters: {
+        EventId: string;
+        PageSlug: "historia" | "aviso-legal" | "privacidad" | "cookies";
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
         IdempotencyKey: string;
     };
@@ -181,19 +322,32 @@ export type $defs = Record<string, never>;
 export interface operations {
     getEvents: {
         parameters: {
-            query?: never;
+            query?: {
+                category?: components["schemas"]["EventCategory"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["EventList"];
+                };
+            };
+            /** @description validation_error, the category is not known. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -204,17 +358,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getEventsById: {
@@ -222,18 +391,29 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                id: components["parameters"]["EventId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
+            };
+            /** @description not_found, no published event with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -242,14 +422,14 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                id: components["parameters"]["EventId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Deleted. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -257,6 +437,15 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no such event. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     patchEventsById: {
@@ -264,21 +453,45 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                id: components["parameters"]["EventId"];
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventPatch"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Event"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no such event. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getEventsByIdIcs: {
@@ -286,38 +499,106 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                id: components["parameters"]["EventId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "text/calendar": string;
+                };
+            };
+            /** @description not_found, no published event with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getContentEvents: {
+        parameters: {
+            query?: {
+                category?: components["schemas"]["EventCategory"];
+                status?: components["schemas"]["EventStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description validation_error, the category or status is not known. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
     getPagesBySlug: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description es when left out. */
+                locale?: components["schemas"]["Locale"];
+            };
             header?: never;
             path: {
-                slug: string;
+                slug: components["parameters"]["PageSlug"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Page"];
+                };
+            };
+            /** @description not_found, the page has no published text in this locale. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the slug or locale is not known. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -326,21 +607,69 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                slug: string;
+                slug: components["parameters"]["PageSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PageInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEditor"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description validation_error, the slug or body is not accepted. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getContentPagesBySlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: components["parameters"]["PageSlug"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PageEditor"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the slug is not known. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postMediaUploads: {
