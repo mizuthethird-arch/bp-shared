@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.26.0
+
+### Minor Changes
+
+- T114: declare the order tracking stream GET /orders/{id}/events with the bp_track cookie set by POST /orders, the staff timeline GET /orders/{id}/timeline, and GET /me/orders with POST /me/orders/{id}/repeat.
+
 ## 0.25.0
 
 ### Minor Changes

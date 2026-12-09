@@ -101,7 +101,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** SSE stream of status changes */
+        /**
+         * SSE stream of status changes
+         * @description Authenticated by the bp_track cookie set by POST /orders, never a token in the URL.
+         *     The first message is the current status, then one message per change. Each message is
+         *     "event: status", "id: <event id>" and data as StatusMessage. A comment line ": ping" is
+         *     sent every 25 s. With Last-Event-ID only the changes after that id are sent. The stream
+         *     ends after collected, paid or cancelled. A missing or wrong cookie answers 404.
+         */
         get: operations["getOrdersByIdEvents"];
         put?: never;
         post?: never;
@@ -118,7 +125,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My recent orders */
+        /**
+         * My recent orders
+         * @description The last 20 orders of the signed-in customer, newest first.
+         */
         get: operations["getMeOrders"];
         put?: never;
         post?: never;
@@ -137,7 +147,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rebuild cart from a past order */
+        /**
+         * Rebuild cart from a past order
+         * @description A cart at current prices. Lines whose dish was archived or is sold out are left out
+         *     and listed in dropped with the reason. Another customer's order answers 404.
+         */
         post: operations["postMeOrdersByIdRepeat"];
         delete?: never;
         options?: never;
@@ -295,7 +309,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Status history with person and device */
+        /**
+         * Status history with person and device
+         * @description Oldest first. Names are snapshots taken when the change happened.
+         */
         get: operations["getOrdersByIdTimeline"];
         put?: never;
         post?: never;
@@ -423,6 +440,54 @@ export interface components {
             items: components["schemas"]["QuoteLine"][];
             /** @description 32 hex characters (128 bits), shown only here. */
             tracking_token: string;
+        };
+        StatusMessage: {
+            /** @enum {string} */
+            status: "new" | "preparing" | "ready" | "collected" | "open" | "paid" | "cancelled";
+            /** Format: date-time */
+            at: string;
+        };
+        TimelineEntry: {
+            /**
+             * @example created
+             * @example status_changed
+             */
+            type: string;
+            from_status: string | null;
+            to_status: string | null;
+            /** @enum {string} */
+            actor_kind: "customer" | "staff" | "system";
+            staff_name: string | null;
+            device_name: string | null;
+            /** Format: date-time */
+            at: string;
+        };
+        OrderTimeline: {
+            data: components["schemas"]["TimelineEntry"][];
+        };
+        MyOrder: {
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "new" | "preparing" | "ready" | "collected" | "open" | "paid" | "cancelled";
+            /** Format: date-time */
+            placed_at: string;
+            total_cents: number;
+            /** @example 2× Pulpo á feira · Ración */
+            items_summary: string;
+        };
+        MyOrders: {
+            data: components["schemas"]["MyOrder"][];
+        };
+        DroppedLine: {
+            variant_id: string;
+            name: string;
+            /** @enum {string} */
+            reason: "archived" | "sold_out";
+        };
+        RepeatCart: {
+            items: components["schemas"]["QuoteLine"][];
+            dropped: components["schemas"]["DroppedLine"][];
         };
         StatusMove: {
             /** @enum {string} */
@@ -616,6 +681,11 @@ export interface operations {
             /** @description The order was placed. */
             201: {
                 headers: {
+                    /**
+                     * @description bp_track holds the tracking token for GET /orders/{id}/events. HttpOnly, Secure,
+                     *     SameSite=Strict, Path=/api/v1/orders/{id}, Max-Age=86400.
+                     */
+                    "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -770,7 +840,9 @@ export interface operations {
     getOrdersByIdEvents: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Last-Event-ID"?: string;
+            };
             path: {
                 id: string;
             };
@@ -778,12 +850,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The event stream. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "text/event-stream": components["schemas"]["StatusMessage"];
+                };
+            };
+            /** @description Unknown order or missing or wrong tracking cookie. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many open streams from this address. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -796,12 +888,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The orders. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["MyOrders"];
+                };
             };
             401: components["responses"]["Unauthorized"];
         };
@@ -817,14 +911,25 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The rebuilt cart. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["RepeatCart"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description Unknown order or not yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getConsoleOrders: {
@@ -1101,15 +1206,26 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The timeline. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderTimeline"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown order or another venue's order. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getDisplayReady: {
