@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.25.0
+
+### Minor Changes
+
+- T112: the order saga messages are typed. inventory.reserve_stock carries lines of variant_id and qty, stock.reserved answers ok as a boolean and missing as a list of variant ids. Event data schemas now generate nested objects and arrays of objects.
+
 ## 0.24.1
 
 ### Patch Changes
