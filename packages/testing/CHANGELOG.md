@@ -4,6 +4,7 @@
 
 ### Patch Changes
 
+- T114: signStaffToken takes name and deviceName and signs them as the name and device_name claims.
 - Updated dependencies
   - @barpraza/contracts@0.26.0
   - @barpraza/service-kit@0.11.12
