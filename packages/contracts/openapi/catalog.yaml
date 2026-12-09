@@ -681,8 +681,9 @@ components:
           type: array
           items:
             type: object
-            required: [name, price_cents]
+            required: [id, name, price_cents]
             properties:
+              id: { type: string, description: Variant id a cart line names in POST /orders/quote. }
               name: { type: string, maxLength: 40 }
               price_cents: { $ref: "#/components/schemas/Money" }
         badge: { type: [string, "null"] }

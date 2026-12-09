@@ -16,7 +16,13 @@ export interface paths {
          */
         get: operations["ordersList"];
         put?: never;
-        /** Place pickup order (guest or customer) → number + tracking token */
+        /**
+         * Place a pickup order (guest) and get its number and tracking token
+         * @description Public. Prices come from ordering's copy of the catalog, never from the client. The pickup
+         *     slot is reserved in the same transaction, so two orders for the last place get one 201 and
+         *     one 409 slot_full. The same Idempotency-Key and body answer the first order again.
+         *     The tracking token is shown once; ordering keeps only its SHA-256.
+         */
         post: operations["postOrders"];
         delete?: never;
         options?: never;
@@ -55,7 +61,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Validate cart: prices, availability, slot, demo code */
+        /**
+         * Validate cart: prices, availability, slot
+         * @description Public. Re-prices the cart from ordering's copy of the catalog and checks the venue accepts
+         *     orders and the pickup time is a free slot. pickup is "asap" or one starts_at of GET /pickup-slots.
+         */
         post: operations["postOrdersQuote"];
         delete?: never;
         options?: never;
@@ -70,7 +80,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Order status & lines (Confirmation tracker) */
+        /**
+         * Order status and lines (confirmation tracker)
+         * @description The guest sends the tracking token in X-Tracking-Token. Without it the caller needs a staff
+         *     session with orders.view. A wrong token or an unknown id answers 404, never 403.
+         */
         get: operations["getOrdersById"];
         put?: never;
         post?: never;
@@ -157,7 +171,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Empezar a preparar · Marcar listo · Entregado */
+        /**
+         * Empezar a preparar · Marcar listo · Entregado
+         * @description new → preparing → ready → collected for pickup orders, open → paid for tickets. See docs/order-states.md in bp-ordering.
+         */
         post: operations["postOrdersByIdStatus"];
         delete?: never;
         options?: never;
@@ -174,7 +191,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cancel with reason (releases slot, notifies customer) */
+        /**
+         * Cancel with reason (releases the pickup slot)
+         * @description Allowed from new, preparing or ready. Releases the reserved pickup slot.
+         */
         post: operations["postOrdersByIdCancel"];
         delete?: never;
         options?: never;
@@ -340,6 +360,65 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        CartLine: {
+            variant_id: string;
+            qty: number;
+            note?: string;
+        };
+        QuoteRequest: {
+            items: components["schemas"]["CartLine"][];
+            /** @description "asap" or a starts_at from GET /pickup-slots. */
+            pickup: string;
+        };
+        PlaceOrder: components["schemas"]["QuoteRequest"] & {
+            customer_name: string;
+            /** Format: email */
+            customer_email?: string;
+            notes?: string;
+            /** @enum {string} */
+            locale?: "es" | "gl";
+        };
+        QuoteLine: {
+            variant_id: string;
+            /** @example Pulpo á feira · Ración */
+            name: string;
+            qty: number;
+            unit_price_cents: number;
+            line_cents: number;
+            note: string | null;
+        };
+        OrderQuote: {
+            items: components["schemas"]["QuoteLine"][];
+            subtotal_cents: number;
+            total_cents: number;
+            /** Format: date-time */
+            pickup_at: string;
+        };
+        OrderDetail: {
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "new" | "preparing" | "ready" | "collected" | "open" | "paid" | "cancelled";
+            channel: string;
+            customer_name: string | null;
+            /** Format: date-time */
+            pickup_at: string | null;
+            /** Format: date-time */
+            placed_at: string;
+            total_cents: number;
+            items: components["schemas"]["QuoteLine"][];
+        };
+        PlacedOrder: components["schemas"]["OrderDetail"] & {
+            /** @description 32 hex characters (128 bits), shown only here. */
+            tracking_token: string;
+        };
+        StatusMove: {
+            /** @enum {string} */
+            to: "preparing" | "ready" | "collected" | "paid";
+        };
+        CancelOrder: {
+            reason: string;
+        };
         PickupSlot: {
             /** Format: date-time */
             starts_at: string;
@@ -509,18 +588,63 @@ export interface operations {
     postOrders: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrder"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The order was placed. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PlacedOrder"];
+                };
+            };
+            /** @description A body that does not match PlaceOrder, or no Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description product_unavailable, not_accepting_orders or slot_full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description idempotency_key_reused: the key was used with another body. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many orders from this address. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -561,21 +685,47 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteRequest"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The priced cart and the pickup time. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderQuote"];
+                };
+            };
+            /** @description A body that does not match QuoteRequest. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed) or slot_full. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
     getOrdersById: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Tracking-Token"?: string;
+            };
             path: {
                 id: string;
             };
@@ -583,12 +733,25 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The order. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Unknown order or wrong tracking token. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -681,17 +844,50 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusMove"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The order after the move. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description A body that does not match. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown order. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_transition: the move is not allowed from the current status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postOrdersByIdCancel: {
@@ -703,17 +899,50 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelOrder"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The order after the move. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            /** @description A body that does not match. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown order. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_transition: the move is not allowed from the current status. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postStaffOrders: {
