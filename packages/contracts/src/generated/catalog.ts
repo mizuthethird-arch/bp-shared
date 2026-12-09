@@ -396,6 +396,8 @@ export interface components {
             photo_thumb_url: string | null;
             description: string | null;
             variants: {
+                /** @description Variant id a cart line names in POST /orders/quote. */
+                id: string;
                 name: string;
                 price_cents: components["schemas"]["Money"];
             }[];

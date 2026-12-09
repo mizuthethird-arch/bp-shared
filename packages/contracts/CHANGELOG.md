@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.24.0
+
+### Minor Changes
+
+- T110: declare POST /orders/quote, POST /orders, GET /orders/{id}, POST /orders/{id}/status and POST /orders/{id}/cancel with their bodies, and give every public menu variant its id.
+
 ## 0.23.0
 
 ### Minor Changes

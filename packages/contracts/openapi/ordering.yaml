@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -86,15 +86,55 @@ paths:
           description: No orders.view.
       x-access: admin:orders.view
     post:
-      summary: Place pickup order (guest or customer) → number + tracking token
+      summary: Place a pickup order (guest) and get its number and tracking token
+      description: |
+        Public. Prices come from ordering's copy of the catalog, never from the client. The pickup
+        slot is reserved in the same transaction, so two orders for the last place get one 201 and
+        one 409 slot_full. The same Idempotency-Key and body answer the first order again.
+        The tracking token is shown once; ordering keeps only its SHA-256.
       operationId: postOrders
       tags:
         - ordering
       x-access: pub
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceOrder"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The order was placed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlacedOrder"
+        "400":
+          description: A body that does not match PlaceOrder, or no Idempotency-Key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: product_unavailable, not_accepting_orders or slot_full.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "idempotency_key_reused: the key was used with another body."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Too many orders from this address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /pickup-slots:
     get:
       summary: Free pickup times for a date (respects capacity, hours, pauses)
@@ -124,32 +164,78 @@ paths:
           description: A date that is not YYYY-MM-DD or is more than 30 days ahead.
   /orders/quote:
     post:
-      summary: "Validate cart: prices, availability, slot, demo code"
+      summary: "Validate cart: prices, availability, slot"
+      description: |
+        Public. Re-prices the cart from ordering's copy of the catalog and checks the venue accepts
+        orders and the pickup time is a free slot. pickup is "asap" or one starts_at of GET /pickup-slots.
       operationId: postOrdersQuote
       tags:
         - ordering
       x-access: pub
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequest"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The priced cart and the pickup time.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderQuote"
+        "400":
+          description: A body that does not match QuoteRequest.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed) or slot_full.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}:
     get:
-      summary: Order status & lines (Confirmation tracker)
+      summary: Order status and lines (confirmation tracker)
+      description: |
+        The guest sends the tracking token in X-Tracking-Token. Without it the caller needs a staff
+        session with orders.view. A wrong token or an unknown id answers 404, never 403.
       operationId: getOrdersById
       tags:
         - ordering
       x-access: pub
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+        - name: X-Tracking-Token
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 64
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown order or wrong tracking token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/events:
     get:
       summary: SSE stream of status changes
@@ -217,45 +303,101 @@ paths:
   /orders/{id}/status:
     post:
       summary: Empezar a preparar · Marcar listo · Entregado
+      description: new → preparing → ready → collected for pickup orders, open → paid for tickets. See docs/order-states.md in bp-ordering.
       operationId: postOrdersByIdStatus
       tags:
         - ordering
       x-access: admin:console.status
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StatusMove"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The order after the move.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetail"
+        "400":
+          description: A body that does not match.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "invalid_transition: the move is not allowed from the current status."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/cancel:
     post:
-      summary: Cancel with reason (releases slot, notifies customer)
+      summary: Cancel with reason (releases the pickup slot)
+      description: Allowed from new, preparing or ready. Releases the reserved pickup slot.
       operationId: postOrdersByIdCancel
       tags:
         - ordering
       x-access: admin:orders.cancel
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelOrder"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The order after the move.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetail"
+        "400":
+          description: A body that does not match.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "invalid_transition: the move is not allowed from the current status."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /staff/orders:
     post:
       summary: Open bar / table / phone ticket
@@ -456,6 +598,123 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 components:
   schemas:
+    CartLine:
+      type: object
+      additionalProperties: false
+      required: [variant_id, qty]
+      properties:
+        variant_id:
+          type: string
+          maxLength: 36
+        qty:
+          type: integer
+          minimum: 1
+          maximum: 20
+        note:
+          type: string
+          maxLength: 140
+    QuoteRequest:
+      type: object
+      additionalProperties: false
+      required: [items, pickup]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/CartLine"
+        pickup:
+          type: string
+          description: '"asap" or a starts_at from GET /pickup-slots.'
+    PlaceOrder:
+      allOf:
+        - $ref: "#/components/schemas/QuoteRequest"
+        - type: object
+          required: [customer_name]
+          properties:
+            customer_name:
+              type: string
+              minLength: 1
+              maxLength: 80
+            customer_email:
+              type: string
+              format: email
+              maxLength: 254
+            notes:
+              type: string
+              maxLength: 280
+            locale:
+              type: string
+              enum: [es, gl]
+    QuoteLine:
+      type: object
+      additionalProperties: false
+      required: [variant_id, name, qty, unit_price_cents, line_cents, note]
+      properties:
+        variant_id: { type: string }
+        name: { type: string, examples: ["Pulpo á feira · Ración"] }
+        qty: { type: integer }
+        unit_price_cents: { type: integer }
+        line_cents: { type: integer }
+        note: { type: [string, "null"] }
+    OrderQuote:
+      type: object
+      additionalProperties: false
+      required: [items, subtotal_cents, total_cents, pickup_at]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuoteLine"
+        subtotal_cents: { type: integer }
+        total_cents: { type: integer }
+        pickup_at: { type: string, format: date-time }
+    OrderDetail:
+      type: object
+      additionalProperties: false
+      required: [id, number, status, channel, customer_name, pickup_at, placed_at, total_cents, items]
+      properties:
+        id: { type: string }
+        number: { type: string }
+        status:
+          type: string
+          enum: [new, preparing, ready, collected, open, paid, cancelled]
+        channel: { type: string }
+        customer_name: { type: [string, "null"] }
+        pickup_at: { type: [string, "null"], format: date-time }
+        placed_at: { type: string, format: date-time }
+        total_cents: { type: integer }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuoteLine"
+    PlacedOrder:
+      allOf:
+        - $ref: "#/components/schemas/OrderDetail"
+        - type: object
+          required: [tracking_token]
+          properties:
+            tracking_token:
+              type: string
+              description: 32 hex characters (128 bits), shown only here.
+    StatusMove:
+      type: object
+      additionalProperties: false
+      required: [to]
+      properties:
+        to:
+          type: string
+          enum: [preparing, ready, collected, paid]
+    CancelOrder:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
     PickupSlot:
       type: object
       additionalProperties: false
