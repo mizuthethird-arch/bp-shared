@@ -166,7 +166,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Live board: new, in progress, ready (late flags) */
+        /**
+         * Live board: new, in progress, ready (late flags)
+         * @description Pickup orders of today's business date by column, oldest first. Send the last ETag as If-None-Match to get 304 when nothing changed.
+         */
         get: operations["getConsoleOrders"];
         put?: never;
         post?: never;
@@ -457,6 +460,38 @@ export interface components {
             served_at: string | null;
             /** Format: date-time */
             voided_at: string | null;
+        };
+        ConsoleBoard: {
+            /** Format: date */
+            business_date: string;
+            new: components["schemas"]["ConsoleCard"][];
+            preparing: components["schemas"]["ConsoleCard"][];
+            ready: components["schemas"]["ConsoleCard"][];
+        };
+        ConsoleCard: {
+            id: string;
+            number: string;
+            channel: string;
+            /** @enum {string} */
+            status: "new" | "preparing" | "ready";
+            customer_name: string | null;
+            is_asap: boolean;
+            /** Format: date-time */
+            pickup_at: string | null;
+            /** Format: date-time */
+            placed_at: string;
+            total_cents: number;
+            /** @description Whole minutes since the order was placed. */
+            minutes_waiting: number;
+            /** @description Past its pickup time, or waiting 15 minutes or more when it has none. */
+            late: boolean;
+            /** @description The lines that are not voided, oldest first. */
+            lines: components["schemas"]["ConsoleLine"][];
+        };
+        ConsoleLine: {
+            name: string;
+            qty: number;
+            note: string | null;
         };
         Ticket: {
             id: string;
@@ -1005,14 +1040,27 @@ export interface operations {
     getConsoleOrders: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The board. */
             200: {
+                headers: {
+                    /** @description Changes whenever the board body changes. */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleBoard"];
+                };
+            };
+            /** @description The board is the one of the If-None-Match ETag. */
+            304: {
                 headers: {
                     [name: string]: unknown;
                 };

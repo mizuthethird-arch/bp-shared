@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.28.0
+
+### Minor Changes
+
+- T116: declare the console board. GET /console/orders answers the new, preparing and ready columns of today's business date, each card with its lines, pickup time, minutes waiting and late flag, with an ETag and 304 for a matching If-None-Match.
+
 ## 0.27.0
 
 ### Minor Changes
