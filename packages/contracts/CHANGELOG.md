@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.30.1
+
+### Patch Changes
+
+- T150: customer.created carries has_account as a boolean.
+
 ## 0.30.0
 
 ### Minor Changes

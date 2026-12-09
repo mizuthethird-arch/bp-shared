@@ -112,3 +112,11 @@ describe("order.created carries what customers needs", () => {
     expect(checkout).toContain("customer_phone");
   });
 });
+
+describe("customer.created", () => {
+  it("says whether the customer has an account as a boolean", async () => {
+    const { customerCreatedData: CustomerCreatedData } = await import("../src/generated/events.js");
+    expect(CustomerCreatedData.safeParse({ customer_id: "c", venue_id: "v", has_account: true }).success).toBe(true);
+    expect(CustomerCreatedData.safeParse({ customer_id: "c", venue_id: "v", has_account: "true" }).success).toBe(false);
+  });
+});
