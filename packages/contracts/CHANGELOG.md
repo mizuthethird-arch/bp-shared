@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.24.1
+
+### Patch Changes
+
+- T110: PlacedOrder lists its fields in one strict schema, so a validator accepts the 201 of POST /orders.
+
 ## 0.24.0
 
 ### Minor Changes

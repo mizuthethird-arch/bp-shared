@@ -408,7 +408,19 @@ export interface components {
             total_cents: number;
             items: components["schemas"]["QuoteLine"][];
         };
-        PlacedOrder: components["schemas"]["OrderDetail"] & {
+        PlacedOrder: {
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "new" | "preparing" | "ready" | "collected" | "open" | "paid" | "cancelled";
+            channel: string;
+            customer_name: string | null;
+            /** Format: date-time */
+            pickup_at: string | null;
+            /** Format: date-time */
+            placed_at: string;
+            total_cents: number;
+            items: components["schemas"]["QuoteLine"][];
             /** @description 32 hex characters (128 bits), shown only here. */
             tracking_token: string;
         };

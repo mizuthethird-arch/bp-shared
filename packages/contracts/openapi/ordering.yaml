@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.4.0
+  version: 0.4.1
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -690,14 +690,27 @@ components:
           items:
             $ref: "#/components/schemas/QuoteLine"
     PlacedOrder:
-      allOf:
-        - $ref: "#/components/schemas/OrderDetail"
-        - type: object
-          required: [tracking_token]
-          properties:
-            tracking_token:
-              type: string
-              description: 32 hex characters (128 bits), shown only here.
+      type: object
+      additionalProperties: false
+      required: [id, number, status, channel, customer_name, pickup_at, placed_at, total_cents, items, tracking_token]
+      properties:
+        id: { type: string }
+        number: { type: string }
+        status:
+          type: string
+          enum: [new, preparing, ready, collected, open, paid, cancelled]
+        channel: { type: string }
+        customer_name: { type: [string, "null"] }
+        pickup_at: { type: [string, "null"], format: date-time }
+        placed_at: { type: string, format: date-time }
+        total_cents: { type: integer }
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuoteLine"
+        tracking_token:
+          type: string
+          description: 32 hex characters (128 bits), shown only here.
     StatusMove:
       type: object
       additionalProperties: false
