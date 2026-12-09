@@ -18,6 +18,12 @@ describe('token fixtures', () => {
     expect(payload).toMatchObject({ role: 'owner', permissions: ['orders.view'], venue_id: BAR_PRAZA_VENUE_ID });
   });
 
+  it('adds the staff and device names when asked, as identity does', async () => {
+    const token = await jwks.signStaffToken({ role: 'owner', perms: [], name: 'Lucía', deviceName: 'Barra 1' });
+    const { payload } = await jwtVerify(token, keys, { issuer: jwks.issuer, audience: 'staff' });
+    expect(payload).toMatchObject({ name: 'Lucía', device_name: 'Barra 1' });
+  });
+
   it('signs a customer token with the customer audience', async () => {
     const token = await jwks.signCustomerToken();
     const { payload } = await jwtVerify(token, keys, { issuer: jwks.issuer, audience: 'customer' });

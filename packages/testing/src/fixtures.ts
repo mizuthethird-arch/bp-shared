@@ -10,6 +10,8 @@ export interface StaffTokenOptions {
   perms: string[];
   sub?: string;
   expiresInSeconds?: number;
+  name?: string;
+  deviceName?: string;
 }
 
 export interface TestJwks {
@@ -56,8 +58,14 @@ export async function startTestJwks(): Promise<TestJwks> {
   return {
     url,
     issuer: TEST_ISSUER,
-    signStaffToken: ({ role, perms, sub = 'staff-1', expiresInSeconds = 600 }) =>
-      sign('staff', sub, expiresInSeconds, { venue_id: BAR_PRAZA_VENUE_ID, role, permissions: perms }),
+    signStaffToken: ({ role, perms, sub = 'staff-1', expiresInSeconds = 600, name, deviceName }) =>
+      sign('staff', sub, expiresInSeconds, {
+        venue_id: BAR_PRAZA_VENUE_ID,
+        role,
+        permissions: perms,
+        ...(name === undefined ? {} : { name }),
+        ...(deviceName === undefined ? {} : { device_name: deviceName }),
+      }),
     signCustomerToken: ({ sub = 'customer-1', expiresInSeconds = 600 } = {}) =>
       sign('customer', sub, expiresInSeconds, {}),
     signServiceToken: ({ sub, scope, expiresInSeconds = 600 }) => sign('service', sub, expiresInSeconds, { scope }),

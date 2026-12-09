@@ -107,6 +107,13 @@ paths:
       responses:
         "201":
           description: The order was placed.
+          headers:
+            Set-Cookie:
+              description: |
+                bp_track holds the tracking token for GET /orders/{id}/events. HttpOnly, Secure,
+                SameSite=Strict, Path=/api/v1/orders/{id}, Max-Age=86400.
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -239,41 +246,74 @@ paths:
   /orders/{id}/events:
     get:
       summary: SSE stream of status changes
+      description: |
+        Authenticated by the bp_track cookie set by POST /orders, never a token in the URL.
+        The first message is the current status, then one message per change. Each message is
+        "event: status", "id: <event id>" and data as StatusMessage. A comment line ": ping" is
+        sent every 25 s. With Last-Event-ID only the changes after that id are sent. The stream
+        ends after collected, paid or cancelled. A missing or wrong cookie answers 404.
       operationId: getOrdersByIdEvents
       tags:
         - ordering
       x-access: pub
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema:
+            type: string
+            maxLength: 20
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The event stream.
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/StatusMessage"
+        "404":
+          description: Unknown order or missing or wrong tracking cookie.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Too many open streams from this address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/orders:
     get:
       summary: My recent orders
+      description: The last 20 orders of the signed-in customer, newest first.
       operationId: getMeOrders
       tags:
         - ordering
       x-access: auth
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The orders.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyOrders"
         "401":
           $ref: "#/components/responses/Unauthorized"
   /me/orders/{id}/repeat:
     post:
       summary: Rebuild cart from a past order
+      description: |
+        A cart at current prices. Lines whose dish was archived or is sold out are left out
+        and listed in dropped with the reason. Another customer's order answers 404.
       operationId: postMeOrdersByIdRepeat
       tags:
         - ordering
       x-access: auth
-      x-skeleton: true
       parameters:
         - name: id
           in: path
@@ -282,9 +322,19 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The rebuilt cart.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RepeatCart"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Unknown order or not yours.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /console/orders:
     get:
       summary: "Live board: new, in progress, ready (late flags)"
@@ -535,11 +585,11 @@ paths:
   /orders/{id}/timeline:
     get:
       summary: Status history with person and device
+      description: Oldest first. Names are snapshots taken when the change happened.
       operationId: getOrdersByIdTimeline
       tags:
         - ordering
       x-access: admin:orders.view
-      x-skeleton: true
       parameters:
         - name: id
           in: path
@@ -548,7 +598,17 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The timeline.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderTimeline"
+        "404":
+          description: Unknown order or another venue's order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -711,6 +771,79 @@ components:
         tracking_token:
           type: string
           description: 32 hex characters (128 bits), shown only here.
+    StatusMessage:
+      type: object
+      additionalProperties: false
+      required: [status, at]
+      properties:
+        status:
+          type: string
+          enum: [new, preparing, ready, collected, open, paid, cancelled]
+        at: { type: string, format: date-time }
+    TimelineEntry:
+      type: object
+      additionalProperties: false
+      required: [type, from_status, to_status, actor_kind, staff_name, device_name, at]
+      properties:
+        type: { type: string, examples: [created, status_changed] }
+        from_status: { type: [string, "null"] }
+        to_status: { type: [string, "null"] }
+        actor_kind: { type: string, enum: [customer, staff, system] }
+        staff_name: { type: [string, "null"] }
+        device_name: { type: [string, "null"] }
+        at: { type: string, format: date-time }
+    OrderTimeline:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineEntry"
+    MyOrder:
+      type: object
+      additionalProperties: false
+      required: [id, number, status, placed_at, total_cents, items_summary]
+      properties:
+        id: { type: string }
+        number: { type: string }
+        status:
+          type: string
+          enum: [new, preparing, ready, collected, open, paid, cancelled]
+        placed_at: { type: string, format: date-time }
+        total_cents: { type: integer }
+        items_summary: { type: string, examples: ["2× Pulpo á feira · Ración"] }
+    MyOrders:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/MyOrder"
+    DroppedLine:
+      type: object
+      additionalProperties: false
+      required: [variant_id, name, reason]
+      properties:
+        variant_id: { type: string }
+        name: { type: string }
+        reason: { type: string, enum: [archived, sold_out] }
+    RepeatCart:
+      type: object
+      additionalProperties: false
+      required: [items, dropped]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuoteLine"
+        dropped:
+          type: array
+          items:
+            $ref: "#/components/schemas/DroppedLine"
     StatusMove:
       type: object
       additionalProperties: false
