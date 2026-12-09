@@ -225,7 +225,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open bar / table / phone ticket */
+        /**
+         * Open bar / table / phone ticket
+         * @description Opens an empty ticket with status open and the next order number of the business date. The same Idempotency-Key and body answer the first ticket again.
+         */
         post: operations["postStaffOrders"];
         delete?: never;
         options?: never;
@@ -242,7 +245,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Add lines to an open ticket */
+        /**
+         * Add lines to an open ticket
+         * @description Prices each line from ordering's copy of the catalog. The same Idempotency-Key and body answer the first result again.
+         */
         post: operations["postOrdersByIdItems"];
         delete?: never;
         options?: never;
@@ -260,7 +266,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Void a line (sent lines need orders.cancel) */
+        /**
+         * Void a line (sent lines need orders.cancel)
+         * @description An unsent line is removed. A sent line is kept with voided_at and needs orders.cancel and a reason.
+         */
         delete: operations["deleteOrdersByIdItemsByItemId"];
         options?: never;
         head?: never;
@@ -277,7 +286,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send new lines to kitchen */
+        /**
+         * Send new lines to kitchen
+         * @description Stamps sent_at on every unsent line and publishes one order.items_sent with station kitchen.
+         */
         post: operations["postOrdersByIdSendToKitchen"];
         delete?: never;
         options?: never;
@@ -403,6 +415,64 @@ export interface components {
             unit_price_cents: number;
             line_cents: number;
             note: string | null;
+        };
+        OpenTicket: {
+            /** @enum {string} */
+            channel: "bar" | "table" | "phone";
+            /** @description Needed when channel is table. */
+            table_id?: string;
+            customer_name?: string;
+        };
+        TicketLineInput: {
+            variant_id: string;
+            qty: number;
+            note?: string;
+        };
+        AddTicketLines: {
+            items: components["schemas"]["TicketLineInput"][];
+        };
+        EditTicketLine: {
+            version: number;
+            qty?: number;
+            note?: string | null;
+        };
+        VoidTicketLine: {
+            version: number;
+            reason?: string;
+        };
+        TicketLine: {
+            id: string;
+            variant_id: string;
+            /** @example Pulpo á feira · Ración */
+            name: string;
+            qty: number;
+            unit_price_cents: number;
+            line_cents: number;
+            note: string | null;
+            station: string | null;
+            version: number;
+            /** Format: date-time */
+            sent_at: string | null;
+            /** Format: date-time */
+            served_at: string | null;
+            /** Format: date-time */
+            voided_at: string | null;
+        };
+        Ticket: {
+            id: string;
+            number: string;
+            /** @enum {string} */
+            status: "open" | "paid" | "cancelled";
+            /** @enum {string} */
+            channel: "bar" | "table" | "phone";
+            table_id: string | null;
+            customer_name: string | null;
+            /** Format: date-time */
+            placed_at: string;
+            /** @description Sum of the lines that are not voided. */
+            total_cents: number;
+            /** @description Every line, voided ones included, oldest first. */
+            lines: components["schemas"]["TicketLine"][];
         };
         OrderQuote: {
             items: components["schemas"]["QuoteLine"][];
@@ -996,7 +1066,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description invalid_transition: the move is not allowed from the current status. */
+            /** @description invalid_transition: the move is not allowed from the current status. lines_pending: a ticket with sent lines neither served nor voided cannot be paid. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1065,18 +1135,36 @@ export interface operations {
     postStaffOrders: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenTicket"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The new ticket. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            /** @description A body that does not match OpenTicket, or no Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -1085,23 +1173,59 @@ export interface operations {
     postOrdersByIdItems: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTicketLines"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The ticket with the new lines. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            /** @description A body that does not match AddTicketLines, or no Idempotency-Key. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown ticket or another venue's ticket. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ticket_closed: the ticket is not open. product_unavailable: a variant is unknown or sold out. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     deleteOrdersByIdItemsByItemId: {
@@ -1114,17 +1238,59 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidTicketLine"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The ticket after the change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            /** @description A body that does not match VoidTicketLine. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown ticket or line, or a voided line. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ticket_closed: the ticket is not open. stale_version: someone changed the line first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description reason_required: a sent line needs a reason. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     patchOrdersByIdItemsByItemId: {
@@ -1137,17 +1303,50 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditTicketLine"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The ticket after the change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
+            };
+            /** @description A body that does not match EditTicketLine. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown ticket or line, or a voided line. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ticket_closed: the ticket is not open. line_sent: the line is already in the kitchen. stale_version: someone changed the line first. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postOrdersByIdSendToKitchen: {
@@ -1161,15 +1360,35 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The ticket after sending. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown ticket or another venue's ticket. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ticket_closed: the ticket is not open. nothing_to_send: no unsent line. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postOrdersByIdItemsByItemIdServed: {
@@ -1184,15 +1403,35 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The ticket after the change. A line already served stays as it is. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Ticket"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown ticket or line, or a voided line. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description line_not_sent: the line has not gone to the kitchen. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getOrdersByIdTimeline: {

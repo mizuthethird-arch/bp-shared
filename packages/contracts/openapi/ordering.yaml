@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.4.1
+  version: 0.5.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -394,7 +394,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: "invalid_transition: the move is not allowed from the current status."
+          description: "invalid_transition: the move is not allowed from the current status. lines_pending: a ticket with sent lines neither served nor voided cannot be paid."
           content:
             application/json:
               schema:
@@ -451,14 +451,32 @@ paths:
   /staff/orders:
     post:
       summary: Open bar / table / phone ticket
+      description: Opens an empty ticket with status open and the next order number of the business date. The same Idempotency-Key and body answer the first ticket again.
       operationId: postStaffOrders
       tags:
         - ordering
       x-access: admin:orders.take
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OpenTicket"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The new ticket.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: A body that does not match OpenTicket, or no Idempotency-Key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -466,24 +484,53 @@ paths:
   /orders/{id}/items:
     post:
       summary: Add lines to an open ticket
+      description: Prices each line from ordering's copy of the catalog. The same Idempotency-Key and body answer the first result again.
       operationId: postOrdersByIdItems
       tags:
         - ordering
       x-access: admin:orders.take
-      x-skeleton: true
       parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddTicketLines"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The ticket with the new lines.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: A body that does not match AddTicketLines, or no Idempotency-Key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown ticket or another venue's ticket.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "ticket_closed: the ticket is not open. product_unavailable: a variant is unknown or sold out."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/items/{itemId}:
     patch:
       summary: Change qty or note (unsent lines)
@@ -491,7 +538,6 @@ paths:
       tags:
         - ordering
       x-access: admin:orders.take
-      x-skeleton: true
       parameters:
         - name: id
           in: path
@@ -503,20 +549,48 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditTicketLine"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The ticket after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: A body that does not match EditTicketLine.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown ticket or line, or a voided line.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "ticket_closed: the ticket is not open. line_sent: the line is already in the kitchen. stale_version: someone changed the line first."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     delete:
       summary: Void a line (sent lines need orders.cancel)
+      description: An unsent line is removed. A sent line is kept with voided_at and needs orders.cancel and a reason.
       operationId: deleteOrdersByIdItemsByItemId
       tags:
         - ordering
       x-access: admin:orders.take
-      x-skeleton: true
       parameters:
         - name: id
           in: path
@@ -528,21 +602,55 @@ paths:
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoidTicketLine"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The ticket after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+        "400":
+          description: A body that does not match VoidTicketLine.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown ticket or line, or a voided line.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "ticket_closed: the ticket is not open. stale_version: someone changed the line first."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "reason_required: a sent line needs a reason."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/send-to-kitchen:
     post:
       summary: Send new lines to kitchen
+      description: Stamps sent_at on every unsent line and publishes one order.items_sent with station kitchen.
       operationId: postOrdersByIdSendToKitchen
       tags:
         - ordering
       x-access: admin:orders.take
-      x-skeleton: true
       parameters:
         - name: id
           in: path
@@ -551,19 +659,34 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The ticket after sending.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown ticket or another venue's ticket.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "ticket_closed: the ticket is not open. nothing_to_send: no unsent line."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/items/{itemId}/served:
     post:
       summary: Mark line served
       operationId: postOrdersByIdItemsByItemIdServed
       tags:
         - ordering
-      x-access: admin:orders.take
-      x-skeleton: true
+      x-access: admin:console.status
       parameters:
         - name: id
           in: path
@@ -577,11 +700,27 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The ticket after the change. A line already served stays as it is.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown ticket or line, or a voided line.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "line_not_sent: the line has not gone to the kitchen."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/timeline:
     get:
       summary: Status history with person and device
@@ -718,6 +857,85 @@ components:
         unit_price_cents: { type: integer }
         line_cents: { type: integer }
         note: { type: [string, "null"] }
+    OpenTicket:
+      type: object
+      additionalProperties: false
+      required: [channel]
+      properties:
+        channel: { type: string, enum: [bar, table, phone] }
+        table_id: { type: string, maxLength: 36, description: Needed when channel is table. }
+        customer_name: { type: string, minLength: 1, maxLength: 80 }
+    TicketLineInput:
+      type: object
+      additionalProperties: false
+      required: [variant_id, qty]
+      properties:
+        variant_id: { type: string, maxLength: 36 }
+        qty: { type: integer, minimum: 1, maximum: 20 }
+        note: { type: string, minLength: 1, maxLength: 140 }
+    AddTicketLines:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/TicketLineInput"
+    EditTicketLine:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        qty: { type: integer, minimum: 1, maximum: 20 }
+        note: { type: [string, "null"], maxLength: 140 }
+    VoidTicketLine:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1 }
+        reason: { type: string, minLength: 1, maxLength: 200 }
+    TicketLine:
+      type: object
+      additionalProperties: false
+      required: [id, variant_id, name, qty, unit_price_cents, line_cents, note, station, version, sent_at, served_at, voided_at]
+      properties:
+        id: { type: string }
+        variant_id: { type: string }
+        name: { type: string, examples: ["Pulpo á feira · Ración"] }
+        qty: { type: integer }
+        unit_price_cents: { type: integer }
+        line_cents: { type: integer }
+        note: { type: [string, "null"] }
+        station: { type: [string, "null"] }
+        version: { type: integer }
+        sent_at: { type: [string, "null"], format: date-time }
+        served_at: { type: [string, "null"], format: date-time }
+        voided_at: { type: [string, "null"], format: date-time }
+    Ticket:
+      type: object
+      additionalProperties: false
+      required: [id, number, status, channel, table_id, customer_name, placed_at, total_cents, lines]
+      properties:
+        id: { type: string }
+        number: { type: string }
+        status:
+          type: string
+          enum: [open, paid, cancelled]
+        channel: { type: string, enum: [bar, table, phone] }
+        table_id: { type: [string, "null"] }
+        customer_name: { type: [string, "null"] }
+        placed_at: { type: string, format: date-time }
+        total_cents: { type: integer, description: Sum of the lines that are not voided. }
+        lines:
+          type: array
+          description: Every line, voided ones included, oldest first.
+          items:
+            $ref: "#/components/schemas/TicketLine"
     OrderQuote:
       type: object
       additionalProperties: false

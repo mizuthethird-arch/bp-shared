@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.27.0
+
+### Minor Changes
+
+- T115: declare staff ticket taking. POST /staff/orders opens a bar, table or phone ticket, POST /orders/{id}/items adds priced lines, PATCH and DELETE /orders/{id}/items/{itemId} edit or void a line with its version, POST /orders/{id}/send-to-kitchen sends the unsent lines and POST /orders/{id}/items/{itemId}/served marks a line served. POST /orders/{id}/status answers 409 lines_pending when a ticket still has lines in the kitchen.
+
 ## 0.26.0
 
 ### Minor Changes
