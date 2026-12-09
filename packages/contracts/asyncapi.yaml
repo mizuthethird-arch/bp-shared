@@ -2019,7 +2019,7 @@ components:
               venue_id:
                 type: string
               has_account:
-                type: string
+                type: boolean
     customer.erasure_requested:
       name: customer.erasure_requested
       summary: customer.erasure_requested, published by customers.

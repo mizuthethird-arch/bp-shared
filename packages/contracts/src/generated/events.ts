@@ -274,7 +274,7 @@ export const stockDepletedEvent = z.strictObject({
 export const customerCreatedData = z.strictObject({
   customer_id: z.string().nullable(),
   venue_id: z.string(),
-  has_account: z.string(),
+  has_account: z.boolean(),
 });
 
 export const customerCreatedEvent = z.strictObject({
