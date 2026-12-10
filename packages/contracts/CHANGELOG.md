@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.31.0
+
+### Minor Changes
+
+- T123: GET /staff/auth/me answers one exact StaffMe shape (staff_id, display_name, role, role_name, permissions, has_pin, expires_at) with no other field.
+
 ## 0.30.1
 
 ### Patch Changes
