@@ -349,7 +349,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StaffSessionResponse"
+                $ref: "#/components/schemas/StaffMe"
         "401":
           $ref: "#/components/responses/SessionExpired"
         "403":
@@ -1138,6 +1138,41 @@ components:
           type: array
           items:
             type: string
+        expires_at:
+          type: string
+          format: date-time
+          description: Access token expiry in UTC.
+    StaffMe:
+      type: object
+      description: The one body of GET /staff/auth/me, read by the panel's auth code and dashboard.
+      additionalProperties: false
+      required:
+        - staff_id
+        - display_name
+        - role
+        - role_name
+        - permissions
+        - has_pin
+        - expires_at
+      properties:
+        staff_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        role:
+          type: string
+          description: Role key (owner | floor | kitchen).
+        role_name:
+          type: string
+          description: Role display name.
+        permissions:
+          type: array
+          items:
+            type: string
+        has_pin:
+          type: boolean
+          description: True when this person has a PIN set.
         expires_at:
           type: string
           format: date-time

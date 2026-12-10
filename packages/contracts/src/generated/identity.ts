@@ -775,6 +775,24 @@ export interface components {
              */
             expires_at: string;
         };
+        /** @description The one body of GET /staff/auth/me, read by the panel's auth code and dashboard. */
+        StaffMe: {
+            /** Format: uuid */
+            staff_id: string;
+            display_name: string;
+            /** @description Role key (owner | floor | kitchen). */
+            role: string;
+            /** @description Role display name. */
+            role_name: string;
+            permissions: string[];
+            /** @description True when this person has a PIN set. */
+            has_pin: boolean;
+            /**
+             * Format: date-time
+             * @description Access token expiry in UTC.
+             */
+            expires_at: string;
+        };
         ErrorEnvelope: {
             error: {
                 /** @enum {string} */
@@ -1302,7 +1320,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StaffSessionResponse"];
+                    "application/json": components["schemas"]["StaffMe"];
                 };
             };
             401: components["responses"]["SessionExpired"];
