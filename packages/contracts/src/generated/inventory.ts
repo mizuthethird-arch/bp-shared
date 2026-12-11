@@ -7,7 +7,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Inventory with levels, minimums, ‘used in’ */
+        /**
+         * Inventory with levels, minimums, ‘used in’
+         * @description Every stock item of the venue with its level, minimum and the dishes that use it, archived items last. Answers are never cached.
+         */
         get: operations["getStock"];
         put?: never;
         post?: never;
@@ -26,7 +29,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create stock item */
+        /**
+         * Create stock item
+         * @description A new item starts with nothing on hand; stock comes in through movements (T141). Writes an audit entry.
+         */
         post: operations["postStockItems"];
         delete?: never;
         options?: never;
@@ -47,7 +53,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Edit unit, minimum, tracking */
+        /**
+         * Edit unit, minimum, tracking
+         * @description Changes the fields sent. archived true hides the item from the shopping list and counts, false brings it back. Writes an audit entry.
+         */
         patch: operations["patchStockItemsById"];
         trace?: never;
     };
@@ -244,6 +253,75 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description g for grams, ml for millilitres, unit for whole pieces.
+         * @enum {string}
+         */
+        StockUnit: "g" | "ml" | "unit";
+        StockItem: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            unit: "g" | "ml" | "unit";
+            /** @description Quantity on hand in thousandths of the unit (250 g is 250000). Can go below zero. */
+            on_hand_milli: number;
+            min_level_milli: number;
+            /** @description True when on_hand_milli is under min_level_milli. */
+            below_min: boolean;
+            /** @description False for items that are never deducted or counted. */
+            tracking: boolean;
+            /** Format: uuid */
+            supplier_id: string | null;
+            /** @description Names of the dishes whose recipe uses this item. */
+            used_in: string[];
+            /** Format: date-time */
+            archived_at: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        StockList: {
+            items: components["schemas"]["StockItem"][];
+        };
+        StockItemInput: {
+            name: string;
+            unit: components["schemas"]["StockUnit"];
+            min_level_milli: number;
+            /** @default true */
+            tracking: boolean;
+            /** Format: uuid */
+            supplier_id?: string | null;
+        };
+        StockItemPatch: {
+            name?: string;
+            unit?: components["schemas"]["StockUnit"];
+            min_level_milli?: number;
+            tracking?: boolean;
+            /** Format: uuid */
+            supplier_id?: string | null;
+            archived?: boolean;
+        };
+        Supplier: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            phone: string | null;
+            email: string | null;
+            notes: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SupplierList: {
+            items: components["schemas"]["Supplier"][];
+        };
+        SupplierInput: {
+            name: string;
+            /** @description Digits and spaces, with an optional leading +. */
+            phone?: string;
+            /** Format: email */
+            email?: string;
+            notes?: string;
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -305,12 +383,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The stock items, by name. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockList"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -323,17 +403,41 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockItemInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockItem"];
+                };
+            };
+            /** @description validation_error (bad name, unit, minimum or supplier). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description duplicate_name, another item of the venue has this name. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     patchStockItemsById: {
@@ -345,17 +449,50 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockItemPatch"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The item as it is now. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockItem"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no such item in the venue. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description duplicate_name, or unit_locked when the unit of an item with movements changes. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getStockMovements: {
@@ -493,12 +630,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The suppliers of the venue, by name. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SupplierList"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -511,17 +650,41 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Supplier"];
+                };
+            };
+            /** @description validation_error (bad name, phone or email). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description duplicate_name, another supplier of the venue has this name. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getShoppingList: {
