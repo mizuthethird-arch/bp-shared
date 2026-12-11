@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.35.0
+
+### Minor Changes
+
+- T216: announcements in content. GET /announcements (public) lists the ones switched on that have not ended; the panel lists every one at GET /content/announcements and creates, changes and deletes them with content.manage. content.yaml moves to 0.3.0.
+
 ## 0.34.0
 
 ### Minor Changes
