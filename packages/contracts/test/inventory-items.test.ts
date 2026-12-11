@@ -111,17 +111,9 @@ describe('inventory T140 stock items and suppliers', () => {
     expect(input.properties?.['notes']?.maxLength).toBe(500);
   });
 
-  it('keeps T144 as a skeleton', () => {
-    expect(op('/shopping-list', 'get')['x-skeleton']).toBe(true);
-  });
-
 });
 
 describe('inventory T143 recipes', () => {
-  it('raises the inventory contract to 0.5.0', () => {
-    expect(inventory.info.version).toBe('0.5.0');
-  });
-
   it('reads and replaces a recipe with stock.manage', () => {
     for (const method of ['get', 'put']) {
       const operation = op('/products/{id}/recipe', method);
@@ -149,5 +141,66 @@ describe('inventory T143 recipes', () => {
     const line = schemas['RecipeLine'] as Schema;
     expect(line.additionalProperties).toBe(false);
     expect(line.required).toEqual(['variant_id', 'stock_item_id', 'name', 'unit', 'quantity_milli']);
+  });
+});
+
+describe('inventory T144 shopping list', () => {
+  it('raises the inventory contract to 0.6.0', () => {
+    expect(inventory.info.version).toBe('0.6.0');
+  });
+
+  it('reads and ticks the list with stock.adjust and shares it with stock.manage', () => {
+    const list = op('/shopping-list', 'get');
+    expect(list['x-access']).toBe('admin:stock.adjust');
+    expect(list['x-skeleton']).toBeUndefined();
+    expect(answer(list, '200')).toBe(ref('ShoppingList'));
+
+    const patch = op('/shopping-list/items/{id}', 'patch');
+    expect(patch['x-access']).toBe('admin:stock.adjust');
+    expect(patch['x-skeleton']).toBeUndefined();
+    expect(body(patch)).toBe(ref('ShoppingListLinePatch'));
+    expect(answer(patch, '200')).toBe(ref('ShoppingListLine'));
+    expect(answer(patch, '400')).toBe(ref('Error'));
+    expect(answer(patch, '404')).toBe(ref('Error'));
+
+    const share = op('/shopping-list/share', 'post');
+    expect(share['x-access']).toBe('admin:stock.manage');
+    expect(share['x-skeleton']).toBeUndefined();
+    expect(answer(share, '201')).toBe(ref('ShoppingListShare'));
+    expect(answer(share, '502')).toBe(ref('Error'));
+  });
+
+  it('opens a shared list without sign-in, read only', () => {
+    const shared = op('/share/{token}', 'get');
+    expect(shared['x-access']).toBe('pub');
+    expect(shared['x-skeleton']).toBeUndefined();
+    expect(answer(shared, '200')).toBe(ref('SharedShoppingList'));
+    expect(answer(shared, '404')).toBe(ref('Error'));
+    expect(answer(shared, '410')).toBe(ref('Error'));
+  });
+
+  it('describes each line in thousandths with its bought tick', () => {
+    const line = schemas['ShoppingListLine'] as Schema;
+    expect(line.additionalProperties).toBe(false);
+    expect(line.required).toEqual([
+      'stock_item_id',
+      'name',
+      'unit',
+      'on_hand_milli',
+      'min_level_milli',
+      'quantity_milli',
+      'bought',
+      'supplier_name',
+    ]);
+    const patch = schemas['ShoppingListLinePatch'] as Schema;
+    expect(patch.additionalProperties).toBe(false);
+    expect(patch.minProperties).toBe(1);
+    expect(patch.properties?.['quantity_milli']?.minimum).toBe(1);
+  });
+
+  it('shows the shared list without stock levels', () => {
+    const line = (schemas['SharedShoppingList'] as Schema).properties?.['lines']?.items as Schema;
+    expect(line.additionalProperties).toBe(false);
+    expect(line.required).toEqual(['name', 'unit', 'quantity_milli', 'bought', 'supplier_name']);
   });
 });
