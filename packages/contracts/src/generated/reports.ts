@@ -137,7 +137,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request export (orders CSV, report) */
+        /**
+         * Request export (orders CSV, report)
+         * @description Requires reports.view and the CSRF token. Builds the CSV of one report for a period of Madrid
+         *     business dates (orders: one row per order, no customer data; products: units per variant;
+         *     peak_hours: orders and late orders per hour), stores it through ops and answers with a signed
+         *     download link. from and to follow the period rules of the report routes.
+         */
         post: operations["postExports"];
         delete?: never;
         options?: never;
@@ -339,6 +345,28 @@ export interface components {
             hour: number;
             orders: number;
             late: number;
+        };
+        ExportRequest: {
+            /** @enum {string} */
+            kind: "orders" | "products" | "peak_hours";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        ExportReady: {
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            /** @enum {string} */
+            status: "ready";
+            /**
+             * Format: uri
+             * @description Signed link to the CSV, valid 15 minutes.
+             */
+            url: string;
+            /** Format: date-time */
+            expires_at: string;
         };
         ChannelTally: {
             /** Format: date */
@@ -602,17 +630,41 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The export is stored and can be downloaded. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ExportReady"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Unknown kind or bad period (validation_error), or more than 366 days (range_too_long). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description The file could not be stored (unavailable). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getExportsById: {
