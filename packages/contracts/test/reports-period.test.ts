@@ -70,7 +70,8 @@ describe("reports T121 period routes", () => {
   it("orders by day has one row per day split by app and bar and table", () => {
     expect(exactFields("OrdersByDay")).toEqual(["days", "from", "to"]);
     expect(schemas.OrdersByDay?.properties?.days?.items?.$ref).toBe("#/components/schemas/DayOrders");
-    expect(exactFields("DayOrders")).toEqual(["app", "bar_and_table", "business_date", "total"]);
+    expect(schemas.DayOrders?.properties?.whatsapp?.type).toEqual(["integer", "null"]);
+    expect(exactFields("DayOrders")).toEqual(["app", "bar_and_table", "business_date", "total", "whatsapp"]);
   });
 
   it("top products lists variants by quantity", () => {
