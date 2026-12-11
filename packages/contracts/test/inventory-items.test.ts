@@ -118,6 +118,10 @@ describe('inventory T140 stock items and suppliers', () => {
 });
 
 describe('inventory T143 recipes', () => {
+  it('raises the inventory contract to 0.5.0', () => {
+    expect(inventory.info.version).toBe('0.5.0');
+  });
+
   it('reads and replaces a recipe with stock.manage', () => {
     for (const method of ['get', 'put']) {
       const operation = op('/products/{id}/recipe', method);
