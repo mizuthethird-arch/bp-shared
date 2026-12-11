@@ -210,7 +210,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Current list (auto from items below minimum) */
+        /**
+         * Current list (auto from items below minimum)
+         * @description Every tracked, active stock item under its minimum, by supplier then name. The quantity to buy starts at minimum minus on hand until staff change it. An item back at its minimum leaves the list and loses its tick. Answers are never cached.
+         */
         get: operations["getShoppingList"];
         put?: never;
         post?: never;
@@ -233,7 +236,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Tick / change quantity */
+        /**
+         * Tick / change quantity
+         * @description Ticks a line as bought or changes the quantity to buy. Needs the CSRF header.
+         */
         patch: operations["patchShoppingListItemsById"];
         trace?: never;
     };
@@ -246,7 +252,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create share link (Compartir lista) */
+        /**
+         * Create share link (Compartir lista)
+         * @description Asks bp-ops for a share link of kind shopping_list for the venue, valid 7 days. The token is shown once. Needs the CSRF header.
+         */
         post: operations["postShoppingListShare"];
         delete?: never;
         options?: never;
@@ -261,7 +270,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read-only shared list */
+        /**
+         * Read-only shared list
+         * @description The current shopping list behind a share link, without stock levels. No sign-in. Answers are never cached.
+         */
         get: operations["getShareByToken"];
         put?: never;
         post?: never;
@@ -316,6 +328,39 @@ export interface components {
             closed_at: string | null;
             closed_by: string | null;
             lines: components["schemas"]["StockCountLine"][];
+        };
+        ShoppingListLine: {
+            /** Format: uuid */
+            stock_item_id: string;
+            name: string;
+            unit: components["schemas"]["StockUnit"];
+            on_hand_milli: number;
+            min_level_milli: number;
+            /** @description How much to buy, in thousandths of the unit. */
+            quantity_milli: number;
+            bought: boolean;
+            supplier_name: string | null;
+        };
+        ShoppingList: {
+            lines: components["schemas"]["ShoppingListLine"][];
+        };
+        ShoppingListLinePatch: {
+            quantity_milli?: number;
+            bought?: boolean;
+        };
+        ShoppingListShare: {
+            token: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        SharedShoppingList: {
+            lines: {
+                name: string;
+                unit: components["schemas"]["StockUnit"];
+                quantity_milli: number;
+                bought: boolean;
+                supplier_name: string | null;
+            }[];
         };
         RecipeInput: {
             /** @description The dish name shown in "used in" until the next product.updated. */
@@ -1076,12 +1121,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The shopping list. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ShoppingList"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -1092,21 +1139,46 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description The stock item id of the line. */
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShoppingListLinePatch"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The changed line. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ShoppingListLine"];
+                };
+            };
+            /** @description validation_error, a bad body. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, the item is not on the list. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postShoppingListShare: {
@@ -1118,15 +1190,26 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The new link. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ShoppingListShare"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description share_failed, bp-ops did not make the link. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getShareByToken: {
@@ -1140,12 +1223,32 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The shared list. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["SharedShoppingList"];
+                };
+            };
+            /** @description not_found, no such link or not a shopping list link. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description link_expired, the link is past its date. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
