@@ -87,8 +87,4 @@ describe('inventory T142 stock counts', () => {
       'delta_milli',
     ]);
   });
-
-  it('raises the inventory contract to 0.4.0', () => {
-    expect(inventory.info.version).toBe('0.4.0');
-  });
 });

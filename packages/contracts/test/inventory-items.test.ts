@@ -111,9 +111,43 @@ describe('inventory T140 stock items and suppliers', () => {
     expect(input.properties?.['notes']?.maxLength).toBe(500);
   });
 
-  it('keeps T143 and T144 as skeletons', () => {
-    expect(op('/products/{id}/recipe', 'put')['x-skeleton']).toBe(true);
+  it('keeps T144 as a skeleton', () => {
     expect(op('/shopping-list', 'get')['x-skeleton']).toBe(true);
   });
 
+});
+
+describe('inventory T143 recipes', () => {
+  it('raises the inventory contract to 0.5.0', () => {
+    expect(inventory.info.version).toBe('0.5.0');
+  });
+
+  it('reads and replaces a recipe with stock.manage', () => {
+    for (const method of ['get', 'put']) {
+      const operation = op('/products/{id}/recipe', method);
+      expect(operation['x-access']).toBe('admin:stock.manage');
+      expect(operation['x-skeleton']).toBeUndefined();
+      expect(answer(operation, '200')).toBe(ref('Recipe'));
+      expect(answer(operation, '404')).toBe(ref('Error'));
+    }
+    const put = op('/products/{id}/recipe', 'put');
+    expect(body(put)).toBe(ref('RecipeInput'));
+    expect(answer(put, '400')).toBe(ref('Error'));
+    expect(answer(put, '422')).toBe(ref('Error'));
+  });
+
+  it('takes the dish name and up to 50 lines in thousandths', () => {
+    const input = schemas['RecipeInput'] as Schema;
+    expect(input.additionalProperties).toBe(false);
+    expect(input.required).toEqual(['product_name', 'lines']);
+    const line = input.properties?.['lines']?.items as Schema;
+    expect(line.required).toEqual(['variant_id', 'stock_item_id', 'quantity_milli']);
+    expect(line.properties?.['quantity_milli']?.minimum).toBe(1);
+  });
+
+  it('answers each line with the item name and unit', () => {
+    const line = schemas['RecipeLine'] as Schema;
+    expect(line.additionalProperties).toBe(false);
+    expect(line.required).toEqual(['variant_id', 'stock_item_id', 'name', 'unit', 'quantity_milli']);
+  });
 });

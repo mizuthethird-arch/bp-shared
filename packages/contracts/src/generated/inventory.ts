@@ -168,8 +168,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Set stock deduction per variant (e.g. 250 g pulpo) */
+        /**
+         * The stock deduction of a dish, per variant
+         * @description Every recipe line of the dish; a dish without a recipe answers an empty list. Answers are never cached.
+         */
+        get: operations["getProductsByIdRecipe"];
+        /**
+         * Set stock deduction per variant (e.g. 250 g pulpo)
+         * @description Replaces the whole recipe of the dish. An empty list removes it. Variant ids are catalog ids kept as references. Audited.
+         */
         put: operations["putProductsByIdRecipe"];
         post?: never;
         delete?: never;
@@ -309,6 +316,29 @@ export interface components {
             closed_at: string | null;
             closed_by: string | null;
             lines: components["schemas"]["StockCountLine"][];
+        };
+        RecipeInput: {
+            /** @description The dish name shown in "used in" until the next product.updated. */
+            product_name: string;
+            lines: {
+                variant_id: string;
+                /** Format: uuid */
+                stock_item_id: string;
+                quantity_milli: number;
+            }[];
+        };
+        Recipe: {
+            product_id: string;
+            lines: components["schemas"]["RecipeLine"][];
+        };
+        RecipeLine: {
+            variant_id: string;
+            /** Format: uuid */
+            stock_item_id: string;
+            name: string;
+            unit: components["schemas"]["StockUnit"];
+            /** @description Thousandths of the unit taken from stock by each sale of the variant. */
+            quantity_milli: number;
         };
         StockCountLinesInput: {
             lines: {
@@ -883,7 +913,7 @@ export interface operations {
             };
         };
     };
-    putProductsByIdRecipe: {
+    getProductsByIdRecipe: {
         parameters: {
             query?: never;
             header?: never;
@@ -894,15 +924,81 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The recipe of the dish. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, the id is not a product id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    putProductsByIdRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeInput"];
+            };
+        };
+        responses: {
+            /** @description The saved recipe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            /** @description validation_error, a bad body or the same item twice in one variant. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found, the id is not a product id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description unknown_item, a stock item is not in this venue or is archived. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getSuppliers: {
