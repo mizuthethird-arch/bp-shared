@@ -29,7 +29,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** KPIs for a period (orders, sales, % on time) */
+        /**
+         * KPIs for a period (orders, sales, % on time)
+         * @description Requires reports.view. from and to are Madrid business dates, both included, at most 366 days
+         *     apart. Cancelled orders count in orders and cancelled but not in revenue or the average ticket.
+         *     on_time_pct is the share of orders that were ready by their pickup time, among those that
+         *     reached ready; null when none did.
+         */
         get: operations["getReportsSummary"];
         put?: never;
         post?: never;
@@ -46,7 +52,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Orders per day, App vs Barra y mesa */
+        /**
+         * Orders per day, App vs Barra y mesa
+         * @description Requires reports.view. One row per business date from from to to, zero rows included. Cancelled orders are left out.
+         */
         get: operations["getReportsOrdersByDay"];
         put?: never;
         post?: never;
@@ -63,7 +72,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lo más pedido */
+        /**
+         * Lo más pedido
+         * @description Requires reports.view. The 10 variants with the most units in orders that were not cancelled, most first.
+         */
         get: operations["getReportsTopProducts"];
         put?: never;
         post?: never;
@@ -80,7 +92,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Horas punta and late orders */
+        /**
+         * Horas punta and late orders
+         * @description Requires reports.view. 24 rows, one per Madrid hour the order was placed in. Cancelled orders
+         *     are left out. late counts orders that were ready after their pickup time.
+         */
         get: operations["getReportsPeakHours"];
         put?: never;
         post?: never;
@@ -98,7 +114,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Enter WhatsApp count for App vs WhatsApp */
+        /**
+         * Enter WhatsApp count for App vs WhatsApp
+         * @description Requires reports.view and the CSRF token. Sets the number of orders taken by WhatsApp on one
+         *     business date; sending it again replaces the count. A date after today answers 422
+         *     validation_error.
+         */
         put: operations["putReportsChannelTallies"];
         post?: never;
         delete?: never;
@@ -265,6 +286,65 @@ export interface components {
             app_sales_cents: number;
             average_ticket_cents: number | null;
         };
+        PeriodSummary: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description Every order of the period, cancelled ones included. */
+            orders: number;
+            cancelled: number;
+            revenue_cents: number;
+            average_ticket_cents: number | null;
+            on_time_pct: number | null;
+        };
+        OrdersByDay: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            days: components["schemas"]["DayOrders"][];
+        };
+        DayOrders: {
+            /** Format: date */
+            business_date: string;
+            app: number;
+            /** @description Every channel other than app. */
+            bar_and_table: number;
+            total: number;
+        };
+        TopProducts: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            products: components["schemas"]["ProductSales"][];
+        };
+        ProductSales: {
+            variant_id: string;
+            /** @description The name the order was placed with. */
+            name: string;
+            qty: number;
+        };
+        PeakHours: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            hours: components["schemas"]["HourLoad"][];
+        };
+        HourLoad: {
+            hour: number;
+            orders: number;
+            late: number;
+        };
+        ChannelTally: {
+            /** Format: date */
+            business_date: string;
+            /** @enum {string} */
+            channel: "whatsapp";
+            count: number;
+        };
     };
     responses: {
         /** @description No valid session. */
@@ -287,6 +367,10 @@ export interface components {
         };
     };
     parameters: {
+        /** @description First Madrid business date of the period, included. */
+        FromDate: string;
+        /** @description Last Madrid business date of the period, included. */
+        ToDate: string;
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
         IdempotencyKey: string;
     };
@@ -332,82 +416,146 @@ export interface operations {
     };
     getReportsSummary: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description First Madrid business date of the period, included. */
+                from: components["parameters"]["FromDate"];
+                /** @description Last Madrid business date of the period, included. */
+                to: components["parameters"]["ToDate"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The period's KPIs. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PeriodSummary"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getReportsOrdersByDay: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description First Madrid business date of the period, included. */
+                from: components["parameters"]["FromDate"];
+                /** @description Last Madrid business date of the period, included. */
+                to: components["parameters"]["ToDate"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Orders per day. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrdersByDay"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getReportsTopProducts: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description First Madrid business date of the period, included. */
+                from: components["parameters"]["FromDate"];
+                /** @description Last Madrid business date of the period, included. */
+                to: components["parameters"]["ToDate"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The most ordered variants. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TopProducts"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getReportsPeakHours: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description First Madrid business date of the period, included. */
+                from: components["parameters"]["FromDate"];
+                /** @description Last Madrid business date of the period, included. */
+                to: components["parameters"]["ToDate"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Orders per hour of the day. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PeakHours"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     putReportsChannelTallies: {
@@ -417,17 +565,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelTally"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The stored count. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ChannelTally"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description Invalid body. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postExports: {

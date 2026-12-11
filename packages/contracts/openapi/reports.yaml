@@ -33,78 +33,155 @@ paths:
   /reports/summary:
     get:
       summary: KPIs for a period (orders, sales, % on time)
+      description: |
+        Requires reports.view. from and to are Madrid business dates, both included, at most 366 days
+        apart. Cancelled orders count in orders and cancelled but not in revenue or the average ticket.
+        on_time_pct is the share of orders that were ready by their pickup time, among those that
+        reached ready; null when none did.
       operationId: getReportsSummary
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The period's KPIs.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeriodSummary"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /reports/orders-by-day:
     get:
       summary: Orders per day, App vs Barra y mesa
+      description: Requires reports.view. One row per business date from from to to, zero rows included. Cancelled orders are left out.
       operationId: getReportsOrdersByDay
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Orders per day.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrdersByDay"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /reports/top-products:
     get:
       summary: Lo más pedido
+      description: Requires reports.view. The 10 variants with the most units in orders that were not cancelled, most first.
       operationId: getReportsTopProducts
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The most ordered variants.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TopProducts"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /reports/peak-hours:
     get:
       summary: Horas punta and late orders
+      description: |
+        Requires reports.view. 24 rows, one per Madrid hour the order was placed in. Cancelled orders
+        are left out. late counts orders that were ready after their pickup time.
       operationId: getReportsPeakHours
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Orders per hour of the day.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeakHours"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /reports/channel-tallies:
     put:
       summary: Enter WhatsApp count for App vs WhatsApp
+      description: |
+        Requires reports.view and the CSRF token. Sets the number of orders taken by WhatsApp on one
+        business date; sending it again replaces the count. A date after today answers 422
+        validation_error.
       operationId: putReportsChannelTallies
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelTally"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The stored count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelTally"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: Invalid body.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /exports:
     post:
       summary: Request export (orders CSV, report)
@@ -345,7 +422,184 @@ components:
           type:
             - integer
             - "null"
+    PeriodSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - from
+        - to
+        - orders
+        - cancelled
+        - revenue_cents
+        - average_ticket_cents
+        - on_time_pct
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        orders:
+          type: integer
+          description: Every order of the period, cancelled ones included.
+        cancelled:
+          type: integer
+        revenue_cents:
+          type: integer
+        average_ticket_cents:
+          type:
+            - integer
+            - "null"
+        on_time_pct:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+    OrdersByDay:
+      type: object
+      additionalProperties: false
+      required:
+        - from
+        - to
+        - days
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayOrders"
+    DayOrders:
+      type: object
+      additionalProperties: false
+      required:
+        - business_date
+        - app
+        - bar_and_table
+        - total
+      properties:
+        business_date:
+          type: string
+          format: date
+        app:
+          type: integer
+        bar_and_table:
+          type: integer
+          description: Every channel other than app.
+        total:
+          type: integer
+    TopProducts:
+      type: object
+      additionalProperties: false
+      required:
+        - from
+        - to
+        - products
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        products:
+          type: array
+          maxItems: 10
+          items:
+            $ref: "#/components/schemas/ProductSales"
+    ProductSales:
+      type: object
+      additionalProperties: false
+      required:
+        - variant_id
+        - name
+        - qty
+      properties:
+        variant_id:
+          type: string
+        name:
+          type: string
+          description: The name the order was placed with.
+        qty:
+          type: integer
+    PeakHours:
+      type: object
+      additionalProperties: false
+      required:
+        - from
+        - to
+        - hours
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        hours:
+          type: array
+          minItems: 24
+          maxItems: 24
+          items:
+            $ref: "#/components/schemas/HourLoad"
+    HourLoad:
+      type: object
+      additionalProperties: false
+      required:
+        - hour
+        - orders
+        - late
+      properties:
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        orders:
+          type: integer
+        late:
+          type: integer
+    ChannelTally:
+      type: object
+      additionalProperties: false
+      required:
+        - business_date
+        - channel
+        - count
+      properties:
+        business_date:
+          type: string
+          format: date
+        channel:
+          type: string
+          enum:
+            - whatsapp
+        count:
+          type: integer
+          minimum: 0
+          maximum: 10000
   parameters:
+    FromDate:
+      name: from
+      in: query
+      required: true
+      description: First Madrid business date of the period, included.
+      schema:
+        type: string
+        format: date
+    ToDate:
+      name: to
+      in: query
+      required: true
+      description: Last Madrid business date of the period, included.
+      schema:
+        type: string
+        format: date
     IdempotencyKey:
       name: Idempotency-Key
       in: header
