@@ -493,14 +493,18 @@ paths:
   /shopping-list:
     get:
       summary: Current list (auto from items below minimum)
+      description: Every tracked, active stock item under its minimum, by supplier then name. The quantity to buy starts at minimum minus on hand until staff change it. An item back at its minimum leaves the list and loses its tick. Answers are never cached.
       operationId: getShoppingList
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The shopping list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -508,47 +512,80 @@ paths:
   /shopping-list/items/{id}:
     patch:
       summary: Tick / change quantity
+      description: Ticks a line as bought or changes the quantity to buy. Needs the CSRF header.
       operationId: patchShoppingListItemsById
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
+          description: The stock item id of the line.
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShoppingListLinePatch"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The changed line.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingListLine"
+        "400":
+          description: "validation_error, a bad body."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, the item is not on the list."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /shopping-list/share:
     post:
       summary: Create share link (Compartir lista)
+      description: Asks bp-ops for a share link of kind shopping_list for the venue, valid 7 days. The token is shown once. Needs the CSRF header.
       operationId: postShoppingListShare
       tags:
         - inventory
       x-access: admin:stock.manage
-      x-skeleton: true
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The new link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingListShare"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "502":
+          description: "share_failed, bp-ops did not make the link."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /share/{token}:
     get:
       summary: Read-only shared list
+      description: The current shopping list behind a share link, without stock levels. No sign-in. Answers are never cached.
       operationId: getShareByToken
       tags:
         - inventory
       x-access: pub
-      x-skeleton: true
       parameters:
         - name: token
           in: path
@@ -557,7 +594,23 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The shared list.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SharedShoppingList"
+        "404":
+          description: "not_found, no such link or not a shopping list link."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: "link_expired, the link is past its date."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /stock/lookup-barcode:
     post:
       summary: Find stock item by barcode
@@ -644,6 +697,102 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StockCountLine"
+    ShoppingListLine:
+      type: object
+      additionalProperties: false
+      required:
+        - stock_item_id
+        - name
+        - unit
+        - on_hand_milli
+        - min_level_milli
+        - quantity_milli
+        - bought
+        - supplier_name
+      properties:
+        stock_item_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        unit:
+          $ref: "#/components/schemas/StockUnit"
+        on_hand_milli:
+          type: integer
+        min_level_milli:
+          type: integer
+        quantity_milli:
+          type: integer
+          description: How much to buy, in thousandths of the unit.
+        bought:
+          type: boolean
+        supplier_name:
+          type:
+            - string
+            - "null"
+    ShoppingList:
+      type: object
+      additionalProperties: false
+      required:
+        - lines
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShoppingListLine"
+    ShoppingListLinePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        quantity_milli:
+          type: integer
+          minimum: 1
+          maximum: 1000000000
+        bought:
+          type: boolean
+    ShoppingListShare:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+        - expires_at
+      properties:
+        token:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    SharedShoppingList:
+      type: object
+      additionalProperties: false
+      required:
+        - lines
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - name
+              - unit
+              - quantity_milli
+              - bought
+              - supplier_name
+            properties:
+              name:
+                type: string
+              unit:
+                $ref: "#/components/schemas/StockUnit"
+              quantity_milli:
+                type: integer
+              bought:
+                type: boolean
+              supplier_name:
+                type:
+                  - string
+                  - "null"
     RecipeInput:
       type: object
       additionalProperties: false
@@ -1099,7 +1248,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Inventory API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the inventory service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
