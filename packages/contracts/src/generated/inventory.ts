@@ -67,10 +67,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Movement history (filter item, kind, dates) */
+        /**
+         * Movement history (filter item, kind, dates)
+         * @description Newest first, 50 per page. from and to are dates of the business day in Europe/Madrid, both included.
+         */
         get: operations["getStockMovements"];
         put?: never;
-        /** Entrada / merma / recuento for one item */
+        /**
+         * Entrada / merma / recuento for one item
+         * @description in adds quantity_milli, waste takes it away, count sets the level to quantity_milli (the item counted alone). The movement and the new level are saved together and the movement is never changed. When the level drops under the minimum, stock.low is published. Writes an audit entry.
+         */
         post: operations["postStockMovements"];
         delete?: never;
         options?: never;
@@ -253,6 +259,43 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description in is an Entrada, waste a Merma, count a Recuento of one item.
+         * @enum {string}
+         */
+        StockMovementKind: "in" | "waste" | "count";
+        StockMovementInput: {
+            /** Format: uuid */
+            stock_item_id: string;
+            kind: components["schemas"]["StockMovementKind"];
+            /** @description Thousandths of the item unit. Above zero for in and waste; the counted level for count. */
+            quantity_milli: number;
+            note?: string | null;
+        };
+        StockMovement: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            stock_item_id: string;
+            kind: components["schemas"]["StockMovementKind"];
+            /** @description The change in thousandths of the unit, negative for waste and for a count under the level. */
+            delta_milli: number;
+            on_hand_after_milli: number;
+            note: string | null;
+            staff_id: string;
+            staff_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        StockMovementResult: {
+            movement: components["schemas"]["StockMovement"];
+            item: components["schemas"]["StockItem"];
+        };
+        StockMovementPage: {
+            movements: components["schemas"]["StockMovement"][];
+            /** @description Pass as ?cursor= to get the next page. null on the last page. */
+            next_cursor: string | null;
+        };
         /**
          * @description g for grams, ml for millilitres, unit for whole pieces.
          * @enum {string}
@@ -497,19 +540,36 @@ export interface operations {
     };
     getStockMovements: {
         parameters: {
-            query?: never;
+            query?: {
+                stock_item_id?: string;
+                kind?: components["schemas"]["StockMovementKind"];
+                from?: string;
+                to?: string;
+                cursor?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description One page of movements. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockMovementPage"];
+                };
+            };
+            /** @description validation_error (bad filter or cursor). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -518,21 +578,57 @@ export interface operations {
     postStockMovements: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMovementInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Recorded. The same Idempotency-Key and body answer the same movement again. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockMovementResult"];
+                };
+            };
+            /** @description validation_error (bad item, kind, quantity or note) or bad_request (no Idempotency-Key). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no such item in the venue. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description item_archived, or not_tracked when the item does not track stock. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postStockCounts: {
