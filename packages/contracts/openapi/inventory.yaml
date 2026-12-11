@@ -107,28 +107,92 @@ paths:
   /stock/movements:
     post:
       summary: Entrada / merma / recuento for one item
+      description: "in adds quantity_milli, waste takes it away, count sets the level to quantity_milli (the item counted alone). The movement and the new level are saved together and the movement is never changed. When the level drops under the minimum, stock.low is published. Writes an audit entry."
       operationId: postStockMovements
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockMovementInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: Recorded. The same Idempotency-Key and body answer the same movement again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovementResult"
+        "400":
+          description: validation_error (bad item, kind, quantity or note) or bad_request (no Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such item in the venue."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: item_archived, or not_tracked when the item does not track stock.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     get:
       summary: Movement history (filter item, kind, dates)
+      description: Newest first, 50 per page. from and to are dates of the business day in Europe/Madrid, both included.
       operationId: getStockMovements
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
+      parameters:
+        - name: stock_item_id
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: kind
+          in: query
+          schema:
+            $ref: "#/components/schemas/StockMovementKind"
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: cursor
+          in: query
+          schema:
+            type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: One page of movements.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockMovementPage"
+        "400":
+          description: validation_error (bad filter or cursor).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -349,6 +413,101 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    StockMovementKind:
+      type: string
+      enum:
+        - in
+        - waste
+        - count
+      description: in is an Entrada, waste a Merma, count a Recuento of one item.
+    StockMovementInput:
+      type: object
+      additionalProperties: false
+      required:
+        - stock_item_id
+        - kind
+        - quantity_milli
+      properties:
+        stock_item_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/StockMovementKind"
+        quantity_milli:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+          description: Thousandths of the item unit. Above zero for in and waste; the counted level for count.
+        note:
+          type:
+            - string
+            - "null"
+          maxLength: 200
+    StockMovement:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - stock_item_id
+        - kind
+        - delta_milli
+        - on_hand_after_milli
+        - note
+        - staff_id
+        - staff_name
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        stock_item_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/StockMovementKind"
+        delta_milli:
+          type: integer
+          description: The change in thousandths of the unit, negative for waste and for a count under the level.
+        on_hand_after_milli:
+          type: integer
+        note:
+          type:
+            - string
+            - "null"
+        staff_id:
+          type: string
+        staff_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    StockMovementResult:
+      type: object
+      additionalProperties: false
+      required:
+        - movement
+        - item
+      properties:
+        movement:
+          $ref: "#/components/schemas/StockMovement"
+        item:
+          $ref: "#/components/schemas/StockItem"
+    StockMovementPage:
+      type: object
+      additionalProperties: false
+      required:
+        - movements
+        - next_cursor
+      properties:
+        movements:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockMovement"
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
     StockUnit:
       type: string
       enum:
@@ -609,7 +768,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Inventory API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the inventory service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
