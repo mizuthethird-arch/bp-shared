@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.36.0
+
+### Minor Changes
+
+- T130: cash and card-terminal payments in payments. POST /orders/{id}/payments records a payment in whole cents with an Idempotency-Key (cash may send tendered_cents for the change) and GET /orders/{id}/payments lists the payments of an order with the paid total, both with payments.collect. payments.yaml moves to 0.2.0.
+
 ## 0.35.0
 
 ### Minor Changes
