@@ -93,8 +93,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start a full count (Hacer recuento) */
+        /**
+         * Start a full count (Hacer recuento)
+         * @description Opens the count of every tracked, not archived item, each line with the level at this moment as expected_milli. One open count per venue. Writes an audit entry.
+         */
         post: operations["postStockCounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stock/counts/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The open count */
+        get: operations["getStockCountsCurrent"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -109,7 +129,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Enter counted quantities */
+        /**
+         * Enter counted quantities
+         * @description Sets counted_milli of the given lines; lines not sent keep their value, so the same body sent twice leaves the same state.
+         */
         put: operations["putStockCountsByIdLines"];
         post?: never;
         delete?: never;
@@ -127,7 +150,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Close count → adjustment movements */
+        /**
+         * Close count → adjustment movements
+         * @description Writes one count movement per line whose counted quantity differs from expected. Movements recorded while the count was open stay on top, so the level ends at counted plus those movements. Publishes stock.low when a level drops under its minimum. Writes an audit entry.
+         */
         post: operations["postStockCountsByIdClose"];
         delete?: never;
         options?: never;
@@ -259,6 +285,42 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        StockCountLine: {
+            /** Format: uuid */
+            stock_item_id: string;
+            name: string;
+            unit: components["schemas"]["StockUnit"];
+            /** @description The level when the count started. */
+            expected_milli: number;
+            /** @description null until counted. */
+            counted_milli: number | null;
+            /** @description counted_milli minus expected_milli; null until counted. */
+            delta_milli: number | null;
+        };
+        StockCount: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "open" | "closed";
+            /** Format: date-time */
+            started_at: string;
+            started_by: string;
+            /** Format: date-time */
+            closed_at: string | null;
+            closed_by: string | null;
+            lines: components["schemas"]["StockCountLine"][];
+        };
+        StockCountLinesInput: {
+            lines: {
+                /** Format: uuid */
+                stock_item_id: string;
+                counted_milli: number;
+            }[];
+        };
+        StockCountCloseInput: {
+            /** @description true closes without touching the lines that were not counted. */
+            skip_uncounted?: boolean;
+        };
         /**
          * @description in is an Entrada, waste a Merma, count a Recuento of one item.
          * @enum {string}
@@ -640,15 +702,57 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Started. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description count_open, another count is open. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getStockCountsCurrent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The open count with its lines. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no count is open. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     putStockCountsByIdLines: {
@@ -660,17 +764,59 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountLinesInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The count with the new quantities. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            /** @description validation_error, bad lines. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no such count. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description count_closed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description unknown_line, an item is not part of the count. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postStockCountsByIdClose: {
@@ -682,17 +828,59 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockCountCloseInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Closed. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockCount"];
+                };
+            };
+            /** @description validation_error, bad body. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no such count. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description count_closed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description lines_missing, some lines are not counted and skip_uncounted is not true. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     putProductsByIdRecipe: {
