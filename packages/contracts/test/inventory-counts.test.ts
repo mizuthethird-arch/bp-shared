@@ -18,6 +18,7 @@ type Operation = {
   responses: Record<string, { content?: Record<string, { schema?: { $ref?: string } }> }>;
 };
 type Spec = {
+  info: { version: string };
   paths: Record<string, Record<string, Operation>>;
   components: { schemas: Record<string, Schema> };
 };
@@ -85,5 +86,9 @@ describe('inventory T142 stock counts', () => {
       'counted_milli',
       'delta_milli',
     ]);
+  });
+
+  it('raises the inventory contract to 0.4.0', () => {
+    expect(inventory.info.version).toBe('0.4.0');
   });
 });

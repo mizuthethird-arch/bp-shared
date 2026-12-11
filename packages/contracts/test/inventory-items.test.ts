@@ -111,8 +111,8 @@ describe('inventory T140 stock items and suppliers', () => {
     expect(input.properties?.['notes']?.maxLength).toBe(500);
   });
 
-  it('keeps T142 to T144 as skeletons', () => {
-    expect(op('/stock/counts', 'post')['x-skeleton']).toBe(true);
+  it('keeps T143 and T144 as skeletons', () => {
+    expect(op('/products/{id}/recipe', 'put')['x-skeleton']).toBe(true);
     expect(op('/shopping-list', 'get')['x-skeleton']).toBe(true);
   });
 

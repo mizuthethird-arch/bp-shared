@@ -83,8 +83,4 @@ describe('inventory T141 stock movements', () => {
     expect(page.required).toEqual(['movements', 'next_cursor']);
     expect(page.properties?.['movements']?.items?.$ref).toBe(ref('StockMovement'));
   });
-
-  it('raises the inventory contract to 0.3.0', () => {
-    expect(inventory.info.version).toBe('0.3.0');
-  });
 });
