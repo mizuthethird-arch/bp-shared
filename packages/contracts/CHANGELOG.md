@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.41.0
+
+### Minor Changes
+
+- T144: shopping list in inventory. GET /shopping-list lists tracked items under their minimum with the quantity to buy and a bought tick, PATCH /shopping-list/items/{id} ticks a line or changes its quantity, POST /shopping-list/share makes a 7 day read-only link through bp-ops (502 share_failed), and the public GET /share/{token} shows the list without stock levels (404, 410 link_expired). inventory.yaml moves to 0.6.0.
+
 ## 0.40.0
 
 ### Minor Changes
