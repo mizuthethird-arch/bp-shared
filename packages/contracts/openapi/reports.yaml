@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Reports API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the reports service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -185,18 +185,44 @@ paths:
   /exports:
     post:
       summary: Request export (orders CSV, report)
+      description: |
+        Requires reports.view and the CSRF token. Builds the CSV of one report for a period of Madrid
+        business dates (orders: one row per order, no customer data; products: units per variant;
+        peak_hours: orders and late orders per hour), stores it through ops and answers with a signed
+        download link. from and to follow the period rules of the report routes.
       operationId: postExports
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportRequest"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The export is stored and can be downloaded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportReady"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: Unknown kind or bad period (validation_error), or more than 366 days (range_too_long).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: The file could not be stored (unavailable).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /exports/{id}:
     get:
       summary: Export status + short-lived download URL
@@ -570,6 +596,52 @@ components:
           type: integer
         late:
           type: integer
+    ExportRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - from
+        - to
+      properties:
+        kind:
+          type: string
+          enum:
+            - orders
+            - products
+            - peak_hours
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    ExportReady:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - status
+        - url
+        - expires_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        status:
+          type: string
+          enum:
+            - ready
+        url:
+          type: string
+          format: uri
+          description: Signed link to the CSV, valid 15 minutes.
+        expires_at:
+          type: string
+          format: date-time
     ChannelTally:
       type: object
       additionalProperties: false

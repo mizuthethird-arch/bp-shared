@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.33.0
+
+### Minor Changes
+
+- T122: POST /exports takes { kind: orders | products | peak_hours, from, to } and answers 201 ExportReady with a signed download link; 422 for a bad body or period, 503 when the file cannot be stored. reports.yaml moves to 0.3.0.
+
 ## 0.32.0
 
 ### Minor Changes
