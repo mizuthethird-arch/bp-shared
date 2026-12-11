@@ -65,7 +65,7 @@ paths:
   /reports/orders-by-day:
     get:
       summary: Orders per day, App vs Barra y mesa
-      description: Requires reports.view. One row per business date from from to to, zero rows included. Cancelled orders are left out.
+      description: Requires reports.view. One row per business date from from to to, zero rows included, with the WhatsApp count entered for it. Cancelled orders are left out.
       operationId: getReportsOrdersByDay
       tags:
         - reports
@@ -483,6 +483,7 @@ components:
         - app
         - bar_and_table
         - total
+        - whatsapp
       properties:
         business_date:
           type: string
@@ -494,6 +495,11 @@ components:
           description: Every channel other than app.
         total:
           type: integer
+        whatsapp:
+          type:
+            - integer
+            - "null"
+          description: The WhatsApp count entered for the day; null when none was entered.
     TopProducts:
       type: object
       additionalProperties: false

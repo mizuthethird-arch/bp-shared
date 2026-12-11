@@ -54,7 +54,7 @@ export interface paths {
         };
         /**
          * Orders per day, App vs Barra y mesa
-         * @description Requires reports.view. One row per business date from from to to, zero rows included. Cancelled orders are left out.
+         * @description Requires reports.view. One row per business date from from to to, zero rows included, with the WhatsApp count entered for it. Cancelled orders are left out.
          */
         get: operations["getReportsOrdersByDay"];
         put?: never;
@@ -312,6 +312,8 @@ export interface components {
             /** @description Every channel other than app. */
             bar_and_table: number;
             total: number;
+            /** @description The WhatsApp count entered for the day; null when none was entered. */
+            whatsapp: number | null;
         };
         TopProducts: {
             /** Format: date */
