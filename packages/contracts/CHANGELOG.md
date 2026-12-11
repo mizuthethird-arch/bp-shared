@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.40.0
+
+### Minor Changes
+
+- T143: recipes in inventory. GET /products/{id}/recipe answers the stock deduction of a dish per variant, PUT /products/{id}/recipe replaces it with product_name and up to 50 lines in thousandths (422 unknown_item for an item of another venue or archived, 400 for the same item twice in one variant). inventory.yaml moves to 0.5.0.
+
 ## 0.39.0
 
 ### Minor Changes
