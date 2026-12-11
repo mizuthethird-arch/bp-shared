@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.32.0
+
+### Minor Changes
+
+- T121: GET /reports/summary, /reports/orders-by-day, /reports/top-products and /reports/peak-hours take from and to and answer exact bodies (orders by day carries each day's WhatsApp count); PUT /reports/channel-tallies stores the WhatsApp count of a day. The routes were skeletons with no consumer, so reports.yaml moves to 0.2.0.
+
 ## 0.31.0
 
 ### Minor Changes
