@@ -282,6 +282,126 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /announcements:
+    get:
+      summary: Announcements switched on that have not ended, newest first, for the public site
+      operationId: getAnnouncements
+      tags:
+        - content
+      x-access: pub
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementList"
+    post:
+      summary: Create an announcement
+      operationId: postAnnouncements
+      tags:
+        - content
+      x-access: admin:content.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementInput"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: validation_error, the body is not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /announcements/{id}:
+    patch:
+      summary: Change an announcement, or switch it on or off
+      operationId: patchAnnouncementsById
+      tags:
+        - content
+      x-access: admin:content.manage
+      parameters:
+        - $ref: "#/components/parameters/AnnouncementId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementPatch"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found, no such announcement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: validation_error, the body is not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      summary: Delete an announcement
+      operationId: deleteAnnouncementsById
+      tags:
+        - content
+      x-access: admin:content.manage
+      parameters:
+        - $ref: "#/components/parameters/AnnouncementId"
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found, no such announcement.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /content/announcements:
+    get:
+      summary: Every announcement for the panel, newest first
+      operationId: getContentAnnouncements
+      tags:
+        - content
+      x-access: admin:content.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnnouncementList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /media/uploads:
     post:
       summary: Signed upload URL for images
@@ -613,6 +733,91 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PageVersion"
+    AnnouncementInput:
+      type: object
+      additionalProperties: false
+      required:
+        - text_es
+        - text_gl
+      properties:
+        text_es:
+          type: string
+          minLength: 1
+          maxLength: 160
+        text_gl:
+          type: string
+          minLength: 1
+          maxLength: 160
+        active:
+          type: boolean
+          description: false when left out.
+        ends_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: The announcement stops showing at this time. null keeps it until it is switched off.
+    AnnouncementPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        text_es:
+          type: string
+          minLength: 1
+          maxLength: 160
+        text_gl:
+          type: string
+          minLength: 1
+          maxLength: 160
+        active:
+          type: boolean
+        ends_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    Announcement:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - text_es
+        - text_gl
+        - active
+        - ends_at
+        - updated_by
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        text_es:
+          type: string
+        text_gl:
+          type: string
+        active:
+          type: boolean
+        ends_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        updated_by:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+    AnnouncementList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Announcement"
     Health:
       type: object
       required:
@@ -669,6 +874,13 @@ components:
       schema:
         type: string
         format: uuid
+    AnnouncementId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     PageSlug:
       name: slug
       in: path
@@ -705,7 +917,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Content API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
