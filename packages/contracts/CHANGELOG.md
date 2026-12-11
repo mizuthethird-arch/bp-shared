@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.39.0
+
+### Minor Changes
+
+- T142: full stock counts in inventory. POST /stock/counts opens a count of every tracked item with the level as expected_milli (409 count_open), GET /stock/counts/current answers the open count, PUT /stock/counts/{id}/lines sets counted quantities in batches, POST /stock/counts/{id}/close writes one count movement per differing line (422 lines_missing unless skip_uncounted, 409 count_closed). inventory.yaml moves to 0.4.0.
+
 ## 0.38.0
 
 ### Minor Changes

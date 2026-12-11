@@ -200,60 +200,164 @@ paths:
   /stock/counts:
     post:
       summary: Start a full count (Hacer recuento)
+      description: Opens the count of every tracked, not archived item, each line with the level at this moment as expected_milli. One open count per venue. Writes an audit entry.
       operationId: postStockCounts
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: "Started."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockCount"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "count_open, another count is open."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /stock/counts/current:
+    get:
+      summary: The open count
+      operationId: getStockCountsCurrent
+      tags:
+        - inventory
+      x-access: admin:stock.adjust
+      responses:
+        "200":
+          description: "The open count with its lines."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockCount"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no count is open."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /stock/counts/{id}/lines:
     put:
       summary: Enter counted quantities
+      description: Sets counted_milli of the given lines; lines not sent keep their value, so the same body sent twice leaves the same state.
       operationId: putStockCountsByIdLines
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockCountLinesInput"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: "The count with the new quantities."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockCount"
+        "400":
+          description: "validation_error, bad lines."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such count."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "count_closed."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "unknown_line, an item is not part of the count."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /stock/counts/{id}/close:
     post:
       summary: Close count → adjustment movements
+      description: Writes one count movement per line whose counted quantity differs from expected. Movements recorded while the count was open stay on top, so the level ends at counted plus those movements. Publishes stock.low when a level drops under its minimum. Writes an audit entry.
       operationId: postStockCountsByIdClose
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockCountCloseInput"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: "Closed."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockCount"
+        "400":
+          description: "validation_error, bad body."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such count."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "count_closed."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "lines_missing, some lines are not counted and skip_uncounted is not true."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /products/{id}/recipe:
     put:
       summary: Set stock deduction per variant (e.g. 250 g pulpo)
@@ -413,6 +517,106 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    StockCountLine:
+      type: object
+      additionalProperties: false
+      required:
+        - stock_item_id
+        - name
+        - unit
+        - expected_milli
+        - counted_milli
+        - delta_milli
+      properties:
+        stock_item_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        unit:
+          $ref: "#/components/schemas/StockUnit"
+        expected_milli:
+          type: integer
+          description: The level when the count started.
+        counted_milli:
+          type:
+            - integer
+            - "null"
+          description: null until counted.
+        delta_milli:
+          type:
+            - integer
+            - "null"
+          description: counted_milli minus expected_milli; null until counted.
+    StockCount:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - status
+        - started_at
+        - started_by
+        - closed_at
+        - closed_by
+        - lines
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - open
+            - closed
+        started_at:
+          type: string
+          format: date-time
+        started_by:
+          type: string
+        closed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        closed_by:
+          type:
+            - string
+            - "null"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockCountLine"
+    StockCountLinesInput:
+      type: object
+      additionalProperties: false
+      required:
+        - lines
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - stock_item_id
+              - counted_milli
+            properties:
+              stock_item_id:
+                type: string
+                format: uuid
+              counted_milli:
+                type: integer
+                minimum: 0
+                maximum: 1000000000
+    StockCountCloseInput:
+      type: object
+      additionalProperties: false
+      properties:
+        skip_uncounted:
+          type: boolean
+          description: true closes without touching the lines that were not counted.
     StockMovementKind:
       type: string
       enum:
@@ -768,7 +972,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Inventory API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the inventory service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
