@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.38.0
+
+### Minor Changes
+
+- T141: stock movements in inventory. POST /stock/movements records an Entrada (in), Merma (waste) or Recuento (count) of one item with an Idempotency-Key and answers the movement with the item, 409 item_archived or not_tracked; GET /stock/movements lists them newest first, filtered by item, kind and business dates, with a cursor (stock.adjust). inventory.yaml moves to 0.3.0.
+
 ## 0.37.0
 
 ### Minor Changes
