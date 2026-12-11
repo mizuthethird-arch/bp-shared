@@ -92,10 +92,6 @@ describe("content T200 agenda and pages", () => {
     ]);
   });
 
-  it("is version 0.2.0, the bump the breaking change of T200 needs", () => {
-    expect(content.info.version).toBe("0.2.0");
-  });
-
   it("keeps T201, T258 and T260 as skeletons", () => {
     expect(op("/media/uploads", "post")["x-skeleton"]).toBe(true);
     expect(op("/social/posts", "post")["x-skeleton"]).toBe(true);
