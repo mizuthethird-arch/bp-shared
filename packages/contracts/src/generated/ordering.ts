@@ -388,10 +388,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/orders/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every order with its lines, for the reports rebuild
+         * @description For a service token with the orders.history scope only; a staff cookie gets 403. Pages through
+         *     every order that is not a demo order, ordered by id. Pass next_cursor as after for the next page;
+         *     it is null on the last page. Voided lines are left out.
+         */
+        get: operations["getInternalOrdersHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        OrderHistoryPage: {
+            orders: components["schemas"]["OrderHistoryEntry"][];
+            next_cursor: string | null;
+        };
+        OrderHistoryEntry: {
+            order_id: string;
+            venue_id: string;
+            number: string;
+            /** Format: date */
+            business_date: string;
+            channel: string;
+            status: string;
+            total_cents: number;
+            /** Format: date-time */
+            placed_at: string;
+            /** Format: date-time */
+            pickup_at: string | null;
+            /** Format: date-time */
+            ready_at: string | null;
+            items: {
+                variant_id: string;
+                name: string;
+                qty: number;
+            }[];
+        };
         CartLine: {
             variant_id: string;
             qty: number;
@@ -1573,6 +1620,43 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getInternalOrdersHistory: {
+        parameters: {
+            query?: {
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of orders. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderHistoryPage"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without orders.history. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
 }

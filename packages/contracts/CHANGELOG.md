@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.34.0
+
+### Minor Changes
+
+- T127: GET /internal/orders/history (service token with orders.history) pages through every non-demo order with its lines, for the reports rebuild. ordering.yaml moves to 0.7.0.
+
 ## 0.33.0
 
 ### Minor Changes
