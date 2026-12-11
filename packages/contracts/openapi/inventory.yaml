@@ -2,14 +2,18 @@ paths:
   /stock:
     get:
       summary: Inventory with levels, minimums, ‘used in’
+      description: Every stock item of the venue with its level, minimum and the dishes that use it, archived items last. Answers are never cached.
       operationId: getStock
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The stock items, by name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -17,39 +21,89 @@ paths:
   /stock/items:
     post:
       summary: Create stock item
+      description: A new item starts with nothing on hand; stock comes in through movements (T141). Writes an audit entry.
       operationId: postStockItems
       tags:
         - inventory
       x-access: admin:stock.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockItemInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItem"
+        "400":
+          description: validation_error (bad name, unit, minimum or supplier).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "duplicate_name, another item of the venue has this name."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /stock/items/{id}:
     patch:
       summary: Edit unit, minimum, tracking
+      description: Changes the fields sent. archived true hides the item from the shopping list and counts, false brings it back. Writes an audit entry.
       operationId: patchStockItemsById
       tags:
         - inventory
       x-access: admin:stock.manage
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StockItemPatch"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The item as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItem"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such item in the venue."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: duplicate_name, or unit_locked when the unit of an item with movements changes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /stock/movements:
     post:
       summary: Entrada / merma / recuento for one item
@@ -164,10 +218,13 @@ paths:
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The suppliers of the venue, by name.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -178,14 +235,35 @@ paths:
       tags:
         - inventory
       x-access: admin:stock.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+        "400":
+          description: validation_error (bad name, phone or email).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "duplicate_name, another supplier of the venue has this name."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /shopping-list:
     get:
       summary: Current list (auto from items below minimum)
@@ -271,6 +349,192 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    StockUnit:
+      type: string
+      enum:
+        - g
+        - ml
+        - unit
+      description: g for grams, ml for millilitres, unit for whole pieces.
+    StockItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - unit
+        - on_hand_milli
+        - min_level_milli
+        - below_min
+        - tracking
+        - supplier_id
+        - used_in
+        - archived_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        unit:
+          type: string
+          enum:
+            - g
+            - ml
+            - unit
+        on_hand_milli:
+          type: integer
+          description: Quantity on hand in thousandths of the unit (250 g is 250000). Can go below zero.
+        min_level_milli:
+          type: integer
+          minimum: 0
+        below_min:
+          type: boolean
+          description: True when on_hand_milli is under min_level_milli.
+        tracking:
+          type: boolean
+          description: False for items that are never deducted or counted.
+        supplier_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        used_in:
+          type: array
+          description: Names of the dishes whose recipe uses this item.
+          items:
+            type: string
+        archived_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    StockList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StockItem"
+    StockItemInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - unit
+        - min_level_milli
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        unit:
+          $ref: "#/components/schemas/StockUnit"
+        min_level_milli:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+        tracking:
+          type: boolean
+          default: true
+        supplier_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+    StockItemPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        unit:
+          $ref: "#/components/schemas/StockUnit"
+        min_level_milli:
+          type: integer
+          minimum: 0
+          maximum: 1000000000
+        tracking:
+          type: boolean
+        supplier_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        archived:
+          type: boolean
+    Supplier:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - phone
+        - email
+        - notes
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type:
+            - string
+            - "null"
+        email:
+          type:
+            - string
+            - "null"
+        notes:
+          type:
+            - string
+            - "null"
+        created_at:
+          type: string
+          format: date-time
+    SupplierList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Supplier"
+    SupplierInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        phone:
+          type: string
+          pattern: ^\+?[0-9 ]{6,20}$
+          description: Digits and spaces, with an optional leading +.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        notes:
+          type: string
+          maxLength: 500
     Health:
       type: object
       required:
@@ -345,7 +609,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Inventory API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the inventory service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
