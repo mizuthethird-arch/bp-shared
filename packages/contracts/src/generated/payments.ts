@@ -41,9 +41,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Payments of one order, oldest first, with the paid total */
+        get: operations["getOrdersByIdPayments"];
         put?: never;
-        /** Record payment: cash or card terminal */
+        /**
+         * Record payment: cash or card terminal
+         * @description The bar charges at pickup. The card terminal is not integrated, so its amount is typed by hand. Writes payment.succeeded and an audit entry in the same transaction.
+         */
         post: operations["postOrdersByIdPayments"];
         delete?: never;
         options?: never;
@@ -258,6 +262,39 @@ export interface components {
         };
         /** @description Amount in euro cents (integer, never decimals). */
         Money: number;
+        /** @enum {string} */
+        PaymentMethod: "cash" | "card_terminal";
+        PaymentInput: {
+            method: components["schemas"]["PaymentMethod"];
+            /** @description Euro cents charged, at most 10,000 euros. */
+            amount_cents: number;
+            /** @description Cash only. What the customer handed over; never less than amount_cents. Defaults to amount_cents. */
+            tendered_cents?: number;
+        };
+        Payment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            method: components["schemas"]["PaymentMethod"];
+            amount_cents: components["schemas"]["Money"];
+            /** @description Cash handed over; null for the card terminal. */
+            tendered_cents: number | null;
+            change_cents: components["schemas"]["Money"];
+            /** @enum {string} */
+            status: "succeeded";
+            /** @description Staff member who took the payment. */
+            taken_by: string;
+            taken_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        OrderPayments: {
+            /** Format: uuid */
+            order_id: string;
+            paid_cents: components["schemas"]["Money"];
+            items: components["schemas"]["Payment"][];
+        };
         CursorPage: {
             items: unknown[];
             /** @description Pass as ?cursor= to get the next page. null on the last page. */
@@ -283,8 +320,18 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description not_found (the order id is not a UUID). */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
+        OrderId: string;
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
         IdempotencyKey: string;
     };
@@ -334,26 +381,79 @@ export interface operations {
             };
         };
     };
-    postOrdersByIdPayments: {
+    getOrdersByIdPayments: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                id: components["parameters"]["OrderId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The payments of the order. An order without payments gives an empty list. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OrderPayments"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    postOrdersByIdPayments: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentInput"];
+            };
+        };
+        responses: {
+            /** @description Recorded. The same Idempotency-Key and body answer the same payment again. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Payment"];
+                };
+            };
+            /** @description validation_error (bad amount, method or tendered cash) or bad_request (no Idempotency-Key). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description idempotency_key_reused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postOrdersByIdSplit: {
