@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.37.0
+
+### Minor Changes
+
+- T140: stock items and suppliers in inventory. GET /stock lists every item with its level, minimum, below_min and the dishes that use it (stock.adjust); POST /stock/items and PATCH /stock/items/{id} create and edit items with quantities in thousandths of the unit, answering 409 duplicate_name or unit_locked (stock.manage); GET /suppliers (stock.adjust) and POST /suppliers (stock.manage). inventory.yaml moves to 0.2.0.
+
 ## 0.36.0
 
 ### Minor Changes

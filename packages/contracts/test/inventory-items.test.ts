@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+import { loadYaml } from './specs.js';
+
+type Schema = {
+  type?: string | string[];
+  required?: string[];
+  additionalProperties?: boolean;
+  minProperties?: number;
+  enum?: string[];
+  maxLength?: number;
+  minimum?: number;
+  maximum?: number;
+  properties?: Record<string, Schema>;
+  items?: Schema & { $ref?: string };
+};
+type Operation = {
+  'x-access': string;
+  'x-skeleton'?: boolean;
+  requestBody?: { content: Record<string, { schema: { $ref?: string } }> };
+  responses: Record<string, { content?: Record<string, { schema?: { $ref?: string } }> }>;
+};
+type Spec = {
+  info: { version: string };
+  paths: Record<string, Record<string, Operation>>;
+  components: { schemas: Record<string, Schema> };
+};
+
+const inventory = loadYaml('openapi/inventory.yaml') as unknown as Spec;
+const schemas = inventory.components.schemas;
+const op = (path: string, method: string) => inventory.paths[path]?.[method] as Operation;
+const answer = (operation: Operation, status: string) =>
+  operation.responses[status]?.content?.['application/json']?.schema?.$ref;
+const body = (operation: Operation) => operation.requestBody?.content['application/json']?.schema.$ref;
+const ref = (name: string) => `#/components/schemas/${name}`;
+
+describe('inventory T140 stock items and suppliers', () => {
+  const routes: [string, string, string][] = [
+    ['/stock', 'get', 'admin:stock.adjust'],
+    ['/stock/items', 'post', 'admin:stock.manage'],
+    ['/stock/items/{id}', 'patch', 'admin:stock.manage'],
+    ['/suppliers', 'get', 'admin:stock.adjust'],
+    ['/suppliers', 'post', 'admin:stock.manage'],
+  ];
+
+  it.each(routes)('%s %s is specified with its access', (path, method, access) => {
+    expect(op(path, method)['x-skeleton']).toBeUndefined();
+    expect(op(path, method)['x-access']).toBe(access);
+  });
+
+  it('answers the stock list and one item', () => {
+    expect(answer(op('/stock', 'get'), '200')).toBe(ref('StockList'));
+    expect(schemas['StockList']?.properties?.['items']?.items?.$ref).toBe(ref('StockItem'));
+    expect(body(op('/stock/items', 'post'))).toBe(ref('StockItemInput'));
+    expect(answer(op('/stock/items', 'post'), '201')).toBe(ref('StockItem'));
+    expect(body(op('/stock/items/{id}', 'patch'))).toBe(ref('StockItemPatch'));
+    expect(answer(op('/stock/items/{id}', 'patch'), '200')).toBe(ref('StockItem'));
+  });
+
+  it('answers 400, 404 and 409 on the item writes', () => {
+    expect(answer(op('/stock/items', 'post'), '400')).toBe(ref('Error'));
+    expect(answer(op('/stock/items', 'post'), '409')).toBe(ref('Error'));
+    expect(answer(op('/stock/items/{id}', 'patch'), '404')).toBe(ref('Error'));
+    expect(answer(op('/stock/items/{id}', 'patch'), '409')).toBe(ref('Error'));
+  });
+
+  it('keeps the stock item exact, with quantities in thousandths of the unit', () => {
+    const item = schemas['StockItem'] as Schema;
+    expect(item.additionalProperties).toBe(false);
+    expect(item.required).toEqual([
+      'id',
+      'name',
+      'unit',
+      'on_hand_milli',
+      'min_level_milli',
+      'below_min',
+      'tracking',
+      'supplier_id',
+      'used_in',
+      'archived_at',
+      'updated_at',
+    ]);
+    expect(item.properties?.['unit']?.enum).toEqual(['g', 'ml', 'unit']);
+    expect(item.properties?.['on_hand_milli']?.type).toBe('integer');
+    expect(item.properties?.['used_in']?.type).toBe('array');
+  });
+
+  it('takes a new item with a name, a unit and a minimum, and an edit of at least one field', () => {
+    const input = schemas['StockItemInput'] as Schema;
+    expect(input.additionalProperties).toBe(false);
+    expect(input.required).toEqual(['name', 'unit', 'min_level_milli']);
+    expect(input.properties?.['name']?.maxLength).toBe(80);
+    expect(input.properties?.['min_level_milli']?.minimum).toBe(0);
+    const patch = schemas['StockItemPatch'] as Schema;
+    expect(patch.additionalProperties).toBe(false);
+    expect(patch.minProperties).toBe(1);
+    expect(Object.keys(patch.properties ?? {}).sort()).toEqual(
+      ['archived', 'min_level_milli', 'name', 'supplier_id', 'tracking', 'unit'].sort(),
+    );
+  });
+
+  it('answers suppliers as a list and one supplier', () => {
+    expect(answer(op('/suppliers', 'get'), '200')).toBe(ref('SupplierList'));
+    expect(body(op('/suppliers', 'post'))).toBe(ref('SupplierInput'));
+    expect(answer(op('/suppliers', 'post'), '201')).toBe(ref('Supplier'));
+    expect(answer(op('/suppliers', 'post'), '409')).toBe(ref('Error'));
+    const supplier = schemas['Supplier'] as Schema;
+    expect(supplier.additionalProperties).toBe(false);
+    expect(supplier.required).toEqual(['id', 'name', 'phone', 'email', 'notes', 'created_at']);
+    const input = schemas['SupplierInput'] as Schema;
+    expect(input.required).toEqual(['name']);
+    expect(input.properties?.['notes']?.maxLength).toBe(500);
+  });
+
+  it('keeps T141 to T144 as skeletons', () => {
+    expect(op('/stock/movements', 'post')['x-skeleton']).toBe(true);
+    expect(op('/stock/counts', 'post')['x-skeleton']).toBe(true);
+    expect(op('/shopping-list', 'get')['x-skeleton']).toBe(true);
+  });
+
+  it('raises the inventory contract to 0.2.0', () => {
+    expect(inventory.info.version).toBe('0.2.0');
+  });
+});
