@@ -848,8 +848,55 @@ paths:
           description: No valid service token.
         "403":
           description: A staff cookie, or a token without orders.history.
+  /internal/orders/{id}/total:
+    get:
+      summary: Venue and total of one order, for the payments overpay check
+      description: |
+        For a service token with the orders.total scope only; a staff cookie gets 403. Demo orders count
+        as found. An id that is not a UUID gives 404 like an unknown order. Never cached.
+      operationId: getInternalOrdersByIdTotal
+      tags:
+        - ordering
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The order total.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderTotal"
+        "401":
+          description: No valid service token.
+        "403":
+          description: A staff cookie, or a token without orders.total.
+        "404":
+          description: not_found (unknown order or id that is not a UUID).
 components:
   schemas:
+    OrderTotal:
+      type: object
+      additionalProperties: false
+      required:
+        - order_id
+        - venue_id
+        - total_cents
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        venue_id:
+          type: string
+          format: uuid
+        total_cents:
+          type: integer
+          minimum: 0
     OrderHistoryPage:
       type: object
       additionalProperties: false

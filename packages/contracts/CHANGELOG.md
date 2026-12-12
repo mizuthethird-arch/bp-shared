@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.42.0
+
+### Minor Changes
+
+- Add the internal order total route and document the overpay answers of the payments record route.
+
 ## 0.41.0
 
 ### Minor Changes

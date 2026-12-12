@@ -410,10 +410,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/orders/{id}/total": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Venue and total of one order, for the payments overpay check
+         * @description For a service token with the orders.total scope only; a staff cookie gets 403. Demo orders count
+         *     as found. An id that is not a UUID gives 404 like an unknown order. Never cached.
+         */
+        get: operations["getInternalOrdersByIdTotal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        OrderTotal: {
+            /** Format: uuid */
+            order_id: string;
+            /** Format: uuid */
+            venue_id: string;
+            total_cents: number;
+        };
         OrderHistoryPage: {
             orders: components["schemas"]["OrderHistoryEntry"][];
             next_cursor: string | null;
@@ -1652,6 +1680,49 @@ export interface operations {
             };
             /** @description A staff cookie, or a token without orders.history. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getInternalOrdersByIdTotal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order total. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderTotal"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without orders.total. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_found (unknown order or id that is not a UUID). */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

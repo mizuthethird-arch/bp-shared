@@ -444,9 +444,26 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            /** @description idempotency_key_reused. */
+            /** @description not_found (unknown order, an order of another venue, or an id that is not a UUID). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description idempotency_key_reused, or validation_error because the payment would take the paid amount above the order total. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description order_total_unavailable (the order total could not be verified, nothing was recorded). */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
