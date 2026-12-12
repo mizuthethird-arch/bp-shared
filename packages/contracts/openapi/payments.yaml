@@ -89,9 +89,19 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          $ref: "#/components/responses/NotFound"
+          description: not_found (unknown order, an order of another venue, or an id that is not a UUID).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
-          description: idempotency_key_reused.
+          description: idempotency_key_reused, or validation_error because the payment would take the paid amount above the order total.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: order_total_unavailable (the order total could not be verified, nothing was recorded).
           content:
             application/json:
               schema:
