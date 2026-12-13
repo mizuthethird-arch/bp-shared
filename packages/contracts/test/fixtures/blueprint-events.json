@@ -201,6 +201,8 @@
   "payloadKeys": [
    "refund_id",
    "payment_id",
+   "order_id",
+   "method",
    "amount_cents"
   ]
  },

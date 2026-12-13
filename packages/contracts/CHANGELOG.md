@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.44.0
+
+### Minor Changes
+
+- Document POST /payments/{id}/refunds, the refunded_cents of a payment and an order, and the order, method and refund id of payment.refunded.
+
 ## 0.43.0
 
 ### Minor Changes

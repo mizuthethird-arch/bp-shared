@@ -285,25 +285,60 @@ paths:
                 $ref: "#/components/schemas/Error"
   /payments/{id}/refunds:
     post:
-      summary: Refund (online via provider; cash recorded)
+      summary: Refund a cash or card-terminal payment, in full or in part
+      description: Only the owner (payments.refund). The refunds of a payment never add up to more than it was paid, even when two requests arrive at once. A staff member who signed in with a PIN must have done so in the last 5 minutes. Writes payment.refunded and an audit entry in the same transaction. A refund never reopens the order for another payment.
       operationId: postPaymentsByIdRefunds
       tags:
         - payments
       x-access: admin:payments.refund
-      x-skeleton: true
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: "#/components/parameters/PaymentId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefundInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: Recorded. The same Idempotency-Key and body answer the same refund again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Refund"
+        "400":
+          description: validation_error (bad amount or reason) or bad_request (no Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          description: forbidden (no payments.refund) or reauth_required (a PIN session older than 5 minutes).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: not_found (unknown payment, a payment of another venue, or an id that is not a UUID).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: provider_refund_unavailable (online refunds come with online payments).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: idempotency_key_reused, or validation_error because the refund is above what is left to refund of the payment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /shifts/current:
     get:
       summary: Current shift totals by method
@@ -497,6 +532,7 @@ components:
         - tendered_cents
         - change_cents
         - status
+        - refunded_cents
         - split_part_id
         - taken_by
         - taken_by_name
@@ -523,6 +559,9 @@ components:
           type: string
           enum:
             - succeeded
+        refunded_cents:
+          $ref: "#/components/schemas/Money"
+          description: What has been given back of this payment so far.
         split_part_id:
           type:
             - string
@@ -537,12 +576,64 @@ components:
         created_at:
           type: string
           format: date-time
+    RefundInput:
+      type: object
+      additionalProperties: false
+      required:
+        - amount_cents
+        - reason
+      properties:
+        amount_cents:
+          type: integer
+          minimum: 1
+          description: What to give back, in whole cents. At most what is left to refund of the payment.
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+    Refund:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - payment_id
+        - order_id
+        - method
+        - amount_cents
+        - reason
+        - refunded_by
+        - refunded_by_name
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        payment_id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        method:
+          $ref: "#/components/schemas/PaymentMethod"
+        amount_cents:
+          $ref: "#/components/schemas/Money"
+        reason:
+          type: string
+        refunded_by:
+          type: string
+        refunded_by_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
     OrderPayments:
       type: object
       additionalProperties: false
       required:
         - order_id
         - paid_cents
+        - refunded_cents
         - items
       properties:
         order_id:
@@ -550,6 +641,9 @@ components:
           format: uuid
         paid_cents:
           $ref: "#/components/schemas/Money"
+        refunded_cents:
+          $ref: "#/components/schemas/Money"
+          description: What has been given back across the payments of the order.
         items:
           type: array
           items:
@@ -880,6 +974,13 @@ components:
       schema:
         type: string
         format: uuid
+    PaymentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -911,7 +1012,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

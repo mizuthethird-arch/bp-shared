@@ -233,6 +233,8 @@ export const paymentCompedEvent = z.strictObject({
 export const paymentRefundedData = z.strictObject({
   refund_id: z.string(),
   payment_id: z.string(),
+  order_id: z.string(),
+  method: z.string(),
   amount_cents: z.number().int(),
 });
 
