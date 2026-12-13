@@ -1933,11 +1933,17 @@ components:
             required:
               - refund_id
               - payment_id
+              - order_id
+              - method
               - amount_cents
             properties:
               refund_id:
                 type: string
               payment_id:
+                type: string
+              order_id:
+                type: string
+              method:
                 type: string
               amount_cents:
                 type: integer

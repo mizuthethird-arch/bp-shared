@@ -122,7 +122,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refund (online via provider; cash recorded) */
+        /**
+         * Refund a cash or card-terminal payment, in full or in part
+         * @description Only the owner (payments.refund). The refunds of a payment never add up to more than it was paid, even when two requests arrive at once. A staff member who signed in with a PIN must have done so in the last 5 minutes. Writes payment.refunded and an audit entry in the same transaction. A refund never reopens the order for another payment.
+         */
         post: operations["postPaymentsByIdRefunds"];
         delete?: never;
         options?: never;
@@ -312,6 +315,8 @@ export interface components {
             change_cents: components["schemas"]["Money"];
             /** @enum {string} */
             status: "succeeded";
+            /** @description What has been given back of this payment so far. */
+            refunded_cents: components["schemas"]["Money"];
             /**
              * Format: uuid
              * @description The split part this payment settled. null for a payment outside a split.
@@ -323,10 +328,32 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        RefundInput: {
+            /** @description What to give back, in whole cents. At most what is left to refund of the payment. */
+            amount_cents: number;
+            reason: string;
+        };
+        Refund: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            payment_id: string;
+            /** Format: uuid */
+            order_id: string;
+            method: components["schemas"]["PaymentMethod"];
+            amount_cents: components["schemas"]["Money"];
+            reason: string;
+            refunded_by: string;
+            refunded_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
         OrderPayments: {
             /** Format: uuid */
             order_id: string;
             paid_cents: components["schemas"]["Money"];
+            /** @description What has been given back across the payments of the order. */
+            refunded_cents: components["schemas"]["Money"];
             items: components["schemas"]["Payment"][];
         };
         BillLine: {
@@ -471,6 +498,7 @@ export interface components {
     };
     parameters: {
         OrderId: string;
+        PaymentId: string;
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
         IdempotencyKey: string;
     };
@@ -850,23 +878,76 @@ export interface operations {
     postPaymentsByIdRefunds: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
-                id: string;
+                id: components["parameters"]["PaymentId"];
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Recorded. The same Idempotency-Key and body answer the same refund again. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Refund"];
+                };
+            };
+            /** @description validation_error (bad amount or reason) or bad_request (no Idempotency-Key). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description forbidden (no payments.refund) or reauth_required (a PIN session older than 5 minutes). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_found (unknown payment, a payment of another venue, or an id that is not a UUID). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description provider_refund_unavailable (online refunds come with online payments). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description idempotency_key_reused, or validation_error because the refund is above what is left to refund of the payment. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getShiftsCurrent: {

@@ -18,10 +18,6 @@ const asyncapi = loadYaml('asyncapi.yaml') as {
 const schemas = payments.components.schemas;
 
 describe('T131 payments split, comps and bill', () => {
-  it('moves payments.yaml to 0.3.0', () => {
-    expect(payments.info.version).toBe('0.3.0');
-  });
-
   it.each([
     ['/orders/{id}/bill', 'get', 'admin:payments.collect'],
     ['/orders/{id}/split', 'post', 'admin:payments.collect'],
