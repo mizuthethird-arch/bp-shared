@@ -212,6 +212,24 @@ export const paymentSucceededEvent = z.strictObject({
   data: paymentSucceededData,
 });
 
+export const paymentCompedData = z.strictObject({
+  comp_id: z.string(),
+  order_id: z.string(),
+  kind: z.string(),
+  amount_cents: z.number().int(),
+  reason: z.string(),
+  settled: z.boolean(),
+});
+
+export const paymentCompedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('payment.comped'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('payments'),
+  venue_id: z.string(),
+  data: paymentCompedData,
+});
+
 export const paymentRefundedData = z.strictObject({
   refund_id: z.string(),
   payment_id: z.string(),
@@ -648,6 +666,7 @@ export const eventDataSchemas = {
   'order.collected': orderCollectedData,
   'order.items_sent': orderItemsSentData,
   'payment.succeeded': paymentSucceededData,
+  'payment.comped': paymentCompedData,
   'payment.refunded': paymentRefundedData,
   'shift.closed': shiftClosedData,
   'stock.low': stockLowData,
@@ -692,6 +711,7 @@ export const eventSchemas = {
   'order.collected': orderCollectedEvent,
   'order.items_sent': orderItemsSentEvent,
   'payment.succeeded': paymentSucceededEvent,
+  'payment.comped': paymentCompedEvent,
   'payment.refunded': paymentRefundedEvent,
   'shift.closed': shiftClosedEvent,
   'stock.low': stockLowEvent,

@@ -191,6 +191,20 @@ channels:
           type: topic
           durable: true
           vhost: /
+  payment.comped:
+    address: payment.comped
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      payment.comped:
+        $ref: "#/components/messages/payment.comped"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
   payment.refunded:
     address: payment.refunded
     description: Routing key on the topic exchange bp.events.
@@ -809,6 +823,21 @@ operations:
     channel:
       $ref: "#/channels/order.items_sent"
     summary: realtime consumes order.items_sent from its own queue and dedupes through its inbox.
+  paymentsPublishPaymentComped:
+    action: send
+    channel:
+      $ref: "#/channels/payment.comped"
+    summary: payments publishes payment.comped through its outbox.
+  orderingConsumePaymentComped:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.comped"
+    summary: ordering consumes payment.comped from its own queue and dedupes through its inbox.
+  reportsConsumePaymentComped:
+    action: receive
+    channel:
+      $ref: "#/channels/payment.comped"
+    summary: reports consumes payment.comped from its own queue and dedupes through its inbox.
   paymentsPublishPaymentSucceeded:
     action: send
     channel:
@@ -1816,6 +1845,61 @@ components:
                 type: string
               amount_cents:
                 type: integer
+    payment.comped:
+      name: payment.comped
+      summary: payment.comped, published by payments.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: payment.comped
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - comp_id
+              - order_id
+              - kind
+              - amount_cents
+              - reason
+              - settled
+            properties:
+              comp_id:
+                type: string
+              order_id:
+                type: string
+              kind:
+                type: string
+                enum:
+                  - lines
+                  - percent
+                  - amount
+              amount_cents:
+                type: integer
+              reason:
+                type: string
+              settled:
+                type: boolean
+                description: true when nothing is left to pay after this comp, so the order counts as paid.
     payment.refunded:
       name: payment.refunded
       summary: payment.refunded, published by payments.

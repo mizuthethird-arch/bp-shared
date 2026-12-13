@@ -21,10 +21,10 @@ describe('T130 GET /internal/orders/{id}/total', () => {
     expect((get?.parameters ?? []).map((parameter) => `${parameter.in}:${parameter.name}`)).toEqual(['path:id']);
   });
 
-  it('answers the venue and the total of the order', () => {
+  it('answers the venue, the total and the lines of the order', () => {
     expect(get?.responses['200']?.content?.['application/json']?.schema?.$ref).toBe('#/components/schemas/OrderTotal');
-    expect(Object.keys(total?.properties ?? {}).sort()).toEqual(['order_id', 'total_cents', 'venue_id']);
-    expect(total?.required?.slice().sort()).toEqual(['order_id', 'total_cents', 'venue_id']);
+    expect(Object.keys(total?.properties ?? {}).sort()).toEqual(['items', 'order_id', 'total_cents', 'venue_id']);
+    expect(total?.required?.slice().sort()).toEqual(['items', 'order_id', 'total_cents', 'venue_id']);
     expect(total?.additionalProperties).toBe(false);
   });
 

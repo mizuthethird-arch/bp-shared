@@ -94,8 +94,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: split_open (a split has unpaid parts, so pay one of them with split_part_id) or part_paid (that part is already paid).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "422":
-          description: idempotency_key_reused, or validation_error because the payment would take the paid amount above the order total.
+          description: idempotency_key_reused, or validation_error because the payment would take the paid amount above what is left to pay (the order total minus comps), or a split part paid with another amount.
           content:
             application/json:
               schema:
@@ -106,48 +112,177 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /orders/{id}/bill:
+    get:
+      summary: What an order costs, what is paid and comped, what is left, with its lines and the open split
+      operationId: getOrdersByIdBill
+      tags:
+        - payments
+      x-access: admin:payments.collect
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "200":
+          description: The bill of the order. due_cents is total_cents minus paid_cents minus comped_cents.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bill"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          description: order_total_unavailable (the order could not be read from ordering).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/split:
     post:
-      summary: Split bill (equal, by item, amount)
+      summary: Split what is left to pay of a bill into parts (equal, by item or by amount)
+      description: The parts always add up to due_cents, in whole cents. An open split replaces the previous one while none of its parts is paid. Each part is paid with POST /orders/{id}/payments and its split_part_id.
       operationId: postOrdersByIdSplit
       tags:
         - payments
       x-access: admin:payments.collect
-      x-skeleton: true
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: "#/components/parameters/OrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SplitInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The open split. For equal, the first part carries the cents left over by the division.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Split"
+        "400":
+          description: validation_error (bad body) or bad_request (no Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found (unknown order, or an order of another venue).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: split_in_progress (a part of the open split is already paid).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: validation_error (nothing left to pay, parts that do not add up to what is left, lines that are not all assigned once, items on an order that already has payments or comps) or idempotency_key_reused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: order_total_unavailable (the order could not be read from ordering, nothing was recorded).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      summary: Cancel the open split
+      operationId: deleteOrdersByIdSplit
+      tags:
+        - payments
+      x-access: admin:payments.collect
+      parameters:
+        - $ref: "#/components/parameters/OrderId"
+      responses:
+        "204":
+          description: Cancelled.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found (unknown order or no open split).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: split_in_progress (a part is already paid, so the split cannot be cancelled).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/{id}/comps:
     post:
-      summary: Invitación / discount
+      summary: Invitación or discount
+      description: The owner takes lines, a percent or an amount off what is left to pay. Writes payment.comped and an audit entry in the same transaction.
       operationId: postOrdersByIdComps
       tags:
         - payments
       x-access: admin:payments.comp
-      x-skeleton: true
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: "#/components/parameters/OrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: Recorded. The same Idempotency-Key and body answer the same comp again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comp"
+        "400":
+          description: validation_error (bad body) or bad_request (no Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found (unknown order, or an order of another venue).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: split_open (cancel the open split first).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: validation_error (above what is left to pay, a line that is not in the order or is already comped, nothing to take off) or idempotency_key_reused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: order_total_unavailable (the order could not be read from ordering, nothing was recorded).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /payments/{id}/refunds:
     post:
       summary: Refund (online via provider; cash recorded)
@@ -347,6 +482,10 @@ components:
           minimum: 1
           maximum: 1000000
           description: Cash only. What the customer handed over; never less than amount_cents. Defaults to amount_cents.
+        split_part_id:
+          type: string
+          format: uuid
+          description: Pays one part of the open split. amount_cents must equal the part. Needed while a split has unpaid parts.
     Payment:
       type: object
       additionalProperties: false
@@ -358,6 +497,7 @@ components:
         - tendered_cents
         - change_cents
         - status
+        - split_part_id
         - taken_by
         - taken_by_name
         - created_at
@@ -383,6 +523,12 @@ components:
           type: string
           enum:
             - succeeded
+        split_part_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: The split part this payment settled. null for a payment outside a split.
         taken_by:
           type: string
           description: Staff member who took the payment.
@@ -408,6 +554,310 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Payment"
+    BillLine:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - qty
+        - price_cents
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        qty:
+          type: integer
+          minimum: 1
+        price_cents:
+          $ref: "#/components/schemas/Money"
+    LineQty:
+      type: object
+      additionalProperties: false
+      required:
+        - line_id
+        - qty
+      properties:
+        line_id:
+          type: string
+          format: uuid
+        qty:
+          type: integer
+          minimum: 1
+          maximum: 100
+    SplitPart:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - position
+        - label
+        - amount_cents
+        - lines
+        - payment_id
+      properties:
+        id:
+          type: string
+          format: uuid
+        position:
+          type: integer
+          minimum: 1
+          description: 1-based, the order in which the parts are shown.
+        label:
+          type:
+            - string
+            - "null"
+          description: Name given to an item group, such as Cuenta A. null for equal and amount parts.
+        amount_cents:
+          $ref: "#/components/schemas/Money"
+        lines:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/LineQty"
+          description: The lines of an item part. null for equal and amount parts.
+        payment_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+          description: The payment that settled the part. null while it is pending.
+    Split:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - order_id
+        - mode
+        - total_cents
+        - status
+        - parts
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        mode:
+          type: string
+          enum:
+            - equal
+            - items
+            - amount
+        total_cents:
+          $ref: "#/components/schemas/Money"
+          description: What was left to pay when the split was made. The parts add up to it.
+        status:
+          type: string
+          enum:
+            - open
+            - settled
+            - cancelled
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/SplitPart"
+        created_at:
+          type: string
+          format: date-time
+    SplitInput:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - mode
+            - people
+          properties:
+            mode:
+              const: equal
+            people:
+              type: integer
+              minimum: 2
+              maximum: 12
+        - type: object
+          additionalProperties: false
+          required:
+            - mode
+            - amounts_cents
+          properties:
+            mode:
+              const: amount
+            amounts_cents:
+              type: array
+              minItems: 2
+              maxItems: 12
+              items:
+                type: integer
+                minimum: 1
+                maximum: 1000000
+        - type: object
+          additionalProperties: false
+          required:
+            - mode
+            - groups
+          properties:
+            mode:
+              const: items
+            groups:
+              type: array
+              minItems: 2
+              maxItems: 12
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - lines
+                properties:
+                  label:
+                    type: string
+                    minLength: 1
+                    maxLength: 40
+                  lines:
+                    type: array
+                    minItems: 1
+                    items:
+                      $ref: "#/components/schemas/LineQty"
+    CompReason:
+      type: string
+      enum:
+        - regular_customer
+        - long_wait
+        - bar_error
+        - staff
+    CompInput:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - lines
+            - reason
+          properties:
+            kind:
+              const: lines
+            lines:
+              type: array
+              minItems: 1
+              items:
+                $ref: "#/components/schemas/LineQty"
+            reason:
+              $ref: "#/components/schemas/CompReason"
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - percent
+            - reason
+          properties:
+            kind:
+              const: percent
+            percent:
+              type: integer
+              minimum: 1
+              maximum: 100
+            reason:
+              $ref: "#/components/schemas/CompReason"
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - amount_cents
+            - reason
+          properties:
+            kind:
+              const: amount
+            amount_cents:
+              type: integer
+              minimum: 1
+              maximum: 1000000
+            reason:
+              $ref: "#/components/schemas/CompReason"
+    Comp:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - order_id
+        - kind
+        - amount_cents
+        - reason
+        - lines
+        - given_by
+        - given_by_name
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - lines
+            - percent
+            - amount
+        amount_cents:
+          $ref: "#/components/schemas/Money"
+          description: What was taken off. A percent is worked out on what was left to pay and rounded down.
+        reason:
+          $ref: "#/components/schemas/CompReason"
+        lines:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/LineQty"
+          description: The comped lines. null unless kind is lines.
+        given_by:
+          type: string
+        given_by_name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Bill:
+      type: object
+      additionalProperties: false
+      required:
+        - order_id
+        - total_cents
+        - paid_cents
+        - comped_cents
+        - due_cents
+        - items
+        - comps
+        - split
+      properties:
+        order_id:
+          type: string
+          format: uuid
+        total_cents:
+          $ref: "#/components/schemas/Money"
+        paid_cents:
+          $ref: "#/components/schemas/Money"
+        comped_cents:
+          $ref: "#/components/schemas/Money"
+        due_cents:
+          $ref: "#/components/schemas/Money"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BillLine"
+        comps:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comp"
+        split:
+          oneOf:
+            - $ref: "#/components/schemas/Split"
+            - type: "null"
     CursorPage:
       type: object
       required:
@@ -461,7 +911,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

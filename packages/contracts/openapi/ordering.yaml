@@ -887,6 +887,7 @@ components:
         - order_id
         - venue_id
         - total_cents
+        - items
       properties:
         order_id:
           type: string
@@ -897,6 +898,29 @@ components:
         total_cents:
           type: integer
           minimum: 0
+        items:
+          type: array
+          description: The lines of the order that were not voided. Payments splits and comps by these lines.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - qty
+              - price_cents
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              qty:
+                type: integer
+                minimum: 1
+              price_cents:
+                type: integer
+                minimum: 0
     OrderHistoryPage:
       type: object
       additionalProperties: false
