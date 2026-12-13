@@ -342,14 +342,18 @@ paths:
   /shifts/current:
     get:
       summary: Current shift totals by method
+      description: The shift that is open, else the shift of today's business day (Europe/Madrid, the day ends at 02:00), else shift null. Totals come from the payments, comps and refunds recorded while the shift was open. Answers are never cached.
       operationId: getShiftsCurrent
       tags:
         - payments
       x-access: admin:shifts.manage
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The current shift, or shift null when none was opened today.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentShift"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -357,39 +361,100 @@ paths:
   /shifts:
     post:
       summary: Open shift with float
+      description: One shift per business day. The float is the cash in the till, in whole cents. Writes an audit entry in the same transaction.
       operationId: postShifts
       tags:
         - payments
       x-access: admin:shifts.manage
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftOpenInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: Opened. The same Idempotency-Key and body answer the same shift again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shift"
+        "400":
+          description: validation_error (bad float) or bad_request (no Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: shift_already_open (a shift is still open, or this business day already had its shift).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: idempotency_key_reused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /shifts/{id}/close:
     post:
       summary: Close shift with counted cash
+      description: expected_cash_cents is the float plus the cash payments minus the cash refunds of the shift, and difference_cents is counted minus expected. A difference that is not 0 needs a note. Writes shift.closed and an audit entry in the same transaction.
       operationId: postShiftsByIdClose
       tags:
         - payments
       x-access: admin:shifts.manage
-      x-skeleton: true
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - $ref: "#/components/parameters/ShiftId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftCloseInput"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Closed. The same Idempotency-Key and body answer the same shift again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Shift"
+        "400":
+          description: validation_error (bad count or note) or bad_request (no Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found (unknown shift, a shift of another venue, or an id that is not a UUID).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: shift_closed (the shift was already closed).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: note_required (the count differs from the expected cash and there is no note), or idempotency_key_reused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/payment-methods:
     get:
       summary: Saved cards (brand, last 4)
@@ -627,6 +692,135 @@ components:
         created_at:
           type: string
           format: date-time
+    ShiftOpenInput:
+      type: object
+      additionalProperties: false
+      required:
+        - float_cents
+      properties:
+        float_cents:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+          description: The cash in the till when the shift opens, in whole cents.
+    ShiftCloseInput:
+      type: object
+      additionalProperties: false
+      required:
+        - counted_cash_cents
+      properties:
+        counted_cash_cents:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: The cash counted in the till, in whole cents.
+        note:
+          type: string
+          minLength: 3
+          maxLength: 200
+          description: Why the count differs from the expected cash. Required when it differs.
+    ShiftTotals:
+      type: object
+      additionalProperties: false
+      required:
+        - cash_cents
+        - card_terminal_cents
+        - comped_cents
+        - cash_refunded_cents
+        - card_terminal_refunded_cents
+      properties:
+        cash_cents:
+          $ref: "#/components/schemas/Money"
+        card_terminal_cents:
+          $ref: "#/components/schemas/Money"
+        comped_cents:
+          $ref: "#/components/schemas/Money"
+        cash_refunded_cents:
+          $ref: "#/components/schemas/Money"
+        card_terminal_refunded_cents:
+          $ref: "#/components/schemas/Money"
+    Shift:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - business_date
+        - status
+        - opened_by
+        - opened_by_name
+        - opened_at
+        - float_cents
+        - totals
+        - expected_cash_cents
+        - closed_by
+        - closed_by_name
+        - closed_at
+        - counted_cash_cents
+        - difference_cents
+        - note
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_date:
+          type: string
+          format: date
+          description: The Europe/Madrid business day the shift belongs to.
+        status:
+          type: string
+          enum:
+            - open
+            - closed
+        opened_by:
+          type: string
+        opened_by_name:
+          type: string
+        opened_at:
+          type: string
+          format: date-time
+        float_cents:
+          $ref: "#/components/schemas/Money"
+        totals:
+          $ref: "#/components/schemas/ShiftTotals"
+        expected_cash_cents:
+          type: integer
+          description: Float plus cash payments minus cash refunds. While the shift is open it is the cash that should be in the till now.
+        closed_by:
+          type:
+            - string
+            - "null"
+        closed_by_name:
+          type:
+            - string
+            - "null"
+        closed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        counted_cash_cents:
+          type:
+            - integer
+            - "null"
+        difference_cents:
+          type:
+            - integer
+            - "null"
+          description: Counted minus expected. Negative is a shortage, positive an overage.
+        note:
+          type:
+            - string
+            - "null"
+    CurrentShift:
+      type: object
+      additionalProperties: false
+      required:
+        - shift
+      properties:
+        shift:
+          oneOf:
+            - $ref: "#/components/schemas/Shift"
+            - type: "null"
     OrderPayments:
       type: object
       additionalProperties: false
@@ -981,6 +1175,13 @@ components:
       schema:
         type: string
         format: uuid
+    ShiftId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1012,7 +1213,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

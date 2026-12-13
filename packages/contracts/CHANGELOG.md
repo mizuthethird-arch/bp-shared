@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.45.0
+
+### Minor Changes
+
+- T133: shifts. GET /shifts/current answers the open shift or today's shift with totals by method, POST /shifts opens a shift with a float (409 shift_already_open), POST /shifts/{id}/close closes it with the counted cash (404, 409 shift_closed, 422 note_required). payments.yaml moves to 0.5.0.
+
 ## 0.44.0
 
 ### Minor Changes

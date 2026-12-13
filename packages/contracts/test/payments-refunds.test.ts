@@ -16,10 +16,6 @@ const asyncapi = loadYaml('asyncapi.yaml') as {
 const schemas = payments.components.schemas;
 
 describe('T132 payments refunds', () => {
-  it('moves payments.yaml to 0.4.0', () => {
-    expect(payments.info.version).toBe('0.4.0');
-  });
-
   it('has POST /payments/{id}/refunds for payments.refund, no longer a skeleton', () => {
     const operation = payments.paths['/payments/{id}/refunds']?.post;
     expect(operation?.['x-access']).toBe('admin:payments.refund');

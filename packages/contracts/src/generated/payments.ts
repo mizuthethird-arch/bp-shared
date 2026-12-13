@@ -140,7 +140,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Current shift totals by method */
+        /**
+         * Current shift totals by method
+         * @description The shift that is open, else the shift of today's business day (Europe/Madrid, the day ends at 02:00), else shift null. Totals come from the payments, comps and refunds recorded while the shift was open. Answers are never cached.
+         */
         get: operations["getShiftsCurrent"];
         put?: never;
         post?: never;
@@ -159,7 +162,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open shift with float */
+        /**
+         * Open shift with float
+         * @description One shift per business day. The float is the cash in the till, in whole cents. Writes an audit entry in the same transaction.
+         */
         post: operations["postShifts"];
         delete?: never;
         options?: never;
@@ -176,7 +182,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Close shift with counted cash */
+        /**
+         * Close shift with counted cash
+         * @description expected_cash_cents is the float plus the cash payments minus the cash refunds of the shift, and difference_cents is counted minus expected. A difference that is not 0 needs a note. Writes shift.closed and an audit entry in the same transaction.
+         */
         post: operations["postShiftsByIdClose"];
         delete?: never;
         options?: never;
@@ -348,6 +357,53 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        ShiftOpenInput: {
+            /** @description The cash in the till when the shift opens, in whole cents. */
+            float_cents: number;
+        };
+        ShiftCloseInput: {
+            /** @description The cash counted in the till, in whole cents. */
+            counted_cash_cents: number;
+            /** @description Why the count differs from the expected cash. Required when it differs. */
+            note?: string;
+        };
+        ShiftTotals: {
+            cash_cents: components["schemas"]["Money"];
+            card_terminal_cents: components["schemas"]["Money"];
+            comped_cents: components["schemas"]["Money"];
+            cash_refunded_cents: components["schemas"]["Money"];
+            card_terminal_refunded_cents: components["schemas"]["Money"];
+        };
+        Shift: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date
+             * @description The Europe/Madrid business day the shift belongs to.
+             */
+            business_date: string;
+            /** @enum {string} */
+            status: "open" | "closed";
+            opened_by: string;
+            opened_by_name: string;
+            /** Format: date-time */
+            opened_at: string;
+            float_cents: components["schemas"]["Money"];
+            totals: components["schemas"]["ShiftTotals"];
+            /** @description Float plus cash payments minus cash refunds. While the shift is open it is the cash that should be in the till now. */
+            expected_cash_cents: number;
+            closed_by: string | null;
+            closed_by_name: string | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            counted_cash_cents: number | null;
+            /** @description Counted minus expected. Negative is a shortage, positive an overage. */
+            difference_cents: number | null;
+            note: string | null;
+        };
+        CurrentShift: {
+            shift: components["schemas"]["Shift"] | null;
+        };
         OrderPayments: {
             /** Format: uuid */
             order_id: string;
@@ -499,6 +555,7 @@ export interface components {
     parameters: {
         OrderId: string;
         PaymentId: string;
+        ShiftId: string;
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
         IdempotencyKey: string;
     };
@@ -959,12 +1016,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The current shift, or shift null when none was opened today. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CurrentShift"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -973,43 +1032,124 @@ export interface operations {
     postShifts: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftOpenInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Opened. The same Idempotency-Key and body answer the same shift again. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            /** @description validation_error (bad float) or bad_request (no Idempotency-Key). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description shift_already_open (a shift is still open, or this business day already had its shift). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description idempotency_key_reused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postShiftsByIdClose: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
-                id: string;
+                id: components["parameters"]["ShiftId"];
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftCloseInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Closed. The same Idempotency-Key and body answer the same shift again. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Shift"];
+                };
+            };
+            /** @description validation_error (bad count or note) or bad_request (no Idempotency-Key). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found (unknown shift, a shift of another venue, or an id that is not a UUID). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description shift_closed (the shift was already closed). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description note_required (the count differs from the expected cash and there is no note), or idempotency_key_reused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getMePaymentMethods: {
