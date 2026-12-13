@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/bill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What an order costs, what is paid and comped, what is left, with its lines and the open split */
+        get: operations["getOrdersByIdBill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{id}/split": {
         parameters: {
             query?: never;
@@ -64,9 +81,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Split bill (equal, by item, amount) */
+        /**
+         * Split what is left to pay of a bill into parts (equal, by item or by amount)
+         * @description The parts always add up to due_cents, in whole cents. An open split replaces the previous one while none of its parts is paid. Each part is paid with POST /orders/{id}/payments and its split_part_id.
+         */
         post: operations["postOrdersByIdSplit"];
-        delete?: never;
+        /** Cancel the open split */
+        delete: operations["deleteOrdersByIdSplit"];
         options?: never;
         head?: never;
         patch?: never;
@@ -81,7 +102,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Invitación / discount */
+        /**
+         * Invitación or discount
+         * @description The owner takes lines, a percent or an amount off what is left to pay. Writes payment.comped and an audit entry in the same transaction.
+         */
         post: operations["postOrdersByIdComps"];
         delete?: never;
         options?: never;
@@ -270,6 +294,11 @@ export interface components {
             amount_cents: number;
             /** @description Cash only. What the customer handed over; never less than amount_cents. Defaults to amount_cents. */
             tendered_cents?: number;
+            /**
+             * Format: uuid
+             * @description Pays one part of the open split. amount_cents must equal the part. Needed while a split has unpaid parts.
+             */
+            split_part_id?: string;
         };
         Payment: {
             /** Format: uuid */
@@ -283,6 +312,11 @@ export interface components {
             change_cents: components["schemas"]["Money"];
             /** @enum {string} */
             status: "succeeded";
+            /**
+             * Format: uuid
+             * @description The split part this payment settled. null for a payment outside a split.
+             */
+            split_part_id: string | null;
             /** @description Staff member who took the payment. */
             taken_by: string;
             taken_by_name: string;
@@ -294,6 +328,111 @@ export interface components {
             order_id: string;
             paid_cents: components["schemas"]["Money"];
             items: components["schemas"]["Payment"][];
+        };
+        BillLine: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            qty: number;
+            price_cents: components["schemas"]["Money"];
+        };
+        LineQty: {
+            /** Format: uuid */
+            line_id: string;
+            qty: number;
+        };
+        SplitPart: {
+            /** Format: uuid */
+            id: string;
+            /** @description 1-based, the order in which the parts are shown. */
+            position: number;
+            /** @description Name given to an item group, such as Cuenta A. null for equal and amount parts. */
+            label: string | null;
+            amount_cents: components["schemas"]["Money"];
+            /** @description The lines of an item part. null for equal and amount parts. */
+            lines: components["schemas"]["LineQty"][] | null;
+            /**
+             * Format: uuid
+             * @description The payment that settled the part. null while it is pending.
+             */
+            payment_id: string | null;
+        };
+        Split: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            /** @enum {string} */
+            mode: "equal" | "items" | "amount";
+            /** @description What was left to pay when the split was made. The parts add up to it. */
+            total_cents: components["schemas"]["Money"];
+            /** @enum {string} */
+            status: "open" | "settled" | "cancelled";
+            parts: components["schemas"]["SplitPart"][];
+            /** Format: date-time */
+            created_at: string;
+        };
+        SplitInput: {
+            /** @constant */
+            mode: "equal";
+            people: number;
+        } | {
+            /** @constant */
+            mode: "amount";
+            amounts_cents: number[];
+        } | {
+            /** @constant */
+            mode: "items";
+            groups: {
+                label?: string;
+                lines: components["schemas"]["LineQty"][];
+            }[];
+        };
+        /** @enum {string} */
+        CompReason: "regular_customer" | "long_wait" | "bar_error" | "staff";
+        CompInput: {
+            /** @constant */
+            kind: "lines";
+            lines: components["schemas"]["LineQty"][];
+            reason: components["schemas"]["CompReason"];
+        } | {
+            /** @constant */
+            kind: "percent";
+            percent: number;
+            reason: components["schemas"]["CompReason"];
+        } | {
+            /** @constant */
+            kind: "amount";
+            amount_cents: number;
+            reason: components["schemas"]["CompReason"];
+        };
+        Comp: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            /** @enum {string} */
+            kind: "lines" | "percent" | "amount";
+            /** @description What was taken off. A percent is worked out on what was left to pay and rounded down. */
+            amount_cents: components["schemas"]["Money"];
+            reason: components["schemas"]["CompReason"];
+            /** @description The comped lines. null unless kind is lines. */
+            lines: components["schemas"]["LineQty"][] | null;
+            given_by: string;
+            given_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        Bill: {
+            /** Format: uuid */
+            order_id: string;
+            total_cents: components["schemas"]["Money"];
+            paid_cents: components["schemas"]["Money"];
+            comped_cents: components["schemas"]["Money"];
+            due_cents: components["schemas"]["Money"];
+            items: components["schemas"]["BillLine"][];
+            comps: components["schemas"]["Comp"][];
+            split: components["schemas"]["Split"] | null;
         };
         CursorPage: {
             items: unknown[];
@@ -453,7 +592,16 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description idempotency_key_reused, or validation_error because the payment would take the paid amount above the order total. */
+            /** @description split_open (a split has unpaid parts, so pay one of them with split_part_id) or part_paid (that part is already paid). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description idempotency_key_reused, or validation_error because the payment would take the paid amount above what is left to pay (the order total minus comps), or a split part paid with another amount. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -473,19 +621,129 @@ export interface operations {
             };
         };
     };
-    postOrdersByIdSplit: {
+    getOrdersByIdBill: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                id: components["parameters"]["OrderId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The bill of the order. due_cents is total_cents minus paid_cents minus comped_cents. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bill"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description order_total_unavailable (the order could not be read from ordering). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postOrdersByIdSplit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitInput"];
+            };
+        };
+        responses: {
+            /** @description The open split. For equal, the first part carries the cents left over by the division. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Split"];
+                };
+            };
+            /** @description validation_error (bad body) or bad_request (no Idempotency-Key). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found (unknown order, or an order of another venue). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description split_in_progress (a part of the open split is already paid). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error (nothing left to pay, parts that do not add up to what is left, lines that are not all assigned once, items on an order that already has payments or comps) or idempotency_key_reused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description order_total_unavailable (the order could not be read from ordering, nothing was recorded). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteOrdersByIdSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cancelled. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -493,28 +751,100 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found (unknown order or no open split). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description split_in_progress (a part is already paid, so the split cannot be cancelled). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postOrdersByIdComps: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
-                id: string;
+                id: components["parameters"]["OrderId"];
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Recorded. The same Idempotency-Key and body answer the same comp again. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Comp"];
+                };
+            };
+            /** @description validation_error (bad body) or bad_request (no Idempotency-Key). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found (unknown order, or an order of another venue). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description split_open (cancel the open split first). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error (above what is left to pay, a line that is not in the order or is already comped, nothing to take off) or idempotency_key_reused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description order_total_unavailable (the order could not be read from ordering, nothing was recorded). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postPaymentsByIdRefunds: {

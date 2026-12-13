@@ -441,6 +441,14 @@ export interface components {
             /** Format: uuid */
             venue_id: string;
             total_cents: number;
+            /** @description The lines of the order that were not voided. Payments splits and comps by these lines. */
+            items: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                qty: number;
+                price_cents: number;
+            }[];
         };
         OrderHistoryPage: {
             orders: components["schemas"]["OrderHistoryEntry"][];

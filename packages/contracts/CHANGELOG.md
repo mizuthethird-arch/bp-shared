@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.43.0
+
+### Minor Changes
+
+- Document the bill, split and comps routes of payments, the split_part_id of a payment and the payment.comped event, and add the order lines to the internal order total.
+
 ## 0.42.0
 
 ### Minor Changes
