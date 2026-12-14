@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.46.0
+
+### Minor Changes
+
+- T134: GET /internal/payments/history gives every payment with its refunds, a page at a time, to a service token with the payments.history scope. payments.yaml moves to 0.6.0.
+
 ## 0.45.0
 
 ### Minor Changes
