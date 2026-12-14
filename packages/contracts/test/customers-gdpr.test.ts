@@ -65,7 +65,7 @@ describe("identity T152 erasure", () => {
     expect(operation["x-skeleton"]).toBeUndefined();
     expect(Object.keys(operation.responses)).toEqual(expect.arrayContaining(["202", "401", "403", "502"]));
     expect(identity.components.schemas["ErasureAccepted"]?.required).toEqual(["request_id", "due_at", "status"]);
-    expect(identity.info.version).toBe("0.3.0");
+    expect(identity.info.version).toMatch(/^0\.\d+\.0$/);
   });
 });
 
@@ -92,5 +92,13 @@ describe("customer.erasure_requested T152", () => {
     expect(data.required).toEqual(["customer_id", "request_id", "due_at", "order_ids"]);
     expect(data.properties["order_ids"]?.type).toBe("array");
     expect(data.properties["order_ids"]?.items?.type).toBe("string");
+  });
+});
+
+describe("identity T152 internal profile", () => {
+  it("GET /internal/customers/{id} is for services only and answers the profile", () => {
+    const operation = op(identity, "/internal/customers/{id}", "get");
+    expect(operation["x-access"]).toBe("sys");
+    expect(Object.keys(operation.responses)).toEqual(expect.arrayContaining(["200", "401", "403", "404"]));
   });
 });

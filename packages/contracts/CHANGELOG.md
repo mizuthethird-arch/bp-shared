@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.53.0
+
+### Minor Changes
+
+- T152: identity documents GET /internal/customers/{id}. identity.yaml moves to 0.4.0.
+
 ## 0.52.0
 
 ### Minor Changes
