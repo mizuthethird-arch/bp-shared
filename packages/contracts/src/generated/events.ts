@@ -355,7 +355,7 @@ export const customerExportReadyEvent = z.strictObject({
 export const consentChangedData = z.strictObject({
   customer_id: z.string().nullable(),
   kind: z.string(),
-  granted: z.string(),
+  granted: z.boolean(),
 });
 
 export const consentChangedEvent = z.strictObject({

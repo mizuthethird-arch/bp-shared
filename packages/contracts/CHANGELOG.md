@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.50.0
+
+### Minor Changes
+
+- T151: consent.changed has a kind of privacy, marketing or push and a boolean granted.
+
 ## 0.49.0
 
 ### Minor Changes
