@@ -324,6 +324,7 @@ export const customerErasureRequestedData = z.strictObject({
   customer_id: z.string().nullable(),
   request_id: z.string(),
   due_at: z.iso.datetime(),
+  order_ids: z.array(z.string()),
 });
 
 export const customerErasureRequestedEvent = z.strictObject({
