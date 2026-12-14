@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.49.0
+
+### Minor Changes
+
+- T151: customers documents GET and PATCH /me/preferences and GET and POST /me/consents (409 use_account_delete); identity documents PATCH /me (202 for a new email) and POST /me/email/confirm. customers.yaml moves to 0.3.0 and identity.yaml to 0.2.0.
+
 ## 0.48.0
 
 ### Minor Changes

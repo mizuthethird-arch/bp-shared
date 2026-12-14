@@ -75,31 +75,99 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
   /me/preferences:
+    get:
+      summary: My preferences
+      operationId: getMePreferences
+      tags:
+        - customers
+      x-access: auth
+      responses:
+        "200":
+          description: The saved preferences, or the defaults for a customer who never saved any.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
     patch:
       summary: Notify when ready, payment, language, allergen filter
       operationId: patchMePreferences
       tags:
         - customers
       x-access: auth
-      x-skeleton: true
+      description: Changes only the fields sent. Needs the CSRF header.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesInput"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The preferences after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+        "400":
+          description: validation_error (unknown field, language other than es or gl, unknown allergen code).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
   /me/consents:
+    get:
+      summary: My latest consent of each kind
+      operationId: getMeConsents
+      tags:
+        - customers
+      x-access: auth
+      responses:
+        "200":
+          description: The latest record of each kind the customer ever answered, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsentList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
     post:
       summary: Record consent (privacy, marketing, push)
       operationId: postMeConsents
       tags:
         - customers
       x-access: auth
-      x-skeleton: true
+      description: Appends a dated record and publishes consent.changed. Records are never edited. Needs the CSRF header.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsentInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The record that was written.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Consent"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: use_account_delete. The privacy consent cannot be withdrawn on its own; the customer deletes the account with DELETE /me.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/data-export:
     post:
       summary: Request my data (GDPR access)
@@ -327,6 +395,131 @@ components:
             details:
               type: object
               additionalProperties: true
+    ConsentKind:
+      type: string
+      enum:
+        - privacy
+        - marketing
+        - push
+    AllergenCode:
+      type: string
+      enum:
+        - gluten
+        - crustaceans
+        - eggs
+        - fish
+        - peanuts
+        - soy
+        - milk
+        - nuts
+        - celery
+        - mustard
+        - sesame
+        - sulphites
+        - lupin
+        - molluscs
+    Preferences:
+      type: object
+      additionalProperties: false
+      required:
+        - notify_ready
+        - preferred_payment
+        - language
+        - allergen_filter
+      properties:
+        notify_ready:
+          type: boolean
+        preferred_payment:
+          type: string
+          enum:
+            - at_pickup
+            - card
+        language:
+          type: string
+          enum:
+            - es
+            - gl
+        allergen_filter:
+          type: array
+          maxItems: 14
+          items:
+            $ref: "#/components/schemas/AllergenCode"
+    PreferencesInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        notify_ready:
+          type: boolean
+        preferred_payment:
+          type: string
+          enum:
+            - at_pickup
+            - card
+        language:
+          type: string
+          enum:
+            - es
+            - gl
+        allergen_filter:
+          type: array
+          maxItems: 14
+          items:
+            $ref: "#/components/schemas/AllergenCode"
+    ConsentInput:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - granted
+        - policy_version
+        - source
+      properties:
+        kind:
+          $ref: "#/components/schemas/ConsentKind"
+        granted:
+          type: boolean
+        policy_version:
+          type: string
+          minLength: 1
+          maxLength: 20
+        source:
+          type: string
+          enum:
+            - web
+            - pwa
+            - account
+    Consent:
+      type: object
+      additionalProperties: false
+      required:
+        - kind
+        - granted
+        - policy_version
+        - source
+        - created_at
+      properties:
+        kind:
+          $ref: "#/components/schemas/ConsentKind"
+        granted:
+          type: boolean
+        policy_version:
+          type: string
+        source:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    ConsentList:
+      type: object
+      additionalProperties: false
+      required:
+        - consents
+      properties:
+        consents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Consent"
     Money:
       type: integer
       minimum: 0
@@ -371,7 +564,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Customers API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the customers service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

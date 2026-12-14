@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Identity API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the identity service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -551,12 +551,40 @@ paths:
       tags:
         - identity
       x-access: auth
-      x-skeleton: true
+      description: "Changes the name and the phone at once. A new email is not applied: a link goes to the new address and the change applies when the customer confirms it. Needs the CSRF header."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The profile after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+        "202":
+          description: The new email waits for the confirmation link. Name and phone, if sent, are already saved.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailChangePending"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: email_taken. Another account uses that address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     delete:
       summary: Delete my account and data (GDPR erasure)
       operationId: deleteMe
@@ -569,6 +597,39 @@ paths:
           description: OK. Body not specified yet.
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /me/email/confirm:
+    post:
+      summary: Confirm a new email with the link from the mail
+      operationId: postMeEmailConfirm
+      tags:
+        - identity
+      x-access: pub
+      description: The token is single use and valid 24 hours.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailConfirmInput"
+      responses:
+        "200":
+          description: The email now belongs to the account.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+        "400":
+          description: invalid_token. Unknown, used or expired.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: email_taken. Another account took the address meanwhile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/sessions:
     get:
       summary: List my active sessions
@@ -915,6 +976,67 @@ components:
           enum:
             - ok
             - unavailable
+    CustomerProfile:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - email
+        - display_name
+        - phone
+        - locale
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        display_name:
+          type: string
+        phone:
+          type:
+            - string
+            - "null"
+        locale:
+          type: string
+    ProfileInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        phone:
+          type:
+            - string
+            - "null"
+          description: E.164, for example +34986123456. null removes it.
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    EmailChangePending:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - pending_email
+      properties:
+        status:
+          const: pending_confirmation
+        pending_email:
+          type: string
+    EmailConfirmInput:
+      type: object
+      additionalProperties: false
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 20
+          maxLength: 100
     Error:
       type: object
       required:
