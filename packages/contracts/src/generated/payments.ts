@@ -133,6 +133,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/payments/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every payment with its refunds, for the reports rebuild
+         * @description For a service token with the payments.history scope only; a staff cookie gets 403. Pages through
+         *     every payment ordered by id, each with its refunds. Pass next_cursor as after for the next page;
+         *     it is null on the last page. business_date is the Madrid business day of the payment or of the
+         *     refund. Never cached.
+         */
+        get: operations["getInternalPaymentsHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shifts/current": {
         parameters: {
             query?: never;
@@ -334,6 +357,35 @@ export interface components {
             /** @description Staff member who took the payment. */
             taken_by: string;
             taken_by_name: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PaymentHistoryPage: {
+            payments: components["schemas"]["PaymentHistoryEntry"][];
+            next_cursor: string | null;
+        };
+        PaymentHistoryEntry: {
+            /** Format: uuid */
+            payment_id: string;
+            /** Format: uuid */
+            venue_id: string;
+            /** Format: uuid */
+            order_id: string;
+            method: components["schemas"]["PaymentMethod"];
+            amount_cents: components["schemas"]["Money"];
+            change_cents: components["schemas"]["Money"];
+            /** Format: date */
+            business_date: string;
+            /** Format: date-time */
+            created_at: string;
+            refunds: components["schemas"]["PaymentHistoryRefund"][];
+        };
+        PaymentHistoryRefund: {
+            /** Format: uuid */
+            refund_id: string;
+            amount_cents: components["schemas"]["Money"];
+            /** Format: date */
+            business_date: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -997,6 +1049,52 @@ export interface operations {
                 };
             };
             /** @description idempotency_key_reused, or validation_error because the refund is above what is left to refund of the payment. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getInternalPaymentsHistory: {
+        parameters: {
+            query?: {
+                after?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of payments. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentHistoryPage"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without payments.history. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description validation_error (limit not 1 to 500, or after too long). */
             422: {
                 headers: {
                     [name: string]: unknown;
