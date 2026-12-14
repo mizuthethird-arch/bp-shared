@@ -81,3 +81,16 @@ describe("erasure events", () => {
     expect(producer?.enum).toEqual(["ordering", "payments"]);
   });
 });
+
+describe("customer.erasure_requested T152", () => {
+  const data = asyncapi.components.messages["customer.erasure_requested"]?.payload.properties.data as unknown as {
+    required: string[];
+    properties: Record<string, { type?: unknown; items?: { type?: string } }>;
+  };
+
+  it("names the orders of the customer so every service can find its own rows", () => {
+    expect(data.required).toEqual(["customer_id", "request_id", "due_at", "order_ids"]);
+    expect(data.properties["order_ids"]?.type).toBe("array");
+    expect(data.properties["order_ids"]?.items?.type).toBe("string");
+  });
+});
