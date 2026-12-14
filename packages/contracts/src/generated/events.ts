@@ -291,6 +291,20 @@ export const stockDepletedEvent = z.strictObject({
   data: stockDepletedData,
 });
 
+export const stockRestoredData = z.strictObject({
+  stock_item_id: z.string(),
+  variant_ids: z.array(z.string()),
+});
+
+export const stockRestoredEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('stock.restored'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('inventory'),
+  venue_id: z.string(),
+  data: stockRestoredData,
+});
+
 export const customerCreatedData = z.strictObject({
   customer_id: z.string().nullable(),
   venue_id: z.string(),
@@ -673,6 +687,7 @@ export const eventDataSchemas = {
   'shift.closed': shiftClosedData,
   'stock.low': stockLowData,
   'stock.depleted': stockDepletedData,
+  'stock.restored': stockRestoredData,
   'customer.created': customerCreatedData,
   'customer.erasure_requested': customerErasureRequestedData,
   'customer.export_ready': customerExportReadyData,
@@ -718,6 +733,7 @@ export const eventSchemas = {
   'shift.closed': shiftClosedEvent,
   'stock.low': stockLowEvent,
   'stock.depleted': stockDepletedEvent,
+  'stock.restored': stockRestoredEvent,
   'customer.created': customerCreatedEvent,
   'customer.erasure_requested': customerErasureRequestedEvent,
   'customer.export_ready': customerExportReadyEvent,

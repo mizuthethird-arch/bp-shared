@@ -397,10 +397,10 @@ export interface components {
             skip_uncounted?: boolean;
         };
         /**
-         * @description in is an Entrada, waste a Merma, count a Recuento of one item.
+         * @description in is an Entrada, waste a Merma, count a Recuento of one item. sale and return are written by orders (a placed order takes its recipe off the stock, a cancelled one gives it back) and are refused as input.
          * @enum {string}
          */
-        StockMovementKind: "in" | "waste" | "count";
+        StockMovementKind: "in" | "waste" | "count" | "sale" | "return";
         StockMovementInput: {
             /** Format: uuid */
             stock_item_id: string;
