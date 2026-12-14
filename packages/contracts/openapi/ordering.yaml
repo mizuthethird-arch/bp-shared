@@ -848,6 +848,32 @@ paths:
           description: No valid service token.
         "403":
           description: A staff cookie, or a token without orders.history.
+  /internal/customers/{id}/orders:
+    get:
+      summary: Every order of one customer account, for the data export
+      description: "For a service token with the customers.orders scope only. The id is the identity user id. Newest first. Voided lines are left out."
+      operationId: getInternalCustomersByIdOrders
+      tags:
+        - ordering
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        "200":
+          description: The orders of the customer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerOrders"
+        "401":
+          description: No valid service token.
+        "403":
+          description: A staff cookie, or a token without customers.orders.
   /internal/orders/{id}/total:
     get:
       summary: Venue and total of one order, for the payments overpay check
@@ -921,6 +947,66 @@ components:
               price_cents:
                 type: integer
                 minimum: 0
+    CustomerOrders:
+      type: object
+      additionalProperties: false
+      required:
+        - orders
+      properties:
+        orders:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - number
+              - status
+              - channel
+              - customer_name
+              - total_cents
+              - placed_at
+              - pickup_at
+              - items
+            properties:
+              id:
+                type: string
+              number:
+                type: string
+              status:
+                type: string
+              channel:
+                type: string
+              customer_name:
+                type:
+                  - string
+                  - "null"
+              total_cents:
+                type: integer
+              placed_at:
+                type: string
+                format: date-time
+              pickup_at:
+                type:
+                  - string
+                  - "null"
+                format: date-time
+              items:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - name
+                    - qty
+                    - price_cents
+                  properties:
+                    name:
+                      type: string
+                    qty:
+                      type: integer
+                    price_cents:
+                      type: integer
     OrderHistoryPage:
       type: object
       additionalProperties: false

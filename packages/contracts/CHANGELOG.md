@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.51.0
+
+### Minor Changes
+
+- T152: customers documents POST /me/data-export, GET /data-exports/{token}, GET and PATCH /data-requests and POST /internal/erasure-requests; identity documents DELETE /me (202); ordering documents GET /internal/customers/{id}/orders; erasure.done is sent by ordering or payments. customers.yaml moves to 0.4.0 and identity.yaml to 0.3.0.
+
 ## 0.50.0
 
 ### Minor Changes

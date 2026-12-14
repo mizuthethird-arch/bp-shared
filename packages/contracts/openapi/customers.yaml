@@ -175,48 +175,161 @@ paths:
       tags:
         - customers
       x-access: auth
-      x-skeleton: true
+      description: "Opens an access request that is due in 30 days, builds a zip with the profile, preferences, consents and orders, and mails a link that works once for 24 hours. Needs the CSRF header."
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "202":
+          description: The request that was opened.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "409":
+          description: request_open. An access request of this customer is still open.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /data-exports/{token}:
+    get:
+      summary: Download an export with the link from the mail
+      operationId: getDataExportsByToken
+      tags:
+        - customers
+      x-access: pub
+      description: "The zip comes once. The link expires after 24 hours."
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: The zip file.
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: not_found. Unknown, used or expired link.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /data-requests:
     get:
-      summary: Pending GDPR requests
+      summary: GDPR requests, newest first
       operationId: getDataRequests
       tags:
         - customers
       x-access: admin:customers.privacy
-      x-skeleton: true
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/DataRequestStatus"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The requests of the venue. The customer is shown by name only.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRequestList"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
   /data-requests/{id}:
     patch:
-      summary: Resolve request (export / anonymise)
+      summary: Close a request as done or rejected
       operationId: patchDataRequestsById
       tags:
         - customers
       x-access: admin:customers.privacy
-      x-skeleton: true
+      description: "An access request can be closed as done or rejected. An erasure request that is pending or waiting can only be rejected; it is closed as done when every service has answered. Every resolution is audited. Needs the CSRF header."
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataRequestPatch"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The request after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRequest"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: invalid_state. The request is already closed, or an erasure cannot be closed by hand.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/erasure-requests:
+    post:
+      summary: Open the erasure of a customer account
+      operationId: postInternalErasureRequests
+      tags:
+        - customers
+      x-access: sys
+      description: "For a service token with the customers.erase scope only (identity). Opens the request, or answers the one that is already open. The request waits while the customer has an open order."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ErasureOpen"
+      responses:
+        "200":
+          description: The request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRequest"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: No valid service token.
+        "403":
+          description: A staff cookie, or a token without customers.erase.
   /me/loyalty:
     get:
       summary: My stamps and rewards
@@ -520,6 +633,91 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Consent"
+    DataRequestKind:
+      type: string
+      enum:
+        - access
+        - erasure
+    DataRequestStatus:
+      type: string
+      enum:
+        - pending
+        - waiting
+        - processing
+        - done
+        - rejected
+    DataRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - kind
+        - status
+        - customer_name
+        - requested_at
+        - due_at
+        - resolved_at
+        - note
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: "#/components/schemas/DataRequestKind"
+        status:
+          $ref: "#/components/schemas/DataRequestStatus"
+        customer_name:
+          type:
+            - string
+            - "null"
+        requested_at:
+          type: string
+          format: date-time
+        due_at:
+          type: string
+          format: date-time
+        resolved_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        note:
+          type:
+            - string
+            - "null"
+    DataRequestList:
+      type: object
+      additionalProperties: false
+      required:
+        - requests
+      properties:
+        requests:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataRequest"
+    DataRequestPatch:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - done
+            - rejected
+        note:
+          type: string
+          maxLength: 300
+    ErasureOpen:
+      type: object
+      additionalProperties: false
+      required:
+        - user_id
+      properties:
+        user_id:
+          type: string
+          minLength: 1
+          maxLength: 36
     Money:
       type: integer
       minimum: 0
@@ -564,7 +762,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Customers API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the customers service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

@@ -393,7 +393,10 @@ export interface paths {
         get: operations["getMe"];
         put?: never;
         post?: never;
-        /** Delete my account and data (GDPR erasure) */
+        /**
+         * Delete my account and data (GDPR erasure)
+         * @description Needs a sign-in younger than 10 minutes and the CSRF header. Opens the erasure request in customers, ends every session of the account and removes its name, email and phone. The data of the orders is anonymised by the services that hold it, once no order is open.
+         */
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
@@ -728,6 +731,13 @@ export interface components {
         };
         EmailConfirmInput: {
             token: string;
+        };
+        ErasureAccepted: {
+            request_id: string;
+            /** Format: date-time */
+            due_at: string;
+            /** @enum {string} */
+            status: "pending" | "waiting" | "processing";
         };
         Error: {
             error: {
@@ -1619,14 +1629,34 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The erasure was accepted. */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ErasureAccepted"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description recent_signin_required. Sign in again and repeat. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description erasure_unavailable. The erasure could not be opened; nothing was changed. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     patchMe: {

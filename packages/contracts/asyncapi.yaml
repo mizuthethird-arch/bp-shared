@@ -2933,7 +2933,7 @@ components:
                   type: string
     erasure.done:
       name: erasure.done
-      summary: erasure.done, published by customers.
+      summary: erasure.done, published by ordering or payments when they have anonymised a customer.
       payload:
         type: object
         additionalProperties: false
@@ -2955,7 +2955,9 @@ components:
             type: string
             format: date-time
           producer:
-            const: customers
+            enum:
+              - ordering
+              - payments
           venue_id:
             type: string
           data:

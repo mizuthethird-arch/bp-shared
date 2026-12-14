@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Identity API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the identity service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -591,12 +591,28 @@ paths:
       tags:
         - identity
       x-access: auth
-      x-skeleton: true
+      description: "Needs a sign-in younger than 10 minutes and the CSRF header. Opens the erasure request in customers, ends every session of the account and removes its name, email and phone. The data of the orders is anonymised by the services that hold it, once no order is open."
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "202":
+          description: The erasure was accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErasureAccepted"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: recent_signin_required. Sign in again and repeat.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: erasure_unavailable. The erasure could not be opened; nothing was changed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/email/confirm:
     post:
       summary: Confirm a new email with the link from the mail
@@ -1037,6 +1053,25 @@ components:
           type: string
           minLength: 20
           maxLength: 100
+    ErasureAccepted:
+      type: object
+      additionalProperties: false
+      required:
+        - request_id
+        - due_at
+        - status
+      properties:
+        request_id:
+          type: string
+        due_at:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - pending
+            - waiting
+            - processing
     Error:
       type: object
       required:

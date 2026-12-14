@@ -590,7 +590,7 @@ export const erasureDoneEvent = z.strictObject({
   id: z.uuid(),
   type: z.literal('erasure.done'),
   occurred_at: z.iso.datetime(),
-  producer: z.literal('customers'),
+  producer: z.string(),
   venue_id: z.string(),
   data: erasureDoneData,
 });
