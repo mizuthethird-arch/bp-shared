@@ -37,6 +37,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/venue/public-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether the bar takes orders now, for the public site
+         * @description No staff names. paused_until is the end of a pause (null for the rest of the day or no pause). opens_at is the next opening of today, or null.
+         */
+        get: operations["venuePublicStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/venue/pause": {
         parameters: {
             query?: never;
@@ -555,6 +575,19 @@ export interface components {
             /** @description closed_today when a special closure keeps the bar closed, otherwise null. */
             closed_reason: string | null;
         };
+        PublicVenueStatus: {
+            /** @description False while orders are paused or switched off. */
+            accepting_orders: boolean;
+            /** Format: date-time */
+            paused_until: string | null;
+            open_now: boolean;
+            /** Format: date-time */
+            closes_at: string | null;
+            /** Format: date-time */
+            opens_at: string | null;
+            demo_mode: boolean;
+            closed_reason: string | null;
+        };
         PauseRequest: {
             /** @enum {string} */
             duration: "15m" | "30m" | "rest_of_day";
@@ -649,6 +682,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    venuePublicStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The public status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicVenueStatus"];
+                };
             };
         };
     };

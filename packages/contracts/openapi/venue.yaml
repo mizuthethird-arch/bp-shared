@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Venue API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -43,6 +43,21 @@ paths:
         "401":
           description: No valid staff session.
       x-access: pub
+  /venue/public-status:
+    get:
+      summary: Whether the bar takes orders now, for the public site
+      description: "No staff names. paused_until is the end of a pause (null for the rest of the day or no pause). opens_at is the next opening of today, or null."
+      operationId: venuePublicStatus
+      tags:
+        - venue
+      x-access: pub
+      responses:
+        "200":
+          description: The public status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicVenueStatus"
   /venue/pause:
     post:
       summary: Pause online orders for 15 minutes, 30 minutes or the rest of the day
@@ -1131,6 +1146,44 @@ components:
             - string
             - "null"
           description: closed_today when a special closure keeps the bar closed, otherwise null.
+    PublicVenueStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - accepting_orders
+        - paused_until
+        - open_now
+        - closes_at
+        - opens_at
+        - demo_mode
+        - closed_reason
+      properties:
+        accepting_orders:
+          type: boolean
+          description: False while orders are paused or switched off.
+        paused_until:
+          type:
+            - string
+            - "null"
+          format: date-time
+        open_now:
+          type: boolean
+        closes_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        opens_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        demo_mode:
+          type: boolean
+        closed_reason:
+          type:
+            - string
+            - "null"
     PauseRequest:
       type: object
       required:
