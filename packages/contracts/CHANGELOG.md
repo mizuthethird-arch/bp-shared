@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.54.0
+
+### Minor Changes
+
+- T154: venue documents GET /venue/public-status for the public site.
+
 ## 0.53.0
 
 ### Minor Changes
