@@ -279,7 +279,7 @@ export const stockLowEvent = z.strictObject({
 
 export const stockDepletedData = z.strictObject({
   stock_item_id: z.string(),
-  variant_ids: z.string(),
+  variant_ids: z.array(z.string()),
 });
 
 export const stockDepletedEvent = z.strictObject({
