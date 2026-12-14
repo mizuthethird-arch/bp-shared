@@ -397,8 +397,31 @@ export interface paths {
         delete: operations["deleteMe"];
         options?: never;
         head?: never;
-        /** Update name, phone, email */
+        /**
+         * Update name, phone, email
+         * @description Changes the name and the phone at once. A new email is not applied: a link goes to the new address and the change applies when the customer confirms it. Needs the CSRF header.
+         */
         patch: operations["patchMe"];
+        trace?: never;
+    };
+    "/me/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a new email with the link from the mail
+         * @description The token is single use and valid 24 hours.
+         */
+        post: operations["postMeEmailConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me/sessions": {
@@ -683,6 +706,28 @@ export interface components {
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
+        };
+        CustomerProfile: {
+            id: string;
+            email: string;
+            display_name: string;
+            phone: string | null;
+            locale: string;
+        };
+        ProfileInput: {
+            display_name?: string;
+            /** @description E.164, for example +34986123456. null removes it. */
+            phone?: string | null;
+            /** Format: email */
+            email?: string;
+        };
+        EmailChangePending: {
+            /** @constant */
+            status: "pending_confirmation";
+            pending_email: string;
+        };
+        EmailConfirmInput: {
+            token: string;
         };
         Error: {
             error: {
@@ -1591,16 +1636,91 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The profile after the change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CustomerProfile"];
+                };
+            };
+            /** @description The new email waits for the confirmation link. Name and phone, if sent, are already saved. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChangePending"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description email_taken. Another account uses that address. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postMeEmailConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailConfirmInput"];
+            };
+        };
+        responses: {
+            /** @description The email now belongs to the account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerProfile"];
+                };
+            };
+            /** @description invalid_token. Unknown, used or expired. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description email_taken. Another account took the address meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getMeSessions: {

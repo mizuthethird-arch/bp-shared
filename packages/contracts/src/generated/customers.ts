@@ -41,13 +41,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** My preferences */
+        get: operations["getMePreferences"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Notify when ready, payment, language, allergen filter */
+        /**
+         * Notify when ready, payment, language, allergen filter
+         * @description Changes only the fields sent. Needs the CSRF header.
+         */
         patch: operations["patchMePreferences"];
         trace?: never;
     };
@@ -58,9 +62,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** My latest consent of each kind */
+        get: operations["getMeConsents"];
         put?: never;
-        /** Record consent (privacy, marketing, push) */
+        /**
+         * Record consent (privacy, marketing, push)
+         * @description Appends a dated record and publishes consent.changed. Records are never edited. Needs the CSRF header.
+         */
         post: operations["postMeConsents"];
         delete?: never;
         options?: never;
@@ -208,6 +216,44 @@ export interface components {
                 };
             };
         };
+        /** @enum {string} */
+        ConsentKind: "privacy" | "marketing" | "push";
+        /** @enum {string} */
+        AllergenCode: "gluten" | "crustaceans" | "eggs" | "fish" | "peanuts" | "soy" | "milk" | "nuts" | "celery" | "mustard" | "sesame" | "sulphites" | "lupin" | "molluscs";
+        Preferences: {
+            notify_ready: boolean;
+            /** @enum {string} */
+            preferred_payment: "at_pickup" | "card";
+            /** @enum {string} */
+            language: "es" | "gl";
+            allergen_filter: components["schemas"]["AllergenCode"][];
+        };
+        PreferencesInput: {
+            notify_ready?: boolean;
+            /** @enum {string} */
+            preferred_payment?: "at_pickup" | "card";
+            /** @enum {string} */
+            language?: "es" | "gl";
+            allergen_filter?: components["schemas"]["AllergenCode"][];
+        };
+        ConsentInput: {
+            kind: components["schemas"]["ConsentKind"];
+            granted: boolean;
+            policy_version: string;
+            /** @enum {string} */
+            source: "web" | "pwa" | "account";
+        };
+        Consent: {
+            kind: components["schemas"]["ConsentKind"];
+            granted: boolean;
+            policy_version: string;
+            source: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ConsentList: {
+            consents: components["schemas"]["Consent"][];
+        };
         /** @description Amount in euro cents (integer, never decimals). */
         Money: number;
         CursorPage: {
@@ -315,7 +361,7 @@ export interface operations {
             };
         };
     };
-    patchMePreferences: {
+    getMePreferences: {
         parameters: {
             query?: never;
             header?: never;
@@ -324,12 +370,69 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The saved preferences, or the defaults for a customer who never saved any. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    patchMePreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesInput"];
+            };
+        };
+        responses: {
+            /** @description The preferences after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preferences"];
+                };
+            };
+            /** @description validation_error (unknown field, language other than es or gl, unknown allergen code). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMeConsents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest record of each kind the customer ever answered, newest first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentList"];
+                };
             };
             401: components["responses"]["Unauthorized"];
         };
@@ -341,16 +444,40 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The record that was written. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Consent"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            /** @description use_account_delete. The privacy consent cannot be withdrawn on its own; the customer deletes the account with DELETE /me. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postMeDataExport: {
