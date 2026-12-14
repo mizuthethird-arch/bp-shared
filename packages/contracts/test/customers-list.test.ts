@@ -76,9 +76,8 @@ describe("customers T150 staff list", () => {
     expect(detail?.required).toContain("first_order_at");
   });
 
-  it("keeps the T152 routes as skeletons", () => {
-    expect(op("/me/data-export", "post")["x-skeleton"]).toBe(true);
-    expect(op("/data-requests", "get")["x-skeleton"]).toBe(true);
+  it("keeps the loyalty route as a skeleton", () => {
+    expect(op("/me/loyalty", "get")["x-skeleton"]).toBe(true);
   });
 });
 

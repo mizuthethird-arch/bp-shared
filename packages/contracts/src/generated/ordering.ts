@@ -410,6 +410,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/customers/{id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every order of one customer account, for the data export
+         * @description For a service token with the customers.orders scope only. The id is the identity user id. Newest first. Voided lines are left out.
+         */
+        get: operations["getInternalCustomersByIdOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/orders/{id}/total": {
         parameters: {
             query?: never;
@@ -448,6 +468,25 @@ export interface components {
                 name: string;
                 qty: number;
                 price_cents: number;
+            }[];
+        };
+        CustomerOrders: {
+            orders: {
+                id: string;
+                number: string;
+                status: string;
+                channel: string;
+                customer_name: string | null;
+                total_cents: number;
+                /** Format: date-time */
+                placed_at: string;
+                /** Format: date-time */
+                pickup_at: string | null;
+                items: {
+                    name: string;
+                    qty: number;
+                    price_cents: number;
+                }[];
             }[];
         };
         OrderHistoryPage: {
@@ -1687,6 +1726,42 @@ export interface operations {
                 content?: never;
             };
             /** @description A staff cookie, or a token without orders.history. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getInternalCustomersByIdOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The orders of the customer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerOrders"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without customers.orders. */
             403: {
                 headers: {
                     [name: string]: unknown;

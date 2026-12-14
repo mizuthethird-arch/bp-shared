@@ -62,9 +62,6 @@ describe("customers T151 preferences and consents", () => {
     expect(operation.responses["409"]).toBeDefined();
   });
 
-  it("moves the customers contract to 0.3.0", () => {
-    expect(customers.info.version).toBe("0.3.0");
-  });
 });
 
 describe("identity T151 profile", () => {
@@ -87,9 +84,6 @@ describe("identity T151 profile", () => {
     expect(operation.responses["400"]).toBeDefined();
   });
 
-  it("moves the identity contract to 0.2.0", () => {
-    expect(identity.info.version).toBe("0.2.0");
-  });
 });
 
 describe("consent.changed T151", () => {

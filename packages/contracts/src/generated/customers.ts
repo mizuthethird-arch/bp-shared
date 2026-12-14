@@ -85,8 +85,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request my data (GDPR access) */
+        /**
+         * Request my data (GDPR access)
+         * @description Opens an access request that is due in 30 days, builds a zip with the profile, preferences, consents and orders, and mails a link that works once for 24 hours. Needs the CSRF header.
+         */
         post: operations["postMeDataExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data-exports/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download an export with the link from the mail
+         * @description The zip comes once. The link expires after 24 hours.
+         */
+        get: operations["getDataExportsByToken"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -100,7 +123,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pending GDPR requests */
+        /** GDPR requests, newest first */
         get: operations["getDataRequests"];
         put?: never;
         post?: never;
@@ -123,8 +146,31 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Resolve request (export / anonymise) */
+        /**
+         * Close a request as done or rejected
+         * @description An access request can be closed as done or rejected. An erasure request that is pending or waiting can only be rejected; it is closed as done when every service has answered. Every resolution is audited. Needs the CSRF header.
+         */
         patch: operations["patchDataRequestsById"];
+        trace?: never;
+    };
+    "/internal/erasure-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the erasure of a customer account
+         * @description For a service token with the customers.erase scope only (identity). Opens the request, or answers the one that is already open. The request waits while the customer has an open order.
+         */
+        post: operations["postInternalErasureRequests"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me/loyalty": {
@@ -253,6 +299,34 @@ export interface components {
         };
         ConsentList: {
             consents: components["schemas"]["Consent"][];
+        };
+        /** @enum {string} */
+        DataRequestKind: "access" | "erasure";
+        /** @enum {string} */
+        DataRequestStatus: "pending" | "waiting" | "processing" | "done" | "rejected";
+        DataRequest: {
+            id: string;
+            kind: components["schemas"]["DataRequestKind"];
+            status: components["schemas"]["DataRequestStatus"];
+            customer_name: string | null;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            due_at: string;
+            /** Format: date-time */
+            resolved_at: string | null;
+            note: string | null;
+        };
+        DataRequestList: {
+            requests: components["schemas"]["DataRequest"][];
+        };
+        DataRequestPatch: {
+            /** @enum {string} */
+            status: "done" | "rejected";
+            note?: string;
+        };
+        ErasureOpen: {
+            user_id: string;
         };
         /** @description Amount in euro cents (integer, never decimals). */
         Money: number;
@@ -489,31 +563,86 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The request that was opened. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequest"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description request_open. An access request of this customer is still open. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDataExportsByToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The zip file. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/zip": string;
+                };
             };
-            401: components["responses"]["Unauthorized"];
+            /** @description not_found. Unknown, used or expired link. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getDataRequests: {
         parameters: {
-            query?: never;
+            query?: {
+                status?: components["schemas"]["DataRequestStatus"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The requests of the venue. The customer is shown by name only. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DataRequestList"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -528,17 +657,97 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DataRequestPatch"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The request after the change. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequest"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_state. The request is already closed, or an erasure cannot be closed by hand. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalErasureRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErasureOpen"];
+            };
+        };
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataRequest"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description A staff cookie, or a token without customers.erase. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getMeLoyalty: {

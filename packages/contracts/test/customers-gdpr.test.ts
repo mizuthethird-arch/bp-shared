@@ -1,0 +1,83 @@
+import { describe, expect, it } from "vitest";
+import { loadYaml } from "./specs.js";
+
+type Operation = {
+  "x-access": string;
+  "x-skeleton"?: boolean;
+  responses: Record<string, unknown>;
+};
+type Schema = {
+  required?: string[];
+  enum?: string[];
+  additionalProperties?: boolean;
+  properties?: Record<string, Schema & { type?: unknown }>;
+};
+type Spec = {
+  info: { version: string };
+  paths: Record<string, Record<string, Operation>>;
+  components: { schemas: Record<string, Schema> };
+};
+
+const customers = loadYaml("openapi/customers.yaml") as unknown as Spec;
+const identity = loadYaml("openapi/identity.yaml") as unknown as Spec;
+const ordering = loadYaml("openapi/ordering.yaml") as unknown as Spec;
+const asyncapi = loadYaml("asyncapi.yaml") as unknown as {
+  components: { messages: Record<string, { payload: { properties: { producer: { const?: string; enum?: string[] }; data: Schema } } }> };
+};
+const op = (spec: Spec, path: string, method: string) => spec.paths[path]?.[method] as Operation;
+
+describe("customers T152 data requests", () => {
+  it.each([
+    ["/me/data-export", "post", "auth"],
+    ["/data-requests", "get", "admin:customers.privacy"],
+    ["/data-requests/{id}", "patch", "admin:customers.privacy"],
+    ["/data-exports/{token}", "get", "pub"],
+    ["/internal/erasure-requests", "post", "sys"],
+  ])("%s %s is declared for %s", (path, method, access) => {
+    expect(op(customers, path, method)["x-skeleton"]).toBeUndefined();
+    expect(op(customers, path, method)["x-access"]).toBe(access);
+  });
+
+  it("describes a request by kind, status and dates and never by email", () => {
+    const request = customers.components.schemas["DataRequest"] as Schema;
+    expect(request.additionalProperties).toBe(false);
+    expect(request.required).toEqual(["id", "kind", "status", "customer_name", "requested_at", "due_at", "resolved_at", "note"]);
+    expect(customers.components.schemas["DataRequestKind"]?.enum).toEqual(["access", "erasure"]);
+    expect(customers.components.schemas["DataRequestStatus"]?.enum).toEqual(["pending", "waiting", "processing", "done", "rejected"]);
+  });
+
+  it("lets the owner close a request as done or rejected, with a note", () => {
+    const patch = customers.components.schemas["DataRequestPatch"] as Schema;
+    expect(patch.required).toEqual(["status"]);
+    expect(patch.properties?.["status"]?.enum).toEqual(["done", "rejected"]);
+    const responses = op(customers, "/data-requests/{id}", "patch").responses;
+    expect(Object.keys(responses)).toEqual(expect.arrayContaining(["200", "400", "401", "403", "404", "409"]));
+  });
+
+  it("moves the customers contract to 0.4.0", () => {
+    expect(customers.info.version).toBe("0.4.0");
+  });
+});
+
+describe("identity T152 erasure", () => {
+  it("DELETE /me answers 202 and asks for a recent sign-in", () => {
+    const operation = op(identity, "/me", "delete");
+    expect(operation["x-skeleton"]).toBeUndefined();
+    expect(Object.keys(operation.responses)).toEqual(expect.arrayContaining(["202", "401", "403", "502"]));
+    expect(identity.components.schemas["ErasureAccepted"]?.required).toEqual(["request_id", "due_at", "status"]);
+    expect(identity.info.version).toBe("0.3.0");
+  });
+});
+
+describe("ordering T152 customer orders", () => {
+  it("GET /internal/customers/{id}/orders is for services only", () => {
+    expect(op(ordering, "/internal/customers/{id}/orders", "get")["x-access"]).toBe("sys");
+  });
+});
+
+describe("erasure events", () => {
+  it("erasure.done is sent by ordering or payments, never by customers", () => {
+    const producer = asyncapi.components.messages["erasure.done"]?.payload.properties.producer;
+    expect(producer?.enum).toEqual(["ordering", "payments"]);
+  });
+});
