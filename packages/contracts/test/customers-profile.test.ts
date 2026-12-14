@@ -91,3 +91,15 @@ describe("identity T151 profile", () => {
     expect(identity.info.version).toBe("0.2.0");
   });
 });
+
+describe("consent.changed T151", () => {
+  const asyncapi = loadYaml("asyncapi.yaml") as unknown as {
+    components: { messages: Record<string, { payload: { properties: { data: { properties: Record<string, { type?: unknown; enum?: string[] }> } } } }> };
+  };
+  const data = asyncapi.components.messages["consent.changed"]?.payload.properties.data.properties;
+
+  it("carries a kind of privacy, marketing or push and a boolean granted", () => {
+    expect(data?.["kind"]?.enum).toEqual(["privacy", "marketing", "push"]);
+    expect(data?.["granted"]?.type).toBe("boolean");
+  });
+});
