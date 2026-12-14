@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Identity API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the identity service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -642,6 +642,38 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: email_taken. Another account took the address meanwhile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/customers/{id}:
+    get:
+      summary: The profile of one customer account, for the data export
+      operationId: getInternalCustomersById
+      tags:
+        - identity
+      x-access: sys
+      description: "For a service token with the customers.read scope only. The id is the user id."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        "200":
+          description: The profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CustomerProfile"
+        "401":
+          description: No valid service token.
+        "403":
+          description: A staff cookie, or a token without customers.read.
+        "404":
+          description: not_found.
           content:
             application/json:
               schema:
