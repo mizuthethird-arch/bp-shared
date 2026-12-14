@@ -2312,8 +2312,12 @@ components:
                   - "null"
               kind:
                 type: string
+                enum:
+                  - privacy
+                  - marketing
+                  - push
               granted:
-                type: string
+                type: boolean
     agenda.published:
       name: agenda.published
       summary: agenda.published, published by content.
