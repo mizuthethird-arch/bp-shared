@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.48.0
+
+### Minor Changes
+
+- T146: stock.restored (inventory to catalog) lists the variants that can be made again, and the movement kinds sale and return are written by orders. inventory.yaml moves to 0.7.0.
+
 ## 0.47.0
 
 ### Minor Changes

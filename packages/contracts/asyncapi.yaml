@@ -261,6 +261,20 @@ channels:
           type: topic
           durable: true
           vhost: /
+  stock.restored:
+    address: stock.restored
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      stock.restored:
+        $ref: "#/components/messages/stock.restored"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
   customer.created:
     address: customer.created
     description: Routing key on the topic exchange bp.events.
@@ -918,6 +932,16 @@ operations:
     channel:
       $ref: "#/channels/stock.depleted"
     summary: catalog consumes stock.depleted from its own queue and dedupes through its inbox.
+  inventoryPublishStockRestored:
+    action: send
+    channel:
+      $ref: "#/channels/stock.restored"
+    summary: inventory publishes stock.restored through its outbox.
+  catalogConsumeStockRestored:
+    action: receive
+    channel:
+      $ref: "#/channels/stock.restored"
+    summary: catalog consumes stock.restored from its own queue and dedupes through its inbox.
   customersPublishCustomerCreated:
     action: send
     channel:
@@ -2049,6 +2073,46 @@ components:
             description: Unique event id. Consumers dedupe on it through their inbox table.
           type:
             const: stock.depleted
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: inventory
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - stock_item_id
+              - variant_ids
+            properties:
+              stock_item_id:
+                type: string
+              variant_ids:
+                type: array
+                items:
+                  type: string
+    stock.restored:
+      name: stock.restored
+      summary: stock.restored, published by inventory.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: stock.restored
           occurred_at:
             type: string
             format: date-time

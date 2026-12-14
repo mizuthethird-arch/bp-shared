@@ -55,7 +55,7 @@ describe('inventory T141 stock movements', () => {
     expect(input.required).toEqual(['stock_item_id', 'kind', 'quantity_milli']);
     expect(input.properties?.['quantity_milli']?.minimum).toBe(0);
     expect(input.properties?.['note']?.maxLength).toBe(200);
-    expect(schemas['StockMovementKind']?.enum).toEqual(['in', 'waste', 'count']);
+    expect(schemas['StockMovementKind']?.enum).toEqual(['in', 'waste', 'count', 'sale', 'return']);
   });
 
   it('describes a movement with its change and the level after it', () => {

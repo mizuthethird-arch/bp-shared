@@ -899,7 +899,9 @@ components:
         - in
         - waste
         - count
-      description: in is an Entrada, waste a Merma, count a Recuento of one item.
+        - sale
+        - return
+      description: in is an Entrada, waste a Merma, count a Recuento of one item. sale and return are written by orders (a placed order takes its recipe off the stock, a cancelled one gives it back) and are refused as input.
     StockMovementInput:
       type: object
       additionalProperties: false
@@ -1248,7 +1250,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Inventory API
-  version: 0.6.0
+  version: 0.7.0
   description: "HTTP contract of the inventory service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
