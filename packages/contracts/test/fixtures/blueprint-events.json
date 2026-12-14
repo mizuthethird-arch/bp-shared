@@ -267,7 +267,8 @@
   "payloadKeys": [
    "customer_id",
    "request_id",
-   "due_at"
+   "due_at",
+   "order_ids"
   ]
  },
  {

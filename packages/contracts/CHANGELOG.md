@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.52.0
+
+### Minor Changes
+
+- T152: customer.erasure_requested lists the order_ids of the customer.
+
 ## 0.51.0
 
 ### Minor Changes

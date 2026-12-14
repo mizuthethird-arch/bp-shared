@@ -2210,6 +2210,7 @@ components:
               - customer_id
               - request_id
               - due_at
+              - order_ids
             properties:
               customer_id:
                 type:
@@ -2220,6 +2221,10 @@ components:
               due_at:
                 type: string
                 format: date-time
+              order_ids:
+                type: array
+                items:
+                  type: string
     customer.export_ready:
       name: customer.export_ready
       summary: customer.export_ready, published by customers.
