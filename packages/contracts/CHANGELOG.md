@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.47.0
+
+### Minor Changes
+
+- T146: stock.depleted lists variant_ids as an array of strings.
+
 ## 0.46.0
 
 ### Minor Changes

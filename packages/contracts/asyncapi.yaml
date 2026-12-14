@@ -2066,7 +2066,9 @@ components:
               stock_item_id:
                 type: string
               variant_ids:
-                type: string
+                type: array
+                items:
+                  type: string
     customer.created:
       name: customer.created
       summary: customer.created, published by customers.
