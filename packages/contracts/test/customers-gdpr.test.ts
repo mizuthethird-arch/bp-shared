@@ -94,3 +94,11 @@ describe("customer.erasure_requested T152", () => {
     expect(data.properties["order_ids"]?.items?.type).toBe("string");
   });
 });
+
+describe("identity T152 internal profile", () => {
+  it("GET /internal/customers/{id} is for services only and answers the profile", () => {
+    const operation = op(identity, "/internal/customers/{id}", "get");
+    expect(operation["x-access"]).toBe("sys");
+    expect(Object.keys(operation.responses)).toEqual(expect.arrayContaining(["200", "401", "403", "404"]));
+  });
+});
