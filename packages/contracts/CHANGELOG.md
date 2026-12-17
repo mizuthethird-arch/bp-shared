@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.54.1
+
+### Patch Changes
+
+- 24143e3: GET and DELETE /staff/auth/device use x-access pub: they read the device cookie, not a staff session.
+
 ## 0.54.0
 
 ### Minor Changes

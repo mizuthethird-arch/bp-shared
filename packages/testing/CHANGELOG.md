@@ -1,5 +1,14 @@
 # @barpraza/testing
 
+## 0.5.57
+
+### Patch Changes
+
+- 24143e3: routesMissingFromContract skips the health routes every service gets from service-kit.
+- Updated dependencies [24143e3]
+  - @barpraza/contracts@0.54.1
+  - @barpraza/service-kit@0.11.43
+
 ## 0.5.56
 
 ### Patch Changes
