@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.55.0
+
+### Minor Changes
+
+- T156: ordering documents GET /me/orders/{id}, and the tracking stream accepts the session of the customer who placed the order. ordering.yaml moves to 0.8.0.
+
 ## 0.54.1
 
 ### Patch Changes
