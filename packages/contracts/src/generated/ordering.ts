@@ -103,11 +103,13 @@ export interface paths {
         };
         /**
          * SSE stream of status changes
-         * @description Authenticated by the bp_track cookie set by POST /orders, never a token in the URL.
+         * @description Authenticated by the bp_track cookie set by POST /orders, never a token in the URL. Without
+         *     that cookie, the customer session of the customer who placed the order is accepted.
          *     The first message is the current status, then one message per change. Each message is
          *     "event: status", "id: <event id>" and data as StatusMessage. A comment line ": ping" is
          *     sent every 25 s. With Last-Event-ID only the changes after that id are sent. The stream
-         *     ends after collected, paid or cancelled. A missing or wrong cookie answers 404.
+         *     ends after collected, paid or cancelled. A missing or wrong cookie, or another customer's
+         *     session, answers 404.
          */
         get: operations["getOrdersByIdEvents"];
         put?: never;
@@ -130,6 +132,26 @@ export interface paths {
          * @description The last 20 orders of the signed-in customer, newest first.
          */
         get: operations["getMeOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of my orders (tracking page)
+         * @description The order with its lines for the customer who placed it. Another customer's order or a guest order answers 404.
+         */
+        get: operations["getMeOrder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1127,6 +1149,38 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getMeOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetail"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Unknown order or not yours. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postMeOrdersByIdRepeat: {

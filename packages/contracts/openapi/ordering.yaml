@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.7.0
+  version: 0.8.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -247,11 +247,13 @@ paths:
     get:
       summary: SSE stream of status changes
       description: |
-        Authenticated by the bp_track cookie set by POST /orders, never a token in the URL.
+        Authenticated by the bp_track cookie set by POST /orders, never a token in the URL. Without
+        that cookie, the customer session of the customer who placed the order is accepted.
         The first message is the current status, then one message per change. Each message is
         "event: status", "id: <event id>" and data as StatusMessage. A comment line ": ping" is
         sent every 25 s. With Last-Event-ID only the changes after that id are sent. The stream
-        ends after collected, paid or cancelled. A missing or wrong cookie answers 404.
+        ends after collected, paid or cancelled. A missing or wrong cookie, or another customer's
+        session, answers 404.
       operationId: getOrdersByIdEvents
       tags:
         - ordering
@@ -304,6 +306,35 @@ paths:
                 $ref: "#/components/schemas/MyOrders"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /me/orders/{id}:
+    get:
+      summary: One of my orders (tracking page)
+      description: The order with its lines for the customer who placed it. Another customer's order or a guest order answers 404.
+      operationId: getMeOrder
+      tags:
+        - ordering
+      x-access: auth
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Unknown order or not yours.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/orders/{id}/repeat:
     post:
       summary: Rebuild cart from a past order
