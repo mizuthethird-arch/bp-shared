@@ -716,7 +716,7 @@ paths:
       operationId: getStaffAuthDevice
       tags:
         - identity
-      x-access: auth
+      x-access: pub
       responses:
         "200":
           description: Remembered device. Also sets the bp_csrf cookie so the PIN unlock can pass the CSRF check. Never returns the device token.
@@ -747,7 +747,7 @@ paths:
       operationId: deleteStaffAuthDevice
       tags:
         - identity
-      x-access: auth
+      x-access: pub
       security:
         - csrfHeader: []
       responses:
