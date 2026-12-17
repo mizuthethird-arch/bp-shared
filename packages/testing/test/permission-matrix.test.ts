@@ -87,4 +87,14 @@ describe('routesMissingFromContract', () => {
     app.delete('/api/v1/audit-log/:id', (_req, res) => res.json({}));
     expect(routesMissingFromContract(app, 'ops')).toEqual(['DELETE /api/v1/audit-log/:id']);
   });
+
+  it('skips the health routes every service gets from service-kit', () => {
+    const app = createService({
+      serviceName: 'payments-test',
+      ping: () => Promise.resolve(true),
+      logger: createLogger('silent'),
+      routes: () => undefined,
+    });
+    expect(routesMissingFromContract(app, 'payments')).toEqual([]);
+  });
 });
