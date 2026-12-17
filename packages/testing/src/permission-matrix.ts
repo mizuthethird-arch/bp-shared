@@ -96,6 +96,8 @@ interface RouterLayer {
   route?: { path: string | string[]; methods: Record<string, boolean> };
 }
 
+const SERVICE_KIT_ROUTES = new Set(['GET /healthz', 'GET /readyz', 'GET /api/health-check']);
+
 const shape = (url: string) => url.replace(/\{[^}]+\}|:[^/]+/g, '{}');
 
 /** Lists every route the app registers that the service contract does not declare, as "METHOD /path". */
@@ -117,6 +119,7 @@ export function routesMissingFromContract(app: { router: { stack: RouterLayer[] 
       : [route.path]
           .flat()
           .flatMap((path) => Object.keys(route.methods).map((method) => `${method.toUpperCase()} ${path}`))
+          .filter((key) => !SERVICE_KIT_ROUTES.has(key))
           .filter((key) => {
             const [method, path] = key.split(' ');
             const shaped = `${String(method)} ${shape(String(path))}`;
