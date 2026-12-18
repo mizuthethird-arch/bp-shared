@@ -168,8 +168,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Signed upload URL for images */
+        /** Ask for a signed upload URL for an event or page image. The URL is valid for 10 minutes. */
         post: operations["postMediaUploads"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/uploads/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check the uploaded image, resize it to 1600 px WebP without metadata and return its public path */
+        post: operations["postMediaUploadsByIdConfirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -236,7 +253,7 @@ export interface components {
             ends_at?: string | null;
             location?: string | null;
             capacity?: number | null;
-            /** @description An https link; uploads come with T201. */
+            /** @description An https link, or the /media path of an image uploaded through POST /media/uploads. */
             image_url?: string | null;
             featured?: boolean;
             rsvp_enabled?: boolean;
@@ -337,6 +354,29 @@ export interface components {
             /** Format: date-time */
             ends_at?: string | null;
         };
+        ImageUploadRequest: {
+            /** @enum {string} */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            /** @description Size of the file */
+            bytes: number;
+        };
+        ImageUpload: {
+            media_id: string;
+            /** @description Signed URL. PUT the file to it before expires_at. */
+            upload_url: string;
+            /**
+             * Format: date-time
+             * @description Ten minutes after the request.
+             */
+            expires_at: string;
+        };
+        Image: {
+            id: string;
+            /** @description Public path of the image */
+            url: string;
+            /** @enum {string} */
+            content_type: "image/webp";
+        };
         Announcement: {
             /** Format: uuid */
             id: string;
@@ -386,6 +426,24 @@ export interface components {
         };
         /** @description Signed in but not allowed. */
         Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The upload does not exist. */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description The request or the uploaded image is not valid. */
+        ValidationError: {
             headers: {
                 [name: string]: unknown;
             };
@@ -920,17 +978,50 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageUploadRequest"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. PUT the image bytes to upload_url with the same content type, then confirm. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ImageUpload"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    postMediaUploadsByIdConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     postSocialPosts: {

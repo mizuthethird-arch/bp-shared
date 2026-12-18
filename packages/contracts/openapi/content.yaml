@@ -404,19 +404,58 @@ paths:
           $ref: "#/components/responses/Forbidden"
   /media/uploads:
     post:
-      summary: Signed upload URL for images
+      summary: Ask for a signed upload URL for an event or page image. The URL is valid for 10 minutes.
       operationId: postMediaUploads
       tags:
         - content
       x-access: admin:content.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageUploadRequest"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK. PUT the image bytes to upload_url with the same content type, then confirm.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageUpload"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /media/uploads/{id}/confirm:
+    post:
+      summary: Check the uploaded image, resize it to 1600 px WebP without metadata and return its public path
+      operationId: postMediaUploadsByIdConfirm
+      tags:
+        - content
+      x-access: admin:content.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Image"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
   /social/posts:
     post:
       summary: Schedule Instagram post of plato del día
@@ -515,7 +554,7 @@ components:
             - string
             - "null"
           maxLength: 500
-          description: An https link; uploads come with T201.
+          description: An https link, or the /media path of an image uploaded through POST /media/uploads.
         featured:
           type: boolean
         rsvp_enabled:
@@ -777,6 +816,27 @@ components:
             - string
             - "null"
           format: date-time
+    ImageUploadRequest:
+      type: object
+      required: [content_type, bytes]
+      additionalProperties: false
+      properties:
+        content_type: { type: string, enum: [image/jpeg, image/png, image/webp] }
+        bytes: { type: integer, minimum: 1, maximum: 8388608, description: Size of the file, at most 8 MB. }
+    ImageUpload:
+      type: object
+      required: [media_id, upload_url, expires_at]
+      properties:
+        media_id: { type: string }
+        upload_url: { type: string, description: Signed URL. PUT the file to it before expires_at. }
+        expires_at: { type: string, format: date-time, description: Ten minutes after the request. }
+    Image:
+      type: object
+      required: [id, url, content_type]
+      properties:
+        id: { type: string }
+        url: { type: string, maxLength: 200, description: Public path of the image, for example /media/content/<id>.webp. Use it as image_url of an event. }
+        content_type: { type: string, enum: [image/webp] }
     Announcement:
       type: object
       additionalProperties: false
@@ -914,10 +974,22 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The upload does not exist.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    ValidationError:
+      description: The request or the uploaded image is not valid.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
 openapi: 3.1.0
 info:
   title: Bar Praza Content API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

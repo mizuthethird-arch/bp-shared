@@ -36,6 +36,8 @@ describe("content T200 agenda and pages", () => {
     ["/pages/{slug}", "get", "pub"],
     ["/pages/{slug}", "put", "admin:content.manage"],
     ["/content/pages/{slug}", "get", "admin:content.manage"],
+    ["/media/uploads", "post", "admin:content.manage"],
+    ["/media/uploads/{id}/confirm", "post", "admin:content.manage"],
   ];
 
   it.each(routes)(
@@ -92,8 +94,14 @@ describe("content T200 agenda and pages", () => {
     ]);
   });
 
-  it("keeps T201, T258 and T260 as skeletons", () => {
-    expect(op("/media/uploads", "post")["x-skeleton"]).toBe(true);
+  it("answers an upload with a signed URL and a confirmed image with its public path", () => {
+    const schemas = content.components.schemas;
+    expect(schemas["ImageUpload"]?.required).toEqual(["media_id", "upload_url", "expires_at"]);
+    expect(schemas["Image"]?.required).toEqual(["id", "url", "content_type"]);
+    expect(schemas["ImageUploadRequest"]?.required).toEqual(["content_type", "bytes"]);
+  });
+
+  it("keeps T258 and T260 as skeletons", () => {
     expect(op("/social/posts", "post")["x-skeleton"]).toBe(true);
     expect(op("/events/{id}/rsvp", "post")["x-skeleton"]).toBe(true);
   });
