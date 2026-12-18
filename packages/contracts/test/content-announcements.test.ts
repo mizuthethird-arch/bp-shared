@@ -66,7 +66,7 @@ describe("content T216 announcements", () => {
     expect(input.properties?.["text_es"]?.minLength).toBe(1);
   });
 
-  it("raises the content contract to 0.3.0", () => {
-    expect(content.info.version).toBe("0.3.0");
+  it("raises the content contract to 0.4.0", () => {
+    expect(content.info.version).toBe("0.4.0");
   });
 });

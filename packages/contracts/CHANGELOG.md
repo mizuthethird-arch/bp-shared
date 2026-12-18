@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.56.0
+
+### Minor Changes
+
+- T201: content documents POST /media/uploads and POST /media/uploads/{id}/confirm for event and page images. content.yaml moves to 0.4.0.
+
 ## 0.55.0
 
 ### Minor Changes
