@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.58.0
+
+### Minor Changes
+
+- T212: notify specifies GET /push/vapid-key, POST /push/subscriptions and DELETE /push/subscriptions/{id}. order.created may carry tracking_token_hash. notify.yaml moves to 0.2.0.
+
 ## 0.57.0
 
 ### Minor Changes

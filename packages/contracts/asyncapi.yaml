@@ -1623,6 +1623,10 @@ components:
                 type:
                   - string
                   - "null"
+              tracking_token_hash:
+                type: string
+                pattern: ^[0-9a-f]{64}$
+                description: SHA-256 of the tracking token of the order. Only notify reads it, to check a guest push subscription.
               customer_phone:
                 type:
                   - string

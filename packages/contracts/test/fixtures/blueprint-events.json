@@ -114,6 +114,7 @@
    "locale",
    "customer_name",
    "customer_phone",
+   "tracking_token_hash",
    "items"
   ]
  },

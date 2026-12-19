@@ -2,42 +2,79 @@ paths:
   /push/vapid-key:
     get:
       summary: Public VAPID key
+      description: The application server key the browser passes to pushManager.subscribe.
       operationId: getPushVapidKey
       tags:
         - notify
       x-access: pub
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The public VAPID key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VapidKey"
   /push/subscriptions:
     post:
       summary: "Subscribe (guest: one order; customer/staff: device)"
+      description: A guest proves the order with order_id and tracking_token and stops receiving pushes 24 h after pickup. A customer needs the customer session and receives the pushes of every order of that customer. A staff device needs a staff session with orders.view. The endpoint must belong to a known push service.
       operationId: postPushSubscriptions
       tags:
         - notify
       x-access: pub
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PushSubscriptionRequest"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: Subscribed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PushSubscription"
+        "400":
+          description: Invalid body or an endpoint that is not a known push service (validation_error).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Unknown order or wrong tracking token (not_found).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /push/subscriptions/{id}:
     delete:
       summary: Unsubscribe
+      description: The id comes only from the subscribe answer, so holding it is the proof.
       operationId: deletePushSubscriptionsById
       tags:
         - notify
       x-access: pub
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            format: uuid
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "204":
+          description: Unsubscribed.
+        "404":
+          description: Unknown subscription (not_found).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /alert-rules:
     get:
       summary: Staff alert rules (sound, push)
@@ -97,6 +134,67 @@ paths:
           description: OK. Body not specified yet.
 components:
   schemas:
+    VapidKey:
+      type: object
+      additionalProperties: false
+      required: [public_key]
+      properties:
+        public_key:
+          type: string
+          description: URL-safe base64 of the uncompressed P-256 public key.
+    PushSubscriptionRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, subscription]
+      properties:
+        kind:
+          type: string
+          enum: [guest, customer, staff]
+        order_id:
+          type: string
+          description: Required for guest.
+        tracking_token:
+          type: string
+          pattern: ^[0-9a-f]{32}$
+          description: The bp_track value of the order. Required for guest.
+        locale:
+          type: string
+          enum: [es, gl]
+          default: es
+        subscription:
+          type: object
+          additionalProperties: false
+          required: [endpoint, keys]
+          properties:
+            endpoint:
+              type: string
+              format: uri
+              maxLength: 2048
+            keys:
+              type: object
+              additionalProperties: false
+              required: [p256dh, auth]
+              properties:
+                p256dh:
+                  type: string
+                  maxLength: 128
+                auth:
+                  type: string
+                  maxLength: 64
+    PushSubscription:
+      type: object
+      additionalProperties: false
+      required: [id, expires_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        expires_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Only a guest subscription expires.
     Health:
       type: object
       required:
@@ -171,7 +269,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Notify API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the notify service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
