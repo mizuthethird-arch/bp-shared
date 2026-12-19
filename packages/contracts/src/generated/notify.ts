@@ -7,7 +7,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Public VAPID key */
+        /**
+         * Public VAPID key
+         * @description The application server key the browser passes to pushManager.subscribe.
+         */
         get: operations["getPushVapidKey"];
         put?: never;
         post?: never;
@@ -26,7 +29,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Subscribe (guest: one order; customer/staff: device) */
+        /**
+         * Subscribe (guest: one order; customer/staff: device)
+         * @description A guest proves the order with order_id and tracking_token and stops receiving pushes 24 h after pickup. A customer needs the customer session and receives the pushes of every order of that customer. A staff device needs a staff session with orders.view. The endpoint must belong to a known push service.
+         */
         post: operations["postPushSubscriptions"];
         delete?: never;
         options?: never;
@@ -44,7 +50,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Unsubscribe */
+        /**
+         * Unsubscribe
+         * @description The id comes only from the subscribe answer, so holding it is the proof.
+         */
         delete: operations["deletePushSubscriptionsById"];
         options?: never;
         head?: never;
@@ -107,6 +116,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        VapidKey: {
+            /** @description URL-safe base64 of the uncompressed P-256 public key. */
+            public_key: string;
+        };
+        PushSubscriptionRequest: {
+            /** @enum {string} */
+            kind: "guest" | "customer" | "staff";
+            /** @description Required for guest. */
+            order_id?: string;
+            /** @description The bp_track value of the order. Required for guest. */
+            tracking_token?: string;
+            /**
+             * @default es
+             * @enum {string}
+             */
+            locale: "es" | "gl";
+            subscription: {
+                /** Format: uri */
+                endpoint: string;
+                keys: {
+                    p256dh: string;
+                    auth: string;
+                };
+            };
+        };
+        PushSubscription: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description Only a guest subscription expires.
+             */
+            expires_at: string | null;
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -168,12 +211,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The public VAPID key. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VapidKey"];
+                };
             };
         };
     };
@@ -184,14 +229,40 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Subscribed. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PushSubscription"];
+                };
+            };
+            /** @description Invalid body or an endpoint that is not a known push service (validation_error). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Unknown order or wrong tracking token (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -206,12 +277,21 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Unsubscribed. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unknown subscription (not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
