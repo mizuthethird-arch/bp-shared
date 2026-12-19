@@ -248,7 +248,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Open tickets of the business date
+         * @description Newest first. Every ticket that is still open today, with its lines, so the phone screen can add to a tab, send it to the kitchen and mark lines served.
+         */
+        get: operations["getStaffOrders"];
         put?: never;
         /**
          * Open bar / table / phone ticket
@@ -654,6 +658,9 @@ export interface components {
             total_cents: number;
             /** @description Every line, voided ones included, oldest first. */
             lines: components["schemas"]["TicketLine"][];
+        };
+        TicketList: {
+            tickets: components["schemas"]["Ticket"][];
         };
         OrderQuote: {
             items: components["schemas"]["QuoteLine"][];
@@ -1356,6 +1363,28 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    getStaffOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The open tickets. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     postStaffOrders: {

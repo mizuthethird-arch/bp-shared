@@ -48,6 +48,19 @@ describe("ordering T115 staff tickets", () => {
     },
   );
 
+  it("getStaffOrders lists the open tickets of the business date as Tickets", () => {
+    const operation = find("getStaffOrders");
+    expect(operation["x-access"]).toBe("admin:orders.take");
+    expect(ticketBody(operation, "200")).toEqual({
+      $ref: "#/components/schemas/TicketList",
+    });
+    expect(operation.responses["401"]).toBeDefined();
+    expect(operation.responses["403"]).toBeDefined();
+    expect(ordering.components.schemas["TicketList"]?.required).toEqual([
+      "tickets",
+    ]);
+  });
+
   it.each(["postStaffOrders", "postOrdersByIdItems"])(
     "%s needs an Idempotency-Key",
     (operationId) => {
