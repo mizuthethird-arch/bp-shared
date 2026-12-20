@@ -51,6 +51,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invoices/{id}/record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Veri*factu record of an invoice */
+        get: operations["getInvoicesByIdRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/z-reports": {
         parameters: {
             query?: never;
@@ -89,6 +106,130 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        InvoiceCustomer: {
+            name: string;
+            nif: string;
+        };
+        IssueInvoice: {
+            /** @enum {string} */
+            kind: "simplified" | "full";
+            /** @description Required when the kind is full. */
+            customer?: components["schemas"]["InvoiceCustomer"];
+        };
+        RectifyInvoice: {
+            reason: string;
+        };
+        Invoice: {
+            /** Format: uuid */
+            id: string;
+            order_id: string;
+            series: string;
+            number: number;
+            /** @enum {string} */
+            kind: "simplified" | "full" | "rectifying";
+            /** Format: uuid */
+            rectifies_id: string | null;
+            /** Format: date-time */
+            issued_at: string;
+            /** @description Taxable base. Negative on a rectifying invoice. */
+            base_cents: number;
+            /** @description VAT amount. Negative on a rectifying invoice. */
+            vat_cents: number;
+            /** @description Base plus VAT. Negative on a rectifying invoice. */
+            total_cents: number;
+            /** @description SHA-256 of the record, 64 uppercase hex characters (the Veri*factu huella). */
+            hash: string;
+            /** @description The hash of the previous record of the chain, null on the first. */
+            previous_hash: string | null;
+            /** @description The AEAT address the QR on the ticket points to. */
+            qr_url: string;
+            /** @enum {string} */
+            aeat_status: "pending" | "accepted" | "rejected";
+            customer: components["schemas"]["InvoiceCustomer"] | null;
+        };
+        InvoicePage: {
+            items: components["schemas"]["Invoice"][];
+            next_cursor: string | null;
+        };
+        VeriFactuRecord: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            invoice_id: string;
+            /** @enum {string} */
+            kind: "alta" | "anulacion";
+            /** @description SHA-256 of the record, 64 uppercase hex characters. */
+            hash: string;
+            previous_hash: string | null;
+            /** @enum {string} */
+            aeat_status: "pending" | "accepted" | "rejected";
+            /** Format: date-time */
+            submitted_at: string | null;
+            /** @description The error text of the AEAT when the record was rejected. */
+            aeat_message: string | null;
+        };
+        GenerateZReport: {
+            /** @enum {string} */
+            scope: "shift" | "day";
+            /** @description Required when the scope is shift. */
+            shift_id?: string;
+            /**
+             * Format: date
+             * @description Required when the scope is day, YYYY-MM-DD.
+             */
+            business_date?: string;
+        };
+        ZVatLine: {
+            /** @description VAT rate in basis points, 1000 is 10%. */
+            vat_rate_bp: number;
+            base_cents: number;
+            vat_cents: number;
+        };
+        ZReport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            scope: "shift" | "day";
+            shift_id: string | null;
+            /** Format: date */
+            business_date: string;
+            /** Format: date-time */
+            generated_at: string;
+            invoice_count: number;
+            first_number: number | null;
+            last_number: number | null;
+            base_cents: number;
+            vat_cents: number;
+            total_cents: number;
+            cash_cents: number;
+            card_cents: number;
+            refunds_cents: number;
+            vat_lines: components["schemas"]["ZVatLine"][];
+        };
+        CreateAccountingExport: {
+            /** @enum {string} */
+            target: "holded" | "a3" | "quickbooks";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        AccountingExport: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            target: "holded" | "a3" | "quickbooks";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @enum {string} */
+            status: "sent" | "failed";
+            invoice_count: number;
+            total_cents: number;
+            /** Format: date-time */
+            created_at: string;
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -130,6 +271,33 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description not_found (the order or invoice does not exist). */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description order_not_paid, already_rectified or rectifying_invoice. */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description validation_failed, customer_required or idempotency_key_reused. */
+        Unprocessable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
@@ -144,48 +312,104 @@ export interface operations {
     postOrdersByIdInvoice: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 id: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IssueInvoice"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The invoice of the order. Asking again for the same order answers the same invoice. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     getInvoices: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string;
+                limit?: number;
+                /** @description First business date, YYYY-MM-DD. */
+                from?: string;
+                /** @description Last business date, YYYY-MM-DD. */
+                to?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The invoices, newest first. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     postInvoicesByIdRectify: {
         parameters: {
             query?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RectifyInvoice"];
+            };
+        };
+        responses: {
+            /** @description The corrective invoice, with negative amounts that cancel the original. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getInvoicesByIdRecord: {
+        parameters: {
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -194,55 +418,80 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The chained record and the answer of the AEAT. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["VeriFactuRecord"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     postZReports: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateZReport"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The Z report. Asking again for the same shift or day answers the same report. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ZReport"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     postAccountingExports: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAccountingExport"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The export of the period. Asking again for the same target and period answers the same export. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AccountingExport"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
 }

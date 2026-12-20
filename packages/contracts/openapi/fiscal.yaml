@@ -6,20 +6,36 @@ paths:
       tags:
         - fiscal
       x-access: admin:payments.collect
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueInvoice"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The invoice of the order. Asking again for the same order answers the same invoice.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /invoices:
     get:
       summary: Invoice book
@@ -27,14 +43,47 @@ paths:
       tags:
         - fiscal
       x-access: admin:fiscal.manage
-      x-skeleton: true
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: from
+          in: query
+          required: false
+          description: First business date, YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          description: Last business date, YYYY-MM-DD.
+          schema:
+            type: string
+            format: date
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The invoices, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoicePage"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /invoices/{id}/rectify:
     post:
       summary: Corrective invoice
@@ -42,7 +91,43 @@ paths:
       tags:
         - fiscal
       x-access: admin:fiscal.manage
-      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RectifyInvoice"
+      responses:
+        "200":
+          description: The corrective invoice, with negative amounts that cancel the original.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /invoices/{id}/record:
+    get:
+      summary: Veri*factu record of an invoice
+      operationId: getInvoicesByIdRecord
+      tags:
+        - fiscal
+      x-access: admin:fiscal.manage
       parameters:
         - name: id
           in: path
@@ -51,11 +136,17 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The chained record and the answer of the AEAT.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VeriFactuRecord"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /z-reports:
     post:
       summary: Generate Z report for a shift / day
@@ -63,14 +154,31 @@ paths:
       tags:
         - fiscal
       x-access: admin:shifts.manage
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateZReport"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The Z report. Asking again for the same shift or day answers the same report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ZReport"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /accounting/exports:
     post:
       summary: Push period to Holded / A3 / QuickBooks
@@ -78,16 +186,327 @@ paths:
       tags:
         - fiscal
       x-access: admin:fiscal.manage
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAccountingExport"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The export of the period. Asking again for the same target and period answers the same export.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountingExport"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
 components:
   schemas:
+    InvoiceCustomer:
+      type: object
+      additionalProperties: false
+      required: [name, nif]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        nif:
+          type: string
+          minLength: 5
+          maxLength: 20
+    IssueInvoice:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind:
+          type: string
+          enum: [simplified, full]
+        customer:
+          $ref: "#/components/schemas/InvoiceCustomer"
+          description: Required when the kind is full.
+    RectifyInvoice:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+    Invoice:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - order_id
+        - series
+        - number
+        - kind
+        - rectifies_id
+        - issued_at
+        - base_cents
+        - vat_cents
+        - total_cents
+        - hash
+        - previous_hash
+        - qr_url
+        - aeat_status
+        - customer
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+        series:
+          type: string
+        number:
+          type: integer
+          minimum: 1
+        kind:
+          type: string
+          enum: [simplified, full, rectifying]
+        rectifies_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        issued_at:
+          type: string
+          format: date-time
+        base_cents:
+          type: integer
+          description: Taxable base. Negative on a rectifying invoice.
+        vat_cents:
+          type: integer
+          description: VAT amount. Negative on a rectifying invoice.
+        total_cents:
+          type: integer
+          description: Base plus VAT. Negative on a rectifying invoice.
+        hash:
+          type: string
+          description: SHA-256 of the record, 64 uppercase hex characters (the Veri*factu huella).
+        previous_hash:
+          type:
+            - string
+            - "null"
+          description: The hash of the previous record of the chain, null on the first.
+        qr_url:
+          type: string
+          description: The AEAT address the QR on the ticket points to.
+        aeat_status:
+          type: string
+          enum: [pending, accepted, rejected]
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/InvoiceCustomer"
+            - type: "null"
+    InvoicePage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        next_cursor:
+          type:
+            - string
+            - "null"
+    VeriFactuRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - invoice_id
+        - kind
+        - hash
+        - previous_hash
+        - aeat_status
+        - submitted_at
+        - aeat_message
+      properties:
+        id:
+          type: string
+          format: uuid
+        invoice_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [alta, anulacion]
+        hash:
+          type: string
+          description: SHA-256 of the record, 64 uppercase hex characters.
+        previous_hash:
+          type:
+            - string
+            - "null"
+        aeat_status:
+          type: string
+          enum: [pending, accepted, rejected]
+        submitted_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        aeat_message:
+          type:
+            - string
+            - "null"
+          description: The error text of the AEAT when the record was rejected.
+    GenerateZReport:
+      type: object
+      additionalProperties: false
+      required: [scope]
+      properties:
+        scope:
+          type: string
+          enum: [shift, day]
+        shift_id:
+          type: string
+          description: Required when the scope is shift.
+        business_date:
+          type: string
+          format: date
+          description: Required when the scope is day, YYYY-MM-DD.
+    ZVatLine:
+      type: object
+      additionalProperties: false
+      required: [vat_rate_bp, base_cents, vat_cents]
+      properties:
+        vat_rate_bp:
+          type: integer
+          minimum: 0
+          description: VAT rate in basis points, 1000 is 10%.
+        base_cents:
+          type: integer
+        vat_cents:
+          type: integer
+    ZReport:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - scope
+        - shift_id
+        - business_date
+        - generated_at
+        - invoice_count
+        - first_number
+        - last_number
+        - base_cents
+        - vat_cents
+        - total_cents
+        - cash_cents
+        - card_cents
+        - refunds_cents
+        - vat_lines
+      properties:
+        id:
+          type: string
+          format: uuid
+        scope:
+          type: string
+          enum: [shift, day]
+        shift_id:
+          type:
+            - string
+            - "null"
+        business_date:
+          type: string
+          format: date
+        generated_at:
+          type: string
+          format: date-time
+        invoice_count:
+          type: integer
+          minimum: 0
+        first_number:
+          type:
+            - integer
+            - "null"
+        last_number:
+          type:
+            - integer
+            - "null"
+        base_cents:
+          type: integer
+        vat_cents:
+          type: integer
+        total_cents:
+          type: integer
+        cash_cents:
+          type: integer
+        card_cents:
+          type: integer
+        refunds_cents:
+          type: integer
+          minimum: 0
+        vat_lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ZVatLine"
+    CreateAccountingExport:
+      type: object
+      additionalProperties: false
+      required: [target, from, to]
+      properties:
+        target:
+          type: string
+          enum: [holded, a3, quickbooks]
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+    AccountingExport:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - target
+        - from
+        - to
+        - status
+        - invoice_count
+        - total_cents
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        target:
+          type: string
+          enum: [holded, a3, quickbooks]
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [sent, failed]
+        invoice_count:
+          type: integer
+          minimum: 0
+        total_cents:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
     Health:
       type: object
       required:
@@ -159,10 +578,28 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    NotFound:
+      description: not_found (the order or invoice does not exist).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Conflict:
+      description: order_not_paid, already_rectified or rectifying_invoice.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unprocessable:
+      description: validation_failed, customer_required or idempotency_key_reused.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
 openapi: 3.1.0
 info:
   title: Bar Praza Fiscal API
-  version: 0.1.0
+  version: 0.3.0
   description: "HTTP contract of the fiscal service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
