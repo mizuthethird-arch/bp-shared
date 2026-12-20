@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.60.0
+
+### Minor Changes
+
+- T220: fiscal specifies POST /orders/{id}/invoice, GET /invoices, POST /invoices/{id}/rectify, GET /invoices/{id}/record, POST /z-reports and POST /accounting/exports (Invoice, VeriFactuRecord, ZReport, AccountingExport). fiscal.yaml moves to 0.3.0.
+
 ## 0.59.0
 
 ### Minor Changes
