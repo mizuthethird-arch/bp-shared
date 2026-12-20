@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.59.0
+
+### Minor Changes
+
+- T214: notify specifies GET /alert-rules (AlertRule, AlertRules) and publishes alert.raised, which realtime consumes. Event schemas now honor string enums. notify.yaml moves to 0.3.0.
+
 ## 0.58.0
 
 ### Minor Changes

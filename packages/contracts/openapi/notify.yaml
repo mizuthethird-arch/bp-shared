@@ -82,10 +82,13 @@ paths:
       tags:
         - notify
       x-access: admin:settings.manage
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The alert rules of the venue.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRules"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -195,6 +198,39 @@ components:
             - "null"
           format: date-time
           description: Only a guest subscription expires.
+    AlertRule:
+      type: object
+      additionalProperties: false
+      required: [id, event, channel, threshold_min, roles, enabled]
+      properties:
+        id:
+          type: string
+          format: uuid
+        event:
+          type: string
+          enum: [order.created, order.late, stock.low]
+        channel:
+          type: string
+          enum: [sound, push]
+        threshold_min:
+          type: integer
+          minimum: 0
+          description: Minutes an order may stay new before order.late fires. 0 for the other events.
+        roles:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+    AlertRules:
+      type: object
+      additionalProperties: false
+      required: [rules]
+      properties:
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertRule"
     Health:
       type: object
       required:
@@ -269,7 +305,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Notify API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the notify service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

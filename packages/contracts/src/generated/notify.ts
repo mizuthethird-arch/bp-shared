@@ -150,6 +150,21 @@ export interface components {
              */
             expires_at: string | null;
         };
+        AlertRule: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            event: "order.created" | "order.late" | "stock.low";
+            /** @enum {string} */
+            channel: "sound" | "push";
+            /** @description Minutes an order may stay new before order.late fires. 0 for the other events. */
+            threshold_min: number;
+            roles: string[];
+            enabled: boolean;
+        };
+        AlertRules: {
+            rules: components["schemas"]["AlertRule"][];
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -304,12 +319,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The alert rules of the venue. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AlertRules"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

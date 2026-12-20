@@ -545,5 +545,20 @@
    "po_id",
    "lines"
   ]
+ },
+ {
+  "name": "alert.raised",
+  "producer": "notify",
+  "consumers": [
+   "realtime"
+  ],
+  "payloadKeys": [
+   "kind",
+   "roles",
+   "order_id",
+   "number",
+   "minutes",
+   "stock_item_id"
+  ]
  }
 ]

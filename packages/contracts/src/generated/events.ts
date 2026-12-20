@@ -124,7 +124,7 @@ export const orderCreatedData = z.strictObject({
     name: z.string(),
     qty: z.number().int().min(1),
   })).min(0).optional(),
-  locale: z.string().optional(),
+  locale: z.enum(['es', 'gl']).optional(),
 });
 
 export const orderCreatedEvent = z.strictObject({
@@ -216,7 +216,7 @@ export const paymentSucceededEvent = z.strictObject({
 export const paymentCompedData = z.strictObject({
   comp_id: z.string(),
   order_id: z.string(),
-  kind: z.string(),
+  kind: z.enum(['lines', 'percent', 'amount']),
   amount_cents: z.number().int(),
   reason: z.string(),
   settled: z.boolean(),
@@ -276,6 +276,24 @@ export const stockLowEvent = z.strictObject({
   producer: z.literal('inventory'),
   venue_id: z.string(),
   data: stockLowData,
+});
+
+export const alertRaisedData = z.strictObject({
+  kind: z.enum(['late_order', 'low_stock']),
+  roles: z.array(z.string()),
+  order_id: z.string().optional(),
+  number: z.number().int().optional(),
+  minutes: z.number().int().optional(),
+  stock_item_id: z.string().optional(),
+});
+
+export const alertRaisedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('alert.raised'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('notify'),
+  venue_id: z.string(),
+  data: alertRaisedData,
 });
 
 export const stockDepletedData = z.strictObject({
@@ -342,7 +360,7 @@ export const customerExportReadyData = z.strictObject({
   email: z.string(),
   export_url: z.string(),
   expires_at: z.iso.datetime(),
-  locale: z.string(),
+  locale: z.enum(['es', 'gl']),
 });
 
 export const customerExportReadyEvent = z.strictObject({
@@ -356,7 +374,7 @@ export const customerExportReadyEvent = z.strictObject({
 
 export const consentChangedData = z.strictObject({
   customer_id: z.string().nullable(),
-  kind: z.string(),
+  kind: z.enum(['privacy', 'marketing', 'push']),
   granted: z.boolean(),
 });
 
@@ -688,6 +706,7 @@ export const eventDataSchemas = {
   'payment.refunded': paymentRefundedData,
   'shift.closed': shiftClosedData,
   'stock.low': stockLowData,
+  'alert.raised': alertRaisedData,
   'stock.depleted': stockDepletedData,
   'stock.restored': stockRestoredData,
   'customer.created': customerCreatedData,
@@ -734,6 +753,7 @@ export const eventSchemas = {
   'payment.refunded': paymentRefundedEvent,
   'shift.closed': shiftClosedEvent,
   'stock.low': stockLowEvent,
+  'alert.raised': alertRaisedEvent,
   'stock.depleted': stockDepletedEvent,
   'stock.restored': stockRestoredEvent,
   'customer.created': customerCreatedEvent,

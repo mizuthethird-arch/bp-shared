@@ -28,7 +28,8 @@ const fieldsOf = (schema, indent) => {
 const zodOf = (schema, indent) => {
   const type = Array.isArray(schema.type) ? schema.type.find((t) => t !== 'null') : schema.type;
   let code = 'z.string()';
-  if (type === 'integer') code = schema.minimum === undefined ? 'z.number().int()' : `z.number().int().min(${schema.minimum})`;
+  if (schema.enum) code = `z.enum([${schema.enum.map((v) => `'${v}'`).join(', ')}])`;
+  else if (type === 'integer') code = schema.minimum === undefined ? 'z.number().int()' : `z.number().int().min(${schema.minimum})`;
   else if (type === 'boolean') code = 'z.boolean()';
   else if (type === 'array' && schema.items?.type === 'object') code = `z.array(${zodOf(schema.items, indent)}).min(${schema.minItems ?? 0})`;
   else if (type === 'array') code = 'z.array(z.string())';
