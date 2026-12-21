@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.62.0
+
+### Minor Changes
+
+- T224: payments specifies POST /me/payment-methods/setup (CardSetup), GET /me/payment-methods (SavedPaymentMethods) and DELETE /me/payment-methods/{id}; the provider webhook also takes setup.succeeded (SetupWebhook) with the card reference, brand and last 4 only. payments publishes payment_method.removed on removal and erasure; nobody consumes payment_method.saved or payment_method.removed yet. payments.yaml moves to 0.8.0.
+
 ## 0.61.1
 
 ### Patch Changes

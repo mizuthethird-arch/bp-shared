@@ -24,7 +24,7 @@ paths:
                 $ref: "#/components/schemas/Error"
   /webhooks/payments/{provider}:
     post:
-      summary: Provider webhook (payment succeeded or failed)
+      summary: Provider webhook (payment succeeded or failed, card saved)
       description: "Signed with HMAC-SHA256 over '<t>.<raw body>' in X-Sim-Signature: t=<unix seconds>,v1=<hex>. A missing signature answers 401; a bad signature or a timestamp more than 5 minutes away answers 400; neither changes anything. The provider event id is stored once, so a repeated webhook answers 200 and changes nothing."
       operationId: postWebhooksPaymentsByProvider
       tags:
@@ -49,7 +49,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/PaymentWebhook"
+              oneOf:
+                - $ref: "#/components/schemas/PaymentWebhook"
+                - $ref: "#/components/schemas/SetupWebhook"
       responses:
         "200":
           description: Received (also for a webhook already received).
@@ -70,7 +72,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "404":
-          description: not_found (a provider that is not configured, or a session payments never opened).
+          description: not_found (a provider that is not configured, or a session or setup payments never opened).
           content:
             application/json:
               schema:
@@ -549,49 +551,70 @@ paths:
                 $ref: "#/components/schemas/Error"
   /me/payment-methods:
     get:
-      summary: Saved cards (brand, last 4)
+      summary: My saved cards (brand and last 4)
+      description: Newest first. Removed cards are never listed. Answers are never cached.
       operationId: getMePaymentMethods
       tags:
         - payments
       x-access: auth
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-  /me/payment-methods/setup:
-    post:
-      summary: Save a card via provider setup intent
-      operationId: postMePaymentMethodsSetup
-      tags:
-        - payments
-      x-access: auth
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
+          description: The saved cards of the signed-in customer.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedPaymentMethods"
         "401":
           $ref: "#/components/responses/Unauthorized"
   /me/payment-methods/{id}:
     delete:
-      summary: Remove saved card
+      summary: Remove a saved card
+      description: Hides the card at once, publishes payment_method.removed and detaches it at the provider; a detach that fails is retried by a job. A card of another customer answers 404. Needs the CSRF header.
       operationId: deleteMePaymentMethodsById
       tags:
         - payments
       x-access: auth
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            format: uuid
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "204":
+          description: Removed.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: not_found (no such card for this customer).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/payment-methods/setup:
+    post:
+      summary: Start saving a card on the provider page (setup intent)
+      description: Opens a setup session at the provider for the signed-in customer and answers its hosted page. Card data never reaches Bar Praza. When the provider confirms with the setup.succeeded webhook, payments publishes payment_method.saved with brand, last 4 and the provider reference only. Needs the CSRF header.
+      operationId: postMePaymentMethodsSetup
+      tags:
+        - payments
+      x-access: auth
+      responses:
+        "201":
+          description: The setup session; send the customer to redirect_url.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardSetup"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          description: online_payments_off (no payment provider is configured).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /gift-cards:
     post:
       summary: Buy a gift card
@@ -740,6 +763,103 @@ components:
             reason:
               type: string
               maxLength: 200
+    SavedPaymentMethod:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - brand
+        - last4
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        brand:
+          type: string
+        last4:
+          type: string
+          pattern: ^[0-9]{4}$
+        created_at:
+          type: string
+          format: date-time
+    SavedPaymentMethods:
+      type: object
+      additionalProperties: false
+      required:
+        - payment_methods
+      properties:
+        payment_methods:
+          type: array
+          items:
+            $ref: "#/components/schemas/SavedPaymentMethod"
+    CardSetup:
+      type: object
+      additionalProperties: false
+      required:
+        - setup_id
+        - redirect_url
+      properties:
+        setup_id:
+          type: string
+          format: uuid
+        redirect_url:
+          type: string
+          format: uri
+          description: The hosted page of the provider where the customer enters the card.
+    SetupWebhook:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - type
+        - created
+        - data
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Provider event id, stored once.
+        type:
+          type: string
+          enum:
+            - setup.succeeded
+        created:
+          type: integer
+          description: Unix seconds.
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            - setup_id
+            - payment_method
+          properties:
+            setup_id:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: The provider setup session id payments got when it opened the setup.
+            payment_method:
+              type: object
+              additionalProperties: false
+              required:
+                - id
+                - brand
+                - last4
+              properties:
+                id:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: The provider reference of the saved card.
+                brand:
+                  type: string
+                  minLength: 1
+                  maxLength: 20
+                last4:
+                  type: string
+                  pattern: ^[0-9]{4}$
     WebhookReceived:
       type: object
       additionalProperties: false
@@ -1487,7 +1607,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.7.1
+  version: 0.8.0
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
