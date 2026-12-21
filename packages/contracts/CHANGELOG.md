@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.65.1
+
+### Patch Changes
+
+- T227: the Promotion answer of POST /promotions is a schema of its own (it carried the strict PromotionInput and so refused id and redemptions).
+
 ## 0.65.0
 
 ### Minor Changes

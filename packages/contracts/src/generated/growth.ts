@@ -173,9 +173,20 @@ export interface components {
             max_redemptions?: number | null;
             per_customer_limit?: number | null;
         };
-        Promotion: components["schemas"]["PromotionInput"] & {
+        Promotion: {
             /** Format: uuid */
             id: string;
+            code: string;
+            /** @enum {string} */
+            kind: "percent" | "fixed";
+            value: number;
+            min_basket_cents: number;
+            /** Format: date-time */
+            starts_at: string | null;
+            /** Format: date-time */
+            ends_at: string | null;
+            max_redemptions: number | null;
+            per_customer_limit: number | null;
             redemptions: number;
         };
         PromoCheck: {

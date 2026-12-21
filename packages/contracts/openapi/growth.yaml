@@ -271,19 +271,57 @@ components:
             - "null"
           minimum: 1
     Promotion:
-      allOf:
-        - $ref: "#/components/schemas/PromotionInput"
-        - type: object
-          required:
-            - id
-            - redemptions
-          properties:
-            id:
-              type: string
-              format: uuid
-            redemptions:
-              type: integer
-              minimum: 0
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - kind
+        - value
+        - min_basket_cents
+        - starts_at
+        - ends_at
+        - max_redemptions
+        - per_customer_limit
+        - redemptions
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        kind:
+          type: string
+          enum:
+            - percent
+            - fixed
+        value:
+          type: integer
+          minimum: 1
+        min_basket_cents:
+          type: integer
+          minimum: 0
+        starts_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        ends_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        max_redemptions:
+          type:
+            - integer
+            - "null"
+        per_customer_limit:
+          type:
+            - integer
+            - "null"
+        redemptions:
+          type: integer
+          minimum: 0
     PromoCheck:
       type: object
       additionalProperties: false
