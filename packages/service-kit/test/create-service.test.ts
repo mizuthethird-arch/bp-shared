@@ -2,6 +2,7 @@ import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createService } from '../src/create-service.js';
 import { AppError } from '../src/errors.js';
+import { rawBodyOf } from '../src/index.js';
 
 function build(ping: () => Promise<boolean> = () => Promise.resolve(true)) {
   return createService({
@@ -133,5 +134,29 @@ describe('T037 trust proxy', () => {
   it('uses the configured hop count', async () => {
     const res = await request(ipApp(2)).get('/ip').set('X-Forwarded-For', '203.0.113.7, 10.0.0.2');
     expect(res.body.ip).toBe('203.0.113.7');
+  });
+});
+
+describe('createService raw body', () => {
+  const app = createService({
+    serviceName: 'bp-test',
+    logLevel: 'silent',
+    ping: () => Promise.resolve(true),
+    routes: (routes) => {
+      routes.post('/hook', (req, res) => {
+        res.json({ raw: rawBodyOf(req), parsed: req.body });
+      });
+    },
+  });
+
+  it('keeps the exact JSON bytes next to the parsed body, for webhook signatures', async () => {
+    const text = '{"b": 1,  "a":"x"}';
+    const res = await request(app).post('/hook').set('Content-Type', 'application/json').send(text);
+    expect(res.body).toEqual({ raw: text, parsed: { b: 1, a: 'x' } });
+  });
+
+  it('answers an empty string when there was no JSON body', async () => {
+    const res = await request(app).post('/hook');
+    expect(res.body.raw).toBe('');
   });
 });
