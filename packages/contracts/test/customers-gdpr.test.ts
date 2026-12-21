@@ -54,8 +54,8 @@ describe("customers T152 data requests", () => {
     expect(Object.keys(responses)).toEqual(expect.arrayContaining(["200", "400", "401", "403", "404", "409"]));
   });
 
-  it("is 1.0.0 since removing /me/loyalty (moved to growth) is a breaking change", () => {
-    expect(customers.info.version).toBe("1.0.0");
+  it("is 2.0.0 since removing /orders/{id}/feedback (moved to growth) is a breaking change", () => {
+    expect(customers.info.version).toBe("2.0.0");
   });
 });
 

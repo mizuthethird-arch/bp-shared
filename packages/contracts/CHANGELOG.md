@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.66.0
+
+### Minor Changes
+
+- T228: growth specifies POST /orders/{id}/feedback (X-Tracking-Token, 201 Feedback, 409 not_collected or already_rated) and GET /feedback (reports.view, cursor pages). The POST left customers.yaml, which moves to 2.0.0; growth.yaml moves to 0.4.0. New event feedback.received from growth to notify. alert.raised takes the kind low_rating and an optional rating.
+
 ## 0.65.2
 
 ### Patch Changes

@@ -196,17 +196,95 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /orders/{id}/feedback:
+    post:
+      summary: Rate an order after pickup
+      description: One rating per order, proved with the tracking token of its private link. It opens when the order is collected. HTML and control characters are removed from the comment.
+      operationId: postOrdersByIdFeedback
+      tags:
+        - growth
+      x-access: pub
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: X-Tracking-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackInput"
+      responses:
+        "201":
+          description: The rating stored.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Feedback"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: not_found (no such order, or the token is not the one of the order).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: not_collected (the order was not picked up yet) or already_rated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: rate_limited, with Retry-After.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /feedback:
     get:
       summary: Ratings and comments
+      description: The ratings of the venue, newest first. Answers are never cached.
       operationId: getFeedback
       tags:
         - growth
       x-access: admin:reports.view
-      x-skeleton: true
+      parameters:
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: One page of ratings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeedbackPage"
+        "400":
+          description: validation_error (a cursor or limit that is not valid).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -414,6 +492,67 @@ components:
           maxLength: 80
         active:
           type: boolean
+    FeedbackInput:
+      type: object
+      additionalProperties: false
+      required:
+        - rating
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type:
+            - string
+            - "null"
+          maxLength: 500
+    Feedback:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - order_id
+        - order_number
+        - rating
+        - comment
+        - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        order_id:
+          type: string
+          format: uuid
+        order_number:
+          type: integer
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type:
+            - string
+            - "null"
+        created_at:
+          type: string
+          format: date-time
+    FeedbackPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - next_cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Feedback"
+        next_cursor:
+          type:
+            - string
+            - "null"
+          description: Pass as ?cursor= to get the next page. null on the last page.
     Health:
       type: object
       required:
@@ -488,7 +627,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Growth API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the growth service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

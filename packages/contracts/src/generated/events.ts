@@ -281,12 +281,13 @@ export const stockLowEvent = z.strictObject({
 });
 
 export const alertRaisedData = z.strictObject({
-  kind: z.enum(['late_order', 'low_stock']),
+  kind: z.enum(['late_order', 'low_stock', 'low_rating']),
   roles: z.array(z.string()),
   order_id: z.string().optional(),
   number: z.number().int().optional(),
   minutes: z.number().int().optional(),
   stock_item_id: z.string().optional(),
+  rating: z.number().int().optional(),
 });
 
 export const alertRaisedEvent = z.strictObject({
@@ -448,6 +449,22 @@ export const loyaltyStampAddedEvent = z.strictObject({
   producer: z.literal('growth'),
   venue_id: z.string(),
   data: loyaltyStampAddedData,
+});
+
+export const feedbackReceivedData = z.strictObject({
+  feedback_id: z.string(),
+  order_id: z.string(),
+  number: z.number().int(),
+  rating: z.number().int(),
+});
+
+export const feedbackReceivedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('feedback.received'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('growth'),
+  venue_id: z.string(),
+  data: feedbackReceivedData,
 });
 
 export const reservationCreatedData = z.strictObject({
@@ -750,6 +767,7 @@ export const eventDataSchemas = {
   'notification.failed': notificationFailedData,
   'fiscal.record_created': fiscalRecordCreatedData,
   'loyalty.stamp_added': loyaltyStampAddedData,
+  'feedback.received': feedbackReceivedData,
   'reservation.created': reservationCreatedData,
   'timeclock.punched': timeclockPunchedData,
   'print.failed': printFailedData,
@@ -799,6 +817,7 @@ export const eventSchemas = {
   'notification.failed': notificationFailedEvent,
   'fiscal.record_created': fiscalRecordCreatedEvent,
   'loyalty.stamp_added': loyaltyStampAddedEvent,
+  'feedback.received': feedbackReceivedEvent,
   'reservation.created': reservationCreatedEvent,
   'timeclock.punched': timeclockPunchedEvent,
   'print.failed': printFailedEvent,

@@ -561,7 +561,21 @@
    "order_id",
    "number",
    "minutes",
-   "stock_item_id"
+   "stock_item_id",
+   "rating"
+  ]
+ },
+ {
+  "name": "feedback.received",
+  "producer": "growth",
+  "consumers": [
+   "notify"
+  ],
+  "payloadKeys": [
+   "feedback_id",
+   "order_id",
+   "number",
+   "rating"
   ]
  }
 ]

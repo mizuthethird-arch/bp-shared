@@ -401,6 +401,20 @@ channels:
           type: topic
           durable: true
           vhost: /
+  feedback.received:
+    address: feedback.received
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      feedback.received:
+        $ref: "#/components/messages/feedback.received"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
   reservation.created:
     address: reservation.created
     description: Routing key on the topic exchange bp.events.
@@ -1099,6 +1113,16 @@ operations:
     channel:
       $ref: "#/channels/loyalty.stamp_added"
     summary: notify consumes loyalty.stamp_added from its own queue and dedupes through its inbox.
+  growthPublishFeedbackReceived:
+    action: send
+    channel:
+      $ref: "#/channels/feedback.received"
+    summary: growth publishes feedback.received through its outbox.
+  notifyConsumeFeedbackReceived:
+    action: receive
+    channel:
+      $ref: "#/channels/feedback.received"
+    summary: notify consumes feedback.received from its own queue and dedupes through its inbox.
   bookingPublishReservationCreated:
     action: send
     channel:
@@ -2171,6 +2195,7 @@ components:
                 enum:
                   - late_order
                   - low_stock
+                  - low_rating
               roles:
                 type: array
                 items:
@@ -2184,6 +2209,8 @@ components:
                 type: integer
               stock_item_id:
                 type: string
+              rating:
+                type: integer
     stock.depleted:
       name: stock.depleted
       summary: stock.depleted, published by inventory.
@@ -2623,6 +2650,51 @@ components:
               stamps:
                 type: integer
               rewards_available:
+                type: integer
+    feedback.received:
+      name: feedback.received
+      summary: feedback.received, published by growth.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: feedback.received
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: growth
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - feedback_id
+              - order_id
+              - number
+              - rating
+            description: A rating a customer gave after pickup. The comment does not travel in it.
+            properties:
+              feedback_id:
+                type: string
+              order_id:
+                type: string
+              number:
+                type: integer
+              rating:
                 type: integer
     reservation.created:
       name: reservation.created
