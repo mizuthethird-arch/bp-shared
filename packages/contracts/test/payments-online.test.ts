@@ -50,7 +50,8 @@ describe('T222 online payments contract', () => {
     expect(provider?.schema?.enum).toEqual(['sim']);
     expect(signature?.schema?.pattern).toBe('^t=[0-9]+,v1=[0-9a-f]{64}$');
     expect(Object.keys(operation?.responses ?? {})).toEqual(['200', '400', '404']);
-    expect(schemas.PaymentWebhook?.properties?.type?.enum).toEqual(['payment.succeeded', 'payment.failed']);
+    expect(schemas.PaymentWebhook?.required).toEqual(['id', 'type', 'created', 'data']);
+    expect(schemas.PaymentWebhook?.properties?.type?.enum).toEqual(['payment.succeeded', 'payment.failed', 'refund.succeeded']);
     expect(schemas.OnlineMethod?.enum).toEqual(['card', 'bizum', 'wallet']);
   });
 

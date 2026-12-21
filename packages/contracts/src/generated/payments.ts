@@ -351,13 +351,23 @@ export interface components {
         PaymentWebhook: {
             /** @description Provider event id, stored once. */
             id: string;
-            /** @enum {string} */
-            type: "payment.succeeded" | "payment.failed";
-            /** @description The provider session id payments got when it opened the session. */
-            session_id: string;
-            amount_cents: components["schemas"]["Money"];
-            method: components["schemas"]["OnlineMethod"] | null;
-            reason: string | null;
+            /**
+             * @description refund.succeeded is acknowledged only; payments records a refund when the provider answers its refund request.
+             * @enum {string}
+             */
+            type: "payment.succeeded" | "payment.failed" | "refund.succeeded";
+            /** @description Unix seconds. */
+            created: number;
+            data: {
+                /** @description The provider session id payments got when it opened the session. */
+                session_id: string;
+                refund_id?: string;
+                amount_cents: components["schemas"]["Money"];
+                /** @enum {string} */
+                currency: "EUR";
+                method?: components["schemas"]["OnlineMethod"];
+                reason?: string;
+            };
         };
         WebhookReceived: {
             /** @constant */

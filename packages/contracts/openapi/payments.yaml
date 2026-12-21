@@ -690,10 +690,8 @@ components:
       required:
         - id
         - type
-        - session_id
-        - amount_cents
-        - method
-        - reason
+        - created
+        - data
       properties:
         id:
           type: string
@@ -705,22 +703,37 @@ components:
           enum:
             - payment.succeeded
             - payment.failed
-        session_id:
-          type: string
-          minLength: 1
-          maxLength: 100
-          description: The provider session id payments got when it opened the session.
-        amount_cents:
-          $ref: "#/components/schemas/Money"
-        method:
-          oneOf:
-            - $ref: "#/components/schemas/OnlineMethod"
-            - type: "null"
-        reason:
-          type:
-            - string
-            - "null"
-          maxLength: 200
+            - refund.succeeded
+          description: refund.succeeded is acknowledged only; payments records a refund when the provider answers its refund request.
+        created:
+          type: integer
+          description: Unix seconds.
+        data:
+          type: object
+          additionalProperties: false
+          required:
+            - session_id
+            - amount_cents
+            - currency
+          properties:
+            session_id:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: The provider session id payments got when it opened the session.
+            refund_id:
+              type: string
+            amount_cents:
+              $ref: "#/components/schemas/Money"
+            currency:
+              type: string
+              enum:
+                - EUR
+            method:
+              $ref: "#/components/schemas/OnlineMethod"
+            reason:
+              type: string
+              maxLength: 200
     WebhookReceived:
       type: object
       additionalProperties: false
