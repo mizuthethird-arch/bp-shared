@@ -31,7 +31,7 @@ export interface paths {
         put?: never;
         /**
          * Provider webhook (payment succeeded or failed)
-         * @description Signed with HMAC-SHA256 over '<t>.<raw body>' in X-Sim-Signature: t=<unix seconds>,v1=<hex>. A bad signature or a timestamp more than 5 minutes away answers 400 and changes nothing. The provider event id is stored once, so a repeated webhook answers 200 and changes nothing.
+         * @description Signed with HMAC-SHA256 over '<t>.<raw body>' in X-Sim-Signature: t=<unix seconds>,v1=<hex>. A missing signature answers 401; a bad signature or a timestamp more than 5 minutes away answers 400; neither changes anything. The provider event id is stored once, so a repeated webhook answers 200 and changes nothing.
          */
         post: operations["postWebhooksPaymentsByProvider"];
         delete?: never;
@@ -731,8 +731,17 @@ export interface operations {
                     "application/json": components["schemas"]["WebhookReceived"];
                 };
             };
-            /** @description bad_signature (missing, wrong or stale signature) or validation_error (a body that is not a provider event). */
+            /** @description bad_signature (wrong or stale signature) or validation_error (a body that is not a provider event). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description unauthorized (no X-Sim-Signature header). */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

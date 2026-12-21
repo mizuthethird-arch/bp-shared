@@ -25,7 +25,7 @@ paths:
   /webhooks/payments/{provider}:
     post:
       summary: Provider webhook (payment succeeded or failed)
-      description: "Signed with HMAC-SHA256 over '<t>.<raw body>' in X-Sim-Signature: t=<unix seconds>,v1=<hex>. A bad signature or a timestamp more than 5 minutes away answers 400 and changes nothing. The provider event id is stored once, so a repeated webhook answers 200 and changes nothing."
+      description: "Signed with HMAC-SHA256 over '<t>.<raw body>' in X-Sim-Signature: t=<unix seconds>,v1=<hex>. A missing signature answers 401; a bad signature or a timestamp more than 5 minutes away answers 400; neither changes anything. The provider event id is stored once, so a repeated webhook answers 200 and changes nothing."
       operationId: postWebhooksPaymentsByProvider
       tags:
         - payments
@@ -58,7 +58,13 @@ paths:
               schema:
                 $ref: "#/components/schemas/WebhookReceived"
         "400":
-          description: bad_signature (missing, wrong or stale signature) or validation_error (a body that is not a provider event).
+          description: bad_signature (wrong or stale signature) or validation_error (a body that is not a provider event).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: unauthorized (no X-Sim-Signature header).
           content:
             application/json:
               schema:
@@ -1481,7 +1487,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.7.0
+  version: 0.7.1
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

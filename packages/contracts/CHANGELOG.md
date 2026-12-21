@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.61.1
+
+### Patch Changes
+
+- T222: the provider webhook documents 401 unauthorized when the X-Sim-Signature header is missing (payments.yaml 0.7.1).
+
 ## 0.61.0
 
 ### Minor Changes
