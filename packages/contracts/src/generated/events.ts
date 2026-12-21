@@ -630,6 +630,36 @@ export const paymentFailedEvent = z.strictObject({
   data: paymentFailedData,
 });
 
+export const paymentRequestedData = z.strictObject({
+  order_id: z.string(),
+  amount_cents: z.number().int().min(1),
+});
+
+export const paymentRequestedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('payment.requested'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('ordering'),
+  venue_id: z.string(),
+  data: paymentRequestedData,
+});
+
+export const paymentRefundRequestedData = z.strictObject({
+  order_id: z.string(),
+  payment_id: z.string(),
+  amount_cents: z.number().int().min(1),
+  reason: z.string(),
+});
+
+export const paymentRefundRequestedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('payment.refund_requested'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('ordering'),
+  venue_id: z.string(),
+  data: paymentRefundRequestedData,
+});
+
 export const paymentMethodSavedData = z.strictObject({
   customer_id: z.string().nullable(),
   provider_pm_id: z.string(),
@@ -729,6 +759,8 @@ export const eventDataSchemas = {
   'stock.reserved': stockReservedData,
   'erasure.done': erasureDoneData,
   'payment.failed': paymentFailedData,
+  'payment.requested': paymentRequestedData,
+  'payment.refund_requested': paymentRefundRequestedData,
   'payment_method.saved': paymentMethodSavedData,
   'payment_method.removed': paymentMethodRemovedData,
   'cost.snapshot_updated': costSnapshotUpdatedData,
@@ -776,6 +808,8 @@ export const eventSchemas = {
   'stock.reserved': stockReservedEvent,
   'erasure.done': erasureDoneEvent,
   'payment.failed': paymentFailedEvent,
+  'payment.requested': paymentRequestedEvent,
+  'payment.refund_requested': paymentRefundRequestedEvent,
   'payment_method.saved': paymentMethodSavedEvent,
   'payment_method.removed': paymentMethodRemovedEvent,
   'cost.snapshot_updated': costSnapshotUpdatedEvent,

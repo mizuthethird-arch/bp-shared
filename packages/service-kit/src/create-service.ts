@@ -1,4 +1,4 @@
-import express, { type Express } from 'express';
+import express, { type Express, type Request } from 'express';
 import helmet from 'helmet';
 import type { LevelWithSilent, Logger } from 'pino';
 import { errorHandler, notFoundHandler } from './errors.js';
@@ -16,6 +16,11 @@ export interface ServiceOptions {
   logLevel?: LevelWithSilent;
   /** TRUST_PROXY from the config: hops or trusted addresses in front of the service. Defaults to 1. */
   trustProxy?: number | string[];
+}
+
+/** The exact JSON bytes of the request as text, so a webhook can check a signature made over them. */
+export function rawBodyOf(req: Request): string {
+  return (req as Request & { rawBody?: string }).rawBody ?? '';
 }
 
 async function isReady(options: ServiceOptions): Promise<boolean> {
@@ -38,7 +43,14 @@ export function createService(options: ServiceOptions): Express {
   app.set('trust proxy', options.trustProxy ?? 1);
   app.use(httpLogger(logger));
   app.use(helmet());
-  app.use(express.json({ limit: '100kb' }));
+  app.use(
+    express.json({
+      limit: '100kb',
+      verify: (req, _res, buf) => {
+        (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+      },
+    }),
+  );
 
   app.get(['/healthz', '/api/health-check'], (_req, res) => {
     res.json({ status: 'ok' });

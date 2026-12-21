@@ -1,6 +1,6 @@
 {
   "name": "@barpraza/testing",
-  "version": "0.5.63",
+  "version": "0.5.64",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
