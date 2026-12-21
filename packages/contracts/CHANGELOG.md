@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.63.0
+
+### Minor Changes
+
+- T225: the public venue status says whether checkout offers paying online (online_payment_enabled), and the owner can turn online payment on (PATCH /venue/settings no longer answers 409 not_available). venue.yaml moves to 0.7.0.
+
 ## 0.62.0
 
 ### Minor Changes
