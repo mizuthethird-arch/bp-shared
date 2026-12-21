@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.65.0
+
+### Minor Changes
+
+- T227: growth specifies POST /promotions (201 Promotion, 409 code_taken), POST /orders/quote/promo and the internal POST /internal/promotions/evaluate (scope promotions.evaluate) with PromoDiscount and the refusals promo_invalid, promo_expired, promo_used_up and promo_min_basket. ordering accepts promo_code in QuoteRequest and PlaceOrder, and OrderQuote carries discount_cents and warnings (PROMO_UNAVAILABLE). order.created carries promotion_id and discount_cents; growth consumes it to count redemptions. growth.yaml moves to 0.3.0.
+
 ## 0.64.0
 
 ### Minor Changes

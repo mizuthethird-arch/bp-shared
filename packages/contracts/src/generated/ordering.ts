@@ -549,6 +549,8 @@ export interface components {
             items: components["schemas"]["CartLine"][];
             /** @description "asap" or a starts_at from GET /pickup-slots. */
             pickup: string;
+            /** @description A promo code of growth. It lowers the total; a refused code answers 409, and while growth is down the code is ignored with the warning PROMO_UNAVAILABLE. */
+            promo_code?: string;
         };
         PlaceOrder: components["schemas"]["QuoteRequest"] & {
             customer_name: string;
@@ -671,9 +673,13 @@ export interface components {
         OrderQuote: {
             items: components["schemas"]["QuoteLine"][];
             subtotal_cents: number;
+            /** @description Taken off by the promo code; 0 without one. */
+            discount_cents: number;
+            /** @description subtotal_cents minus discount_cents. */
             total_cents: number;
             /** Format: date-time */
             pickup_at: string;
+            warnings: "PROMO_UNAVAILABLE"[];
         };
         OrderDetail: {
             id: string;
@@ -1055,7 +1061,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed) or slot_full. */
+            /** @description product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed), slot_full, or a refused promo code (promo_invalid, promo_expired, promo_used_up, promo_min_basket). */
             409: {
                 headers: {
                     [name: string]: unknown;

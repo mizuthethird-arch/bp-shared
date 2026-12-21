@@ -9,7 +9,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create promo code */
+        /**
+         * Create promo code
+         * @description A percent or fixed discount in cents with an optional minimum basket, dates, total uses and uses per customer. The code is kept in upper case and is unique in the venue. Needs the CSRF header.
+         */
         post: operations["postPromotions"];
         delete?: never;
         options?: never;
@@ -26,8 +29,31 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Validate promo code on a cart */
+        /**
+         * Validate promo code on a cart
+         * @description Public. Says what the code takes off a basket of subtotal_cents. The per-customer limit is only checked when ordering quotes or places an order.
+         */
         post: operations["postOrdersQuotePromo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/promotions/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Price a promo code for ordering
+         * @description For a service token with the promotions.evaluate scope only. Same answers as POST /orders/quote/promo, and the per-customer limit is checked when customer_id is given. Never cached.
+         */
+        post: operations["postInternalPromotionsEvaluate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -132,6 +158,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PromotionInput: {
+            code: string;
+            /** @enum {string} */
+            kind: "percent" | "fixed";
+            /** @description Percent (1 to 100) or euro cents. */
+            value: number;
+            /** @default 0 */
+            min_basket_cents: number;
+            /** Format: date-time */
+            starts_at?: string | null;
+            /** Format: date-time */
+            ends_at?: string | null;
+            max_redemptions?: number | null;
+            per_customer_limit?: number | null;
+        };
+        Promotion: components["schemas"]["PromotionInput"] & {
+            /** Format: uuid */
+            id: string;
+            redemptions: number;
+        };
+        PromoCheck: {
+            code: string;
+            subtotal_cents: number;
+        };
+        PromoEvaluation: components["schemas"]["PromoCheck"] & {
+            /** Format: uuid */
+            customer_id?: string | null;
+        };
+        PromoDiscount: {
+            /** Format: uuid */
+            promotion_id: string;
+            code: string;
+            discount_cents: number;
+            total_cents: number;
+        };
         LoyaltyCard: {
             /** Format: uuid */
             card_id: string | null;
@@ -206,17 +267,41 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromotionInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The promotion created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Promotion"];
+                };
+            };
+            /** @description validation_error (a percent over 100, a value under 1, ends_at not after starts_at or an unknown field). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description code_taken. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postOrdersQuotePromo: {
@@ -226,14 +311,94 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoCheck"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The discount. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
+                content: {
+                    "application/json": components["schemas"]["PromoDiscount"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description promo_invalid (unknown or switched off), promo_expired, promo_used_up or promo_min_basket. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalPromotionsEvaluate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromoEvaluation"];
+            };
+        };
+        responses: {
+            /** @description The discount. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromoDiscount"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
                 content?: never;
+            };
+            /** @description A staff cookie, or a token without promotions.evaluate. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description promo_invalid, promo_expired, promo_used_up or promo_min_basket. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };

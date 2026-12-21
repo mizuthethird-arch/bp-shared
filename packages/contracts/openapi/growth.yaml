@@ -2,29 +2,110 @@ paths:
   /promotions:
     post:
       summary: Create promo code
+      description: A percent or fixed discount in cents with an optional minimum basket, dates, total uses and uses per customer. The code is kept in upper case and is unique in the venue. Needs the CSRF header.
       operationId: postPromotions
       tags:
         - growth
       x-access: admin:growth.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromotionInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The promotion created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+        "400":
+          description: validation_error (a percent over 100, a value under 1, ends_at not after starts_at or an unknown field).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: code_taken.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /orders/quote/promo:
     post:
       summary: Validate promo code on a cart
+      description: Public. Says what the code takes off a basket of subtotal_cents. The per-customer limit is only checked when ordering quotes or places an order.
       operationId: postOrdersQuotePromo
       tags:
         - growth
       x-access: pub
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromoCheck"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The discount.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PromoDiscount"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: promo_invalid (unknown or switched off), promo_expired, promo_used_up or promo_min_basket.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/promotions/evaluate:
+    post:
+      summary: Price a promo code for ordering
+      description: For a service token with the promotions.evaluate scope only. Same answers as POST /orders/quote/promo, and the per-customer limit is checked when customer_id is given. Never cached.
+      operationId: postInternalPromotionsEvaluate
+      tags:
+        - growth
+      x-access: sys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromoEvaluation"
+      responses:
+        "200":
+          description: The discount.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PromoDiscount"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: No valid service token.
+        "403":
+          description: A staff cookie, or a token without promotions.evaluate.
+        "409":
+          description: promo_invalid, promo_expired, promo_used_up or promo_min_basket.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/loyalty:
     get:
       summary: My stamps and rewards
@@ -145,6 +226,108 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 components:
   schemas:
+    PromotionInput:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - kind
+        - value
+      properties:
+        code:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{3,40}$
+        kind:
+          type: string
+          enum:
+            - percent
+            - fixed
+        value:
+          type: integer
+          minimum: 1
+          description: Percent (1 to 100) or euro cents.
+        min_basket_cents:
+          type: integer
+          minimum: 0
+          default: 0
+        starts_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        ends_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        max_redemptions:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+        per_customer_limit:
+          type:
+            - integer
+            - "null"
+          minimum: 1
+    Promotion:
+      allOf:
+        - $ref: "#/components/schemas/PromotionInput"
+        - type: object
+          required:
+            - id
+            - redemptions
+          properties:
+            id:
+              type: string
+              format: uuid
+            redemptions:
+              type: integer
+              minimum: 0
+    PromoCheck:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - subtotal_cents
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        subtotal_cents:
+          type: integer
+          minimum: 0
+    PromoEvaluation:
+      allOf:
+        - $ref: "#/components/schemas/PromoCheck"
+        - type: object
+          properties:
+            customer_id:
+              type:
+                - string
+                - "null"
+              format: uuid
+    PromoDiscount:
+      type: object
+      additionalProperties: false
+      required:
+        - promotion_id
+        - code
+        - discount_cents
+        - total_cents
+      properties:
+        promotion_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        discount_cents:
+          type: integer
+          minimum: 0
+        total_cents:
+          type: integer
+          minimum: 0
     LoyaltyCard:
       type: object
       additionalProperties: false
@@ -267,7 +450,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Growth API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the growth service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

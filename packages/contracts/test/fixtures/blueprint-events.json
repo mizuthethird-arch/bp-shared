@@ -115,6 +115,8 @@
    "customer_name",
    "customer_phone",
    "tracking_token_hash",
+   "promotion_id",
+   "discount_cents",
    "items"
   ]
  },

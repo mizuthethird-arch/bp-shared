@@ -1079,6 +1079,11 @@ operations:
     channel:
       $ref: "#/channels/fiscal.record_created"
     summary: ops consumes fiscal.record_created from its own queue and dedupes through its inbox.
+  growthConsumeOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/order.created"
+    summary: growth consumes order.created from its own queue and dedupes through its inbox, and counts the redemption of the promo code of the order.
   growthConsumeOrderCancelled:
     action: receive
     channel:
@@ -1689,6 +1694,14 @@ components:
                 type: string
                 pattern: ^[0-9a-f]{64}$
                 description: SHA-256 of the tracking token of the order. Only notify reads it, to check a guest push subscription.
+              promotion_id:
+                type:
+                  - string
+                  - "null"
+                description: The promo code applied to the order. Only growth reads it, to count the redemption.
+              discount_cents:
+                type: integer
+                minimum: 0
               customer_phone:
                 type:
                   - string
