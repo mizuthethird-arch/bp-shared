@@ -30,7 +30,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Provider webhook (payment succeeded or failed)
+         * Provider webhook (payment succeeded or failed, card saved)
          * @description Signed with HMAC-SHA256 over '<t>.<raw body>' in X-Sim-Signature: t=<unix seconds>,v1=<hex>. A missing signature answers 401; a bad signature or a timestamp more than 5 minutes away answers 400; neither changes anything. The provider event id is stored once, so a repeated webhook answers 200 and changes nothing.
          */
         post: operations["postWebhooksPaymentsByProvider"];
@@ -229,27 +229,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Saved cards (brand, last 4) */
+        /**
+         * My saved cards (brand and last 4)
+         * @description Newest first. Removed cards are never listed. Answers are never cached.
+         */
         get: operations["getMePaymentMethods"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me/payment-methods/setup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Save a card via provider setup intent */
-        post: operations["postMePaymentMethodsSetup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -266,8 +252,31 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove saved card */
+        /**
+         * Remove a saved card
+         * @description Hides the card at once, publishes payment_method.removed and detaches it at the provider; a detach that fails is retried by a job. A card of another customer answers 404. Needs the CSRF header.
+         */
         delete: operations["deleteMePaymentMethodsById"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/payment-methods/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start saving a card on the provider page (setup intent)
+         * @description Opens a setup session at the provider for the signed-in customer and answers its hosted page. Card data never reaches Bar Praza. When the provider confirms with the setup.succeeded webhook, payments publishes payment_method.saved with brand, last 4 and the provider reference only. Needs the CSRF header.
+         */
+        post: operations["postMePaymentMethodsSetup"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -367,6 +376,44 @@ export interface components {
                 currency: "EUR";
                 method?: components["schemas"]["OnlineMethod"];
                 reason?: string;
+            };
+        };
+        SavedPaymentMethod: {
+            /** Format: uuid */
+            id: string;
+            brand: string;
+            last4: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        SavedPaymentMethods: {
+            payment_methods: components["schemas"]["SavedPaymentMethod"][];
+        };
+        CardSetup: {
+            /** Format: uuid */
+            setup_id: string;
+            /**
+             * Format: uri
+             * @description The hosted page of the provider where the customer enters the card.
+             */
+            redirect_url: string;
+        };
+        SetupWebhook: {
+            /** @description Provider event id, stored once. */
+            id: string;
+            /** @enum {string} */
+            type: "setup.succeeded";
+            /** @description Unix seconds. */
+            created: number;
+            data: {
+                /** @description The provider setup session id payments got when it opened the setup. */
+                setup_id: string;
+                payment_method: {
+                    /** @description The provider reference of the saved card. */
+                    id: string;
+                    brand: string;
+                    last4: string;
+                };
             };
         };
         WebhookReceived: {
@@ -718,7 +765,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PaymentWebhook"];
+                "application/json": components["schemas"]["PaymentWebhook"] | components["schemas"]["SetupWebhook"];
             };
         };
         responses: {
@@ -749,7 +796,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not_found (a provider that is not configured, or a session payments never opened). */
+            /** @description not_found (a provider that is not configured, or a session or setup payments never opened). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1371,31 +1418,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The saved cards of the signed-in customer. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
-    postMePaymentMethodsSetup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
+                content: {
+                    "application/json": components["schemas"]["SavedPaymentMethods"];
                 };
-                content?: never;
             };
             401: components["responses"]["Unauthorized"];
         };
@@ -1411,14 +1441,53 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Removed. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            /** @description not_found (no such card for this customer). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postMePaymentMethodsSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The setup session; send the customer to redirect_url. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardSetup"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description online_payments_off (no payment provider is configured). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postGiftCards: {

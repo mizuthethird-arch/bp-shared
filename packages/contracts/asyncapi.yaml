@@ -1264,21 +1264,11 @@ operations:
     channel:
       $ref: "#/channels/payment_method.saved"
     summary: payments publishes payment_method.saved through its outbox.
-  customersConsumePaymentMethodSaved:
-    action: receive
-    channel:
-      $ref: "#/channels/payment_method.saved"
-    summary: customers consumes payment_method.saved from its own queue and dedupes through its inbox.
   paymentsPublishPaymentMethodRemoved:
     action: send
     channel:
       $ref: "#/channels/payment_method.removed"
-    summary: payments publishes payment_method.removed through its outbox.
-  customersConsumePaymentMethodRemoved:
-    action: receive
-    channel:
-      $ref: "#/channels/payment_method.removed"
-    summary: customers consumes payment_method.removed from its own queue and dedupes through its inbox.
+    summary: payments publishes payment_method.removed through its outbox when a customer removes a card or asks for erasure.
   procurementPublishCostSnapshotUpdated:
     action: send
     channel:
