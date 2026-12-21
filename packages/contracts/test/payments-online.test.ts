@@ -63,7 +63,7 @@ describe('T222 online payments contract', () => {
   it('refunds online payments through the provider and answers its failure', () => {
     const operation = payments.paths['/payments/{id}/refunds']?.post;
     expect(Object.keys(operation?.responses ?? {})).toContain('502');
-    expect(payments.info.version).toBe('0.7.0');
+    expect(payments.info.version).toBe('0.7.1');
   });
 
   it('lets a customer place an order to pay online, at the counter by default', () => {
