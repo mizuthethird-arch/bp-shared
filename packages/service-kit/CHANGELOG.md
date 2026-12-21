@@ -1,5 +1,16 @@
 # @barpraza/service-kit
 
+## 0.12.0
+
+### Minor Changes
+
+- T222: createService keeps the exact JSON bytes of each request; rawBodyOf(req) answers them so a webhook can check its signature.
+
+### Patch Changes
+
+- Updated dependencies
+  - @barpraza/contracts@0.61.0
+
 ## 0.11.49
 
 ### Patch Changes

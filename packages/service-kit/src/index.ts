@@ -1,4 +1,4 @@
-export { createService, type ServiceOptions } from './create-service.js';
+export { createService, rawBodyOf, type ServiceOptions } from './create-service.js';
 export { loadConfig, type EnvSource } from './config.js';
 export {
   AppError,

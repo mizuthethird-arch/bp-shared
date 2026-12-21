@@ -9,7 +9,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Start online card / wallet / Bizum payment */
+        /**
+         * The online payment session of an order (card, Bizum or wallet)
+         * @description Answers the hosted payment page of the provider for an online order. Ordering asks payments for the session (payment.requested) once stock and a pickup slot are held, so a fresh order may answer 404 for a moment. Card data never reaches Bar Praza; only the verified provider webhook marks the payment succeeded.
+         */
         post: operations["postOrdersByIdPaymentIntent"];
         delete?: never;
         options?: never;
@@ -26,7 +29,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Provider webhook (intent succeeded / failed / refunded) */
+        /**
+         * Provider webhook (payment succeeded or failed)
+         * @description Signed with HMAC-SHA256 over '<t>.<raw body>' in X-Sim-Signature: t=<unix seconds>,v1=<hex>. A bad signature or a timestamp more than 5 minutes away answers 400 and changes nothing. The provider event id is stored once, so a repeated webhook answers 200 and changes nothing.
+         */
         post: operations["postWebhooksPaymentsByProvider"];
         delete?: never;
         options?: never;
@@ -123,8 +129,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Refund a cash or card-terminal payment, in full or in part
-         * @description Only the owner (payments.refund). The refunds of a payment never add up to more than it was paid, even when two requests arrive at once. A staff member who signed in with a PIN must have done so in the last 5 minutes. Writes payment.refunded and an audit entry in the same transaction. A refund never reopens the order for another payment.
+         * Refund a payment, in full or in part
+         * @description Only the owner (payments.refund). The refunds of a payment never add up to more than it was paid, even when two requests arrive at once. A staff member who signed in with a PIN must have done so in the last 5 minutes. Writes payment.refunded and an audit entry in the same transaction. A refund never reopens the order for another payment. An online payment (card_online, bizum, wallet) is refunded through the payment provider first; a provider that refuses answers 502 provider_error and nothing is recorded.
          */
         post: operations["postPaymentsByIdRefunds"];
         delete?: never;
@@ -321,6 +327,47 @@ export interface components {
         };
         /** @description Amount in euro cents (integer, never decimals). */
         Money: number;
+        /**
+         * @description How the customer paid on the provider page.
+         * @enum {string}
+         */
+        OnlineMethod: "card" | "bizum" | "wallet";
+        PaymentSession: {
+            /** Format: uuid */
+            session_id: string;
+            /** Format: uuid */
+            order_id: string;
+            /** @enum {string} */
+            status: "open" | "succeeded" | "failed";
+            amount_cents: components["schemas"]["Money"];
+            /** @enum {string} */
+            currency: "EUR";
+            /**
+             * Format: uri
+             * @description The hosted payment page of the provider.
+             */
+            redirect_url: string;
+        };
+        PaymentWebhook: {
+            /** @description Provider event id, stored once. */
+            id: string;
+            /** @enum {string} */
+            type: "payment.succeeded" | "payment.failed";
+            /** @description The provider session id payments got when it opened the session. */
+            session_id: string;
+            amount_cents: components["schemas"]["Money"];
+            method: components["schemas"]["OnlineMethod"] | null;
+            reason: string | null;
+        };
+        WebhookReceived: {
+            /** @constant */
+            received: true;
+        };
+        /**
+         * @description cash and card_terminal are taken at the counter; card_online, bizum and wallet are paid on the provider page.
+         * @enum {string}
+         */
+        StoredPaymentMethod: "cash" | "card_terminal" | "card_online" | "bizum" | "wallet";
         /** @enum {string} */
         PaymentMethod: "cash" | "card_terminal";
         PaymentInput: {
@@ -340,7 +387,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             order_id: string;
-            method: components["schemas"]["PaymentMethod"];
+            method: components["schemas"]["StoredPaymentMethod"];
             amount_cents: components["schemas"]["Money"];
             /** @description Cash handed over; null for the card terminal. */
             tendered_cents: number | null;
@@ -371,7 +418,7 @@ export interface components {
             venue_id: string;
             /** Format: uuid */
             order_id: string;
-            method: components["schemas"]["PaymentMethod"];
+            method: components["schemas"]["StoredPaymentMethod"];
             amount_cents: components["schemas"]["Money"];
             change_cents: components["schemas"]["Money"];
             /** Format: date */
@@ -401,7 +448,7 @@ export interface components {
             payment_id: string;
             /** Format: uuid */
             order_id: string;
-            method: components["schemas"]["PaymentMethod"];
+            method: components["schemas"]["StoredPaymentMethod"];
             amount_cents: components["schemas"]["Money"];
             reason: string;
             refunded_by: string;
@@ -622,38 +669,75 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                id: components["parameters"]["OrderId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The session of the order and the page to pay it on. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PaymentSession"];
+                };
+            };
+            /** @description not_found (no online payment session for this order yet, or an id that is not a UUID). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
     postWebhooksPaymentsByProvider: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                "X-Sim-Signature": string;
+            };
             path: {
-                provider: string;
+                provider: "sim";
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentWebhook"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Received (also for a webhook already received). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WebhookReceived"];
+                };
+            };
+            /** @description bad_signature (missing, wrong or stale signature) or validation_error (a body that is not a provider event). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_found (a provider that is not configured, or a session payments never opened). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -1039,7 +1123,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description provider_refund_unavailable (online refunds come with online payments). */
+            /** @description provider_refund_unavailable (an online payment while PROVIDER_PAYMENTS is off). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1050,6 +1134,15 @@ export interface operations {
             };
             /** @description idempotency_key_reused, or validation_error because the refund is above what is left to refund of the payment. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description provider_error (the payment provider did not refund an online payment). */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

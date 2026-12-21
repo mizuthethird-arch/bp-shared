@@ -559,6 +559,12 @@ export interface components {
             notes?: string;
             /** @enum {string} */
             locale?: "es" | "gl";
+            /**
+             * @description at_pickup pays at the counter. online waits for the payment on the provider page (POST /orders/{id}/payment-intent of payments) and cancels the order with payment_failed or payment_timeout when it does not arrive.
+             * @default at_pickup
+             * @enum {string}
+             */
+            payment_mode: "at_pickup" | "online";
         };
         QuoteLine: {
             variant_id: string;

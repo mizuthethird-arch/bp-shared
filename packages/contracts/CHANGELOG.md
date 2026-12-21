@@ -1,5 +1,12 @@
 # @barpraza/contracts
 
+## 0.61.0
+
+### Minor Changes
+
+- T222: payments specifies POST /orders/{id}/payment-intent (PaymentSession) and the signed simulator webhook POST /webhooks/payments/{provider} (PaymentWebhook, X-Sim-Signature); payments and refunds store card_online, bizum and wallet (StoredPaymentMethod); online refunds answer 502 provider_error. payments.yaml moves to 0.7.0.
+- T223: ordering takes payment_mode at_pickup or online on PlaceOrder (ordering.yaml 0.10.0). New events payment.requested and payment.refund_requested, published by ordering for payments.
+
 ## 0.60.0
 
 ### Minor Changes
