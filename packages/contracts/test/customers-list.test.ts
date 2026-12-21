@@ -76,9 +76,6 @@ describe("customers T150 staff list", () => {
     expect(detail?.required).toContain("first_order_at");
   });
 
-  it("keeps the loyalty route as a skeleton", () => {
-    expect(op("/me/loyalty", "get")["x-skeleton"]).toBe(true);
-  });
 });
 
 describe("order.created carries what customers needs", () => {

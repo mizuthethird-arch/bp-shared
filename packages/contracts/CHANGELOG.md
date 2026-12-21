@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.64.0
+
+### Minor Changes
+
+- T226: growth specifies GET /me/loyalty (LoyaltyCard, moved from customers), PUT /loyalty/program (LoyaltyProgram) and POST /loyalty/cards/{id}/redeem (409 already_redeemed). loyalty.stamp_added carries stamps and rewards_available as integers; growth consumes order.cancelled to take back a stamp, and no longer lists customer.created. growth.yaml moves to 0.2.0, customers.yaml to 0.4.1.
+
 ## 0.63.0
 
 ### Minor Changes

@@ -980,7 +980,7 @@
   "summary": "Resolve request (export / anonymise)"
  },
  {
-  "service": "customers",
+  "service": "growth",
   "method": "GET",
   "path": "/me/loyalty",
   "access": "auth",

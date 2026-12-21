@@ -330,19 +330,6 @@ paths:
           description: No valid service token.
         "403":
           description: A staff cookie, or a token without customers.erase.
-  /me/loyalty:
-    get:
-      summary: My stamps and rewards
-      operationId: getMeLoyalty
-      tags:
-        - customers
-      x-access: auth
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
   /orders/{id}/feedback:
     post:
       summary: Rate an order after pickup
@@ -762,7 +749,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Customers API
-  version: 0.4.0
+  version: 0.4.1
   description: "HTTP contract of the customers service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

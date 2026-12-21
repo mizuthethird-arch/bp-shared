@@ -34,6 +34,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/loyalty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My stamps and rewards
+         * @description The stamp card of the signed-in customer. A customer with no collected order yet has no card (card_id null, 0 stamps). Answers are never cached.
+         */
+        get: operations["getMeLoyalty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/loyalty/program": {
         parameters: {
             query?: never;
@@ -42,7 +62,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Configure stamp card */
+        /**
+         * Configure stamp card
+         * @description How many collected orders give one reward, the reward and whether the card is on. Needs the CSRF header.
+         */
         put: operations["putLoyaltyProgram"];
         post?: never;
         delete?: never;
@@ -60,7 +83,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Redeem free ración at the bar */
+        /**
+         * Redeem free ración at the bar
+         * @description Uses one reward of the card. Needs payments.comp, the CSRF header and a PIN sign-in of the last 5 minutes. A card with no reward left answers 409 already_redeemed and changes nothing.
+         */
         post: operations["postLoyaltyCardsByIdRedeem"];
         delete?: never;
         options?: never;
@@ -106,6 +132,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LoyaltyCard: {
+            /** Format: uuid */
+            card_id: string | null;
+            /** @description Stamps toward the next reward. */
+            stamps: number;
+            stamps_required: number;
+            rewards_available: number;
+            reward_label: string;
+            active: boolean;
+        };
+        LoyaltyProgram: {
+            stamps_required: number;
+            reward_label: string;
+            active: boolean;
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -196,7 +237,7 @@ export interface operations {
             };
         };
     };
-    putLoyaltyProgram: {
+    getMeLoyalty: {
         parameters: {
             query?: never;
             header?: never;
@@ -205,12 +246,48 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The stamp card. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["LoyaltyCard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    putLoyaltyProgram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoyaltyProgram"];
+            };
+        };
+        responses: {
+            /** @description The program after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoyaltyProgram"];
+                };
+            };
+            /** @description validation_error (stamps_required outside 2 to 50, an empty reward_label or an unknown field). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -227,15 +304,43 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The card after the reward was used. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["LoyaltyCard"];
+                };
             };
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description forbidden (no payments.comp) or reauth_required (the PIN sign-in is older than 5 minutes). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_found (no such card). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description already_redeemed (the card has no reward left). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getFeedback: {
