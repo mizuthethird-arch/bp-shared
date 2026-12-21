@@ -32,7 +32,7 @@ describe('T227 promo codes contract', () => {
     expect(Object.keys(check?.responses ?? {})).toEqual(['200', '400', '409']);
     expect(Object.keys(evaluate?.responses ?? {})).toEqual(['200', '400', '401', '403', '409']);
     expect(growth.components.schemas.PromoDiscount?.required).toEqual(['promotion_id', 'code', 'discount_cents', 'total_cents']);
-    expect(growth.info.version).toBe('0.3.0');
+    expect(growth.info.version).toBe('0.4.0');
   });
 
   it('the quote takes a promo code and answers the discount and its warnings', () => {

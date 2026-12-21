@@ -120,6 +120,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate an order after pickup
+         * @description One rating per order, proved with the tracking token of its private link. It opens when the order is collected. HTML and control characters are removed from the comment.
+         */
+        post: operations["postOrdersByIdFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/feedback": {
         parameters: {
             query?: never;
@@ -127,7 +147,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ratings and comments */
+        /**
+         * Ratings and comments
+         * @description The ratings of the venue, newest first. Answers are never cached.
+         */
         get: operations["getFeedback"];
         put?: never;
         post?: never;
@@ -218,6 +241,26 @@ export interface components {
             stamps_required: number;
             reward_label: string;
             active: boolean;
+        };
+        FeedbackInput: {
+            rating: number;
+            comment?: string | null;
+        };
+        Feedback: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            order_id: string;
+            order_number: number;
+            rating: number;
+            comment: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        FeedbackPage: {
+            items: components["schemas"]["Feedback"][];
+            /** @description Pass as ?cursor= to get the next page. null on the last page. */
+            next_cursor: string | null;
         };
         Health: {
             /** @enum {string} */
@@ -519,21 +562,99 @@ export interface operations {
             };
         };
     };
-    getFeedback: {
+    postOrdersByIdFeedback: {
         parameters: {
             query?: never;
+            header: {
+                "X-Tracking-Token": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackInput"];
+            };
+        };
+        responses: {
+            /** @description The rating stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feedback"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_found (no such order, or the token is not the one of the order). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_collected (the order was not picked up yet) or already_rated. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description rate_limited, with Retry-After. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFeedback: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description One page of ratings. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FeedbackPage"];
+                };
+            };
+            /** @description validation_error (a cursor or limit that is not valid). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

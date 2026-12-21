@@ -987,7 +987,7 @@
   "summary": "My stamps and rewards"
  },
  {
-  "service": "customers",
+  "service": "growth",
   "method": "POST",
   "path": "/orders/{id}/feedback",
   "access": "guest · order token",

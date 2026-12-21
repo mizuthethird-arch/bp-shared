@@ -330,23 +330,6 @@ paths:
           description: No valid service token.
         "403":
           description: A staff cookie, or a token without customers.erase.
-  /orders/{id}/feedback:
-    post:
-      summary: Rate an order after pickup
-      operationId: postOrdersByIdFeedback
-      tags:
-        - customers
-      x-access: pub
-      x-skeleton: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK. Body not specified yet.
 components:
   schemas:
     Health:
@@ -749,7 +732,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Customers API
-  version: 1.0.0
+  version: 2.0.0
   description: "HTTP contract of the customers service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
