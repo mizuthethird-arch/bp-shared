@@ -25,17 +25,50 @@ paths:
       responses:
         "200":
           description: OK. Body not specified yet.
+  /me/loyalty:
+    get:
+      summary: My stamps and rewards
+      description: The stamp card of the signed-in customer. A customer with no collected order yet has no card (card_id null, 0 stamps). Answers are never cached.
+      operationId: getMeLoyalty
+      tags:
+        - growth
+      x-access: auth
+      responses:
+        "200":
+          description: The stamp card.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoyaltyCard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /loyalty/program:
     put:
       summary: Configure stamp card
+      description: How many collected orders give one reward, the reward and whether the card is on. Needs the CSRF header.
       operationId: putLoyaltyProgram
       tags:
         - growth
       x-access: admin:growth.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoyaltyProgram"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The program after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoyaltyProgram"
+        "400":
+          description: validation_error (stamps_required outside 2 to 50, an empty reward_label or an unknown field).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -43,24 +76,45 @@ paths:
   /loyalty/cards/{id}/redeem:
     post:
       summary: Redeem free ración at the bar
+      description: Uses one reward of the card. Needs payments.comp, the CSRF header and a PIN sign-in of the last 5 minutes. A card with no reward left answers 409 already_redeemed and changes nothing.
       operationId: postLoyaltyCardsByIdRedeem
       tags:
         - growth
       x-access: admin:payments.comp
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            format: uuid
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The card after the reward was used.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoyaltyCard"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          description: forbidden (no payments.comp) or reauth_required (the PIN sign-in is older than 5 minutes).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: not_found (no such card).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: already_redeemed (the card has no reward left).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /feedback:
     get:
       summary: Ratings and comments
@@ -91,6 +145,54 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 components:
   schemas:
+    LoyaltyCard:
+      type: object
+      additionalProperties: false
+      required:
+        - card_id
+        - stamps
+        - stamps_required
+        - rewards_available
+        - reward_label
+        - active
+      properties:
+        card_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        stamps:
+          type: integer
+          minimum: 0
+          description: Stamps toward the next reward.
+        stamps_required:
+          type: integer
+          minimum: 2
+        rewards_available:
+          type: integer
+          minimum: 0
+        reward_label:
+          type: string
+        active:
+          type: boolean
+    LoyaltyProgram:
+      type: object
+      additionalProperties: false
+      required:
+        - stamps_required
+        - reward_label
+        - active
+      properties:
+        stamps_required:
+          type: integer
+          minimum: 2
+          maximum: 50
+        reward_label:
+          type: string
+          minLength: 1
+          maxLength: 80
+        active:
+          type: boolean
     Health:
       type: object
       required:
@@ -165,7 +267,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Growth API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the growth service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

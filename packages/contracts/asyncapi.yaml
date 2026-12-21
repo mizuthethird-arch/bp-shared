@@ -999,11 +999,6 @@ operations:
     channel:
       $ref: "#/channels/customer.created"
     summary: customers publishes customer.created through its outbox.
-  growthConsumeCustomerCreated:
-    action: receive
-    channel:
-      $ref: "#/channels/customer.created"
-    summary: growth consumes customer.created from its own queue and dedupes through its inbox.
   customersPublishCustomerErasureRequested:
     action: send
     channel:
@@ -1084,6 +1079,11 @@ operations:
     channel:
       $ref: "#/channels/fiscal.record_created"
     summary: ops consumes fiscal.record_created from its own queue and dedupes through its inbox.
+  growthConsumeOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: growth consumes order.cancelled from its own queue and dedupes through its inbox, and takes back the stamp of a collected order.
   growthPublishLoyaltyStampAdded:
     action: send
     channel:
@@ -2599,6 +2599,7 @@ components:
               - customer_id
               - card_id
               - stamps
+              - rewards_available
             properties:
               customer_id:
                 type:
@@ -2607,7 +2608,9 @@ components:
               card_id:
                 type: string
               stamps:
-                type: string
+                type: integer
+              rewards_available:
+                type: integer
     reservation.created:
       name: reservation.created
       summary: reservation.created, published by booking.

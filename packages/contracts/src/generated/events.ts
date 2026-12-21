@@ -435,7 +435,8 @@ export const fiscalRecordCreatedEvent = z.strictObject({
 export const loyaltyStampAddedData = z.strictObject({
   customer_id: z.string().nullable(),
   card_id: z.string(),
-  stamps: z.string(),
+  stamps: z.number().int(),
+  rewards_available: z.number().int(),
 });
 
 export const loyaltyStampAddedEvent = z.strictObject({

@@ -344,7 +344,8 @@
   "payloadKeys": [
    "customer_id",
    "card_id",
-   "stamps"
+   "stamps",
+   "rewards_available"
   ]
  },
  {
