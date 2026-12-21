@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Venue API
-  version: 0.6.0
+  version: 0.7.0
   description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -367,12 +367,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-        "409":
-          description: not_available, online payment cannot be turned on yet.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "422":
           description: validation_error, the body is not accepted.
           content:
@@ -1157,10 +1151,14 @@ components:
         - opens_at
         - demo_mode
         - closed_reason
+        - online_payment_enabled
       properties:
         accepting_orders:
           type: boolean
           description: False while orders are paused or switched off.
+        online_payment_enabled:
+          type: boolean
+          description: True when the owner turned on paying online at checkout (card, Bizum or wallet on the provider page).
         paused_until:
           type:
             - string

@@ -578,6 +578,8 @@ export interface components {
         PublicVenueStatus: {
             /** @description False while orders are paused or switched off. */
             accepting_orders: boolean;
+            /** @description True when the owner turned on paying online at checkout (card, Bizum or wallet on the provider page). */
+            online_payment_enabled: boolean;
             /** Format: date-time */
             paused_until: string | null;
             open_now: boolean;
@@ -1103,15 +1105,6 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description not_available, online payment cannot be turned on yet. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Error"];
-                };
-            };
             /** @description validation_error, the body is not accepted. */
             422: {
                 headers: {

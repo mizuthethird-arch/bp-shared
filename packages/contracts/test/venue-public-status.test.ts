@@ -26,6 +26,7 @@ describe("venue T154 public status", () => {
       "opens_at",
       "demo_mode",
       "closed_reason",
+      "online_payment_enabled",
     ]);
   });
 });
