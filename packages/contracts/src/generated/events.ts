@@ -118,6 +118,8 @@ export const orderCreatedData = z.strictObject({
   customer_id: z.string().nullable().optional(),
   customer_name: z.string().nullable().optional(),
   tracking_token_hash: z.string().optional(),
+  promotion_id: z.string().nullable().optional(),
+  discount_cents: z.number().int().min(0).optional(),
   customer_phone: z.string().nullable().optional(),
   items: z.array(z.strictObject({
     variant_id: z.string(),

@@ -199,7 +199,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed) or slot_full.
+          description: product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed), slot_full, or a refused promo code (promo_invalid, promo_expired, promo_used_up, promo_min_basket).
           content:
             application/json:
               schema:
@@ -1161,6 +1161,11 @@ components:
         pickup:
           type: string
           description: '"asap" or a starts_at from GET /pickup-slots.'
+        promo_code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: A promo code of growth. It lowers the total; a refused code answers 409, and while growth is down the code is ignored with the warning PROMO_UNAVAILABLE.
     PlaceOrder:
       allOf:
         - $ref: "#/components/schemas/QuoteRequest"
@@ -1339,15 +1344,19 @@ components:
     OrderQuote:
       type: object
       additionalProperties: false
-      required: [items, subtotal_cents, total_cents, pickup_at]
+      required: [items, subtotal_cents, discount_cents, total_cents, pickup_at, warnings]
       properties:
         items:
           type: array
           items:
             $ref: "#/components/schemas/QuoteLine"
         subtotal_cents: { type: integer }
-        total_cents: { type: integer }
+        discount_cents: { type: integer, minimum: 0, description: Taken off by the promo code; 0 without one. }
+        total_cents: { type: integer, description: subtotal_cents minus discount_cents. }
         pickup_at: { type: string, format: date-time }
+        warnings:
+          type: array
+          items: { type: string, enum: [PROMO_UNAVAILABLE] }
     OrderDetail:
       type: object
       additionalProperties: false
