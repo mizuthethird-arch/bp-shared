@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.65.2
+
+### Patch Changes
+
+- customers.yaml moves to 1.0.0: GET /me/loyalty left it for growth.yaml, which is a breaking change of the customers contract.
+
 ## 0.65.1
 
 ### Patch Changes
