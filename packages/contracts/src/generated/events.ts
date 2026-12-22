@@ -197,6 +197,7 @@ export const orderItemsSentData = z.strictObject({
       name: z.string(),
       qty: z.number().int().min(1),
       note: z.string().nullable(),
+      modifiers: z.array(z.string()).optional(),
     })).min(0),
   }).optional(),
 });

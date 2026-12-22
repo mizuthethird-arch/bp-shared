@@ -153,6 +153,8 @@ export interface components {
                 name: string;
                 qty: number;
                 note: string | null;
+                /** @description Names of the chosen modifiers. */
+                modifiers?: string[];
             }[];
         };
         PrintedAck: {

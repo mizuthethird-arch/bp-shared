@@ -223,6 +223,10 @@ components:
               name: { type: string }
               qty: { type: integer, minimum: 1 }
               note: { type: [string, "null"] }
+              modifiers:
+                type: array
+                description: Names of the chosen modifiers.
+                items: { type: string }
     PrintedAck:
       type: object
       additionalProperties: false
@@ -322,7 +326,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Hardware API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the hardware service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

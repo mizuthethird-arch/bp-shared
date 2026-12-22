@@ -62,9 +62,9 @@ const expectExactFields = (schema: Schema | undefined, fields: string[]) => {
 };
 
 describe('T232 contract versions', () => {
-  it('releases contracts 0.70.0 with hardware one minor version up', () => {
-    expect(pkg.version).toBe('0.70.0');
-    expect(hardware.info.version).toBe('0.2.0');
+  it('releases contracts 0.71.0 with the version of hardware', () => {
+    expect(pkg.version).toBe('0.71.0');
+    expect(hardware.info.version).toBe('0.3.0');
   });
 });
 
@@ -150,7 +150,9 @@ describe('T232 print jobs', () => {
     expect(ticket?.properties?.['channel']?.enum).toEqual(['bar', 'table', 'phone']);
     expect(ticket?.properties?.['table_label']?.type).toEqual(['string', 'null']);
     const line = schemaOf(ticket?.properties?.['items']?.items);
-    expectExactFields(line, ['id', 'name', 'note', 'qty']);
+    expect(fieldsOf(line)).toEqual(['id', 'modifiers', 'name', 'note', 'qty']);
+    expect(sorted(line?.required)).toEqual(['id', 'name', 'note', 'qty']);
+    expect(line?.additionalProperties).toBe(false);
     expect(line?.properties?.['qty']).toMatchObject({ type: 'integer', minimum: 1 });
     expect(line?.properties?.['note']?.type).toEqual(['string', 'null']);
   });

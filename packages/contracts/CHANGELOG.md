@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.71.0
+
+### Minor Changes
+
+- T234: catalog.yaml 1.2.0 specifies PUT /products/{id}/modifiers, GET /admin/modifier-groups, POST /bundles, PUT /bundles/{id} and GET /admin/bundles; dishes carry modifier_groups and the menu carries bundles. ordering.yaml 0.13.0 takes modifiers on cart and ticket lines and answers them on every line, with 409 modifier_unavailable, modifier_choices and bundle_not_served. hardware.yaml 0.3.0 and the ticket of order.items_sent take the names of the modifiers. Every consumer of order.items_sent needs this version before ordering sends them.
+
 ## 0.70.0
 
 ### Minor Changes

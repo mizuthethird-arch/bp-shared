@@ -558,6 +558,8 @@ export interface components {
             variant_id: string;
             qty: number;
             note?: string;
+            /** @description Ids of the chosen modifiers. For a combo variant_id is the bundle id and this names one option of each course. */
+            modifiers?: string[];
         };
         QuoteRequest: {
             items: components["schemas"]["CartLine"][];
@@ -593,6 +595,13 @@ export interface components {
              */
             payment_mode: "at_pickup" | "online";
         };
+        /** @description A modifier as it was chosen. In an order it is a snapshot, so later changes of the menu do not touch it. */
+        LineModifier: {
+            id: string;
+            group_name: string;
+            name: string;
+            price_delta_cents: number;
+        };
         QuoteLine: {
             variant_id: string;
             /** @example Pulpo á feira · Ración */
@@ -601,6 +610,7 @@ export interface components {
             unit_price_cents: number;
             line_cents: number;
             note: string | null;
+            modifiers: components["schemas"]["LineModifier"][];
         };
         OpenTicket: {
             /** @enum {string} */
@@ -613,6 +623,8 @@ export interface components {
             variant_id: string;
             qty: number;
             note?: string;
+            /** @description Ids of the chosen modifiers. For a combo variant_id is the bundle id and this names one option of each course. */
+            modifiers?: string[];
         };
         AddTicketLines: {
             items: components["schemas"]["TicketLineInput"][];
@@ -643,6 +655,7 @@ export interface components {
             served_at: string | null;
             /** Format: date-time */
             voided_at: string | null;
+            modifiers: components["schemas"]["LineModifier"][];
         };
         ConsoleBoard: {
             /** Format: date */
@@ -677,6 +690,7 @@ export interface components {
             name: string;
             qty: number;
             note: string | null;
+            modifiers: components["schemas"]["LineModifier"][];
         };
         Ticket: {
             id: string;
@@ -780,7 +794,7 @@ export interface components {
             variant_id: string;
             name: string;
             /** @enum {string} */
-            reason: "archived" | "sold_out";
+            reason: "archived" | "sold_out" | "modifiers_changed";
         };
         RepeatCart: {
             items: components["schemas"]["QuoteLine"][];
@@ -998,7 +1012,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description product_unavailable, not_accepting_orders or slot_full. */
+            /** @description product_unavailable, not_accepting_orders or slot_full. modifier_unavailable, modifier_choices or bundle_not_served: a chosen modifier is not offered, a group has too few or too many choices, or the combo is not served at that time. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1088,7 +1102,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed), slot_full, or a refused promo code (promo_invalid, promo_expired, promo_used_up, promo_min_basket). */
+            /** @description product_unavailable (unknown or sold-out variant), not_accepting_orders (paused or closed), slot_full, or a refused promo code (promo_invalid, promo_expired, promo_used_up, promo_min_basket). modifier_unavailable, modifier_choices or bundle_not_served: a chosen modifier is not offered, a group has too few or too many choices, or the combo is not served at that time. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1511,7 +1525,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description ticket_closed: the ticket is not open. product_unavailable: a variant is unknown or sold out. */
+            /** @description ticket_closed: the ticket is not open. product_unavailable: a variant is unknown or sold out. modifier_unavailable, modifier_choices or bundle_not_served: a chosen modifier is not offered, a group has too few or too many choices, or the combo is not served at that time. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1830,7 +1844,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description product_unavailable, not_accepting_orders (paused or closed) or a refused promo code. */
+            /** @description product_unavailable, not_accepting_orders (paused or closed) or a refused promo code. modifier_unavailable, modifier_choices or bundle_not_served: a chosen modifier is not offered, a group has too few or too many choices, or the combo is not served at that time. */
             409: {
                 headers: {
                     [name: string]: unknown;
