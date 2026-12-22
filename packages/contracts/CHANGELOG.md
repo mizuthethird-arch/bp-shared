@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.68.0
+
+### Minor Changes
+
+- T230: staffing.yaml 0.2.0 specifies POST /timeclock/clock-in and /clock-out (own PIN, or a person with a reason), GET /timeclock/entries (JSON, CSV or PDF; now timeclock.self) and PATCH /timeclock/entries/{id}. identity.yaml 0.5.0 adds GET /internal/staff and POST /internal/staff/{id}/pin-check.
+
 ## 0.67.0
 
 ### Minor Changes
