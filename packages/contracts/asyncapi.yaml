@@ -1928,6 +1928,50 @@ components:
                   type: string
               station:
                 type: string
+              ticket:
+                type: object
+                description: What the kitchen prints. It never names the customer.
+                additionalProperties: false
+                required:
+                  - number
+                  - channel
+                  - table_label
+                  - items
+                properties:
+                  number:
+                    type: string
+                  channel:
+                    type: string
+                    enum:
+                      - bar
+                      - table
+                      - phone
+                  table_label:
+                    type:
+                      - string
+                      - "null"
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - id
+                        - name
+                        - qty
+                        - note
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        qty:
+                          type: integer
+                          minimum: 1
+                        note:
+                          type:
+                            - string
+                            - "null"
     payment.succeeded:
       name: payment.succeeded
       summary: payment.succeeded, published by payments.
@@ -2820,6 +2864,12 @@ components:
                 type: string
               error:
                 type: string
+              printer_name:
+                type: string
+              pending_jobs:
+                type: integer
+                minimum: 1
+                description: Jobs waiting at this printer.
     customer.registered:
       name: customer.registered
       summary: customer.registered, published by identity.

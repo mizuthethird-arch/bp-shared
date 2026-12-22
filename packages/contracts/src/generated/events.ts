@@ -188,6 +188,17 @@ export const orderItemsSentData = z.strictObject({
   order_id: z.string(),
   item_ids: z.array(z.string()),
   station: z.string(),
+  ticket: z.strictObject({
+    number: z.string(),
+    channel: z.enum(['bar', 'table', 'phone']),
+    table_label: z.string().nullable(),
+    items: z.array(z.strictObject({
+      id: z.string(),
+      name: z.string(),
+      qty: z.number().int().min(1),
+      note: z.string().nullable(),
+    })).min(0),
+  }).optional(),
 });
 
 export const orderItemsSentEvent = z.strictObject({
@@ -501,6 +512,8 @@ export const printFailedData = z.strictObject({
   job_id: z.string(),
   printer_id: z.string(),
   error: z.string(),
+  printer_name: z.string().optional(),
+  pending_jobs: z.number().int().min(1).optional(),
 });
 
 export const printFailedEvent = z.strictObject({

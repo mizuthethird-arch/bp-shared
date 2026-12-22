@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.69.0
+
+### Minor Changes
+
+- T232: hardware.yaml 0.2.0 specifies GET and POST /printers, DELETE /printers/{id}, GET /print-jobs/next and POST /print-jobs/{id}/ack. order.items_sent takes an optional ticket (number, channel, table label and lines) and print.failed an optional printer_name and pending_jobs. Every consumer of order.items_sent needs this version before ordering sends the ticket.
+
 ## 0.68.0
 
 ### Minor Changes

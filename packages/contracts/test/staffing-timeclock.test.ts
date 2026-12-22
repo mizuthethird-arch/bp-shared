@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { contractsDir, loadYaml } from './specs.js';
+import { loadYaml } from './specs.js';
 
 type Schema = {
   $ref?: string;
@@ -39,7 +37,6 @@ type Spec = {
 
 const staffing = loadYaml('openapi/staffing.yaml') as unknown as Spec;
 const identity = loadYaml('openapi/identity.yaml') as unknown as Spec;
-const pkg = JSON.parse(readFileSync(join(contractsDir, 'package.json'), 'utf8')) as { version: string };
 
 const clockIn = staffing.paths['/timeclock/clock-in']?.post;
 const clockOut = staffing.paths['/timeclock/clock-out']?.post;
@@ -68,8 +65,7 @@ const fieldsOf = (schema?: Schema) => Object.keys(schema?.properties ?? {}).sort
 const sorted = (names?: string[]) => [...(names ?? [])].sort();
 
 describe('T230 contract versions', () => {
-  it('releases contracts 0.68.0 with staffing and identity one minor version up', () => {
-    expect(pkg.version).toBe('0.68.0');
+  it('moves staffing and identity one minor version', () => {
     expect(staffing.info.version).toBe('0.2.0');
     expect(identity.info.version).toBe('0.5.0');
   });
