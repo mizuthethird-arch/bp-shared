@@ -1972,6 +1972,11 @@ components:
                           type:
                             - string
                             - "null"
+                        modifiers:
+                          type: array
+                          description: Names of the chosen modifiers.
+                          items:
+                            type: string
     payment.succeeded:
       name: payment.succeeded
       summary: payment.succeeded, published by payments.

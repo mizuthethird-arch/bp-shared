@@ -332,8 +332,25 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Attach modifier groups */
+        /** Replace the modifier groups of a dish. A group sent with its id is shared, so it changes in every dish that uses it */
         put: operations["putProductsByIdModifiers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/modifier-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every modifier group with the dishes that use it */
+        get: operations["getAdminModifierGroups"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -352,6 +369,40 @@ export interface paths {
         put?: never;
         /** Create combo / menú del día */
         post: operations["postBundles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bundles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a combo */
+        put: operations["putBundlesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/bundles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every combo, the inactive ones too */
+        get: operations["getAdminBundles"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -381,6 +432,7 @@ export interface components {
     schemas: {
         Menu: {
             categories: components["schemas"]["MenuCategory"][];
+            bundles: components["schemas"]["MenuBundle"][];
         };
         MenuCategory: {
             slug: string;
@@ -407,6 +459,7 @@ export interface components {
             sold_out_reason: string | null;
             allergens: components["schemas"]["MenuAllergen"][];
             pairs_with: string[];
+            modifier_groups: components["schemas"]["ModifierGroup"][];
         };
         TodayMenu: {
             /** @description The business date the features belong to */
@@ -628,6 +681,7 @@ export interface components {
             }[];
             photo: components["schemas"]["Photo"] | null;
             translations: components["schemas"]["TranslationsByLocale"];
+            modifier_groups: components["schemas"]["ModifierGroup"][];
         };
         AdminProducts: {
             categories: {
@@ -657,6 +711,118 @@ export interface components {
             channel_visibility: ("app" | "bar")[];
             /** @description Null until stock is tracked. */
             stock_level: number | null;
+        };
+        Modifier: {
+            id: string;
+            name: string;
+            price_delta_cents: number;
+        };
+        ModifierGroup: {
+            id: string;
+            name: string;
+            min_choices: number;
+            max_choices: number;
+            modifiers: components["schemas"]["Modifier"][];
+        };
+        ModifierGroupsWrite: {
+            groups: {
+                /** @description An existing group of the bar. Without it the group is new. */
+                id?: string;
+                name: string;
+                min_choices: number;
+                max_choices: number;
+                modifiers: {
+                    name: string;
+                    price_delta_cents: number;
+                }[];
+            }[];
+        };
+        ModifierGroupsSet: {
+            /** @description The dish. */
+            id: string;
+            groups: components["schemas"]["ModifierGroup"][];
+        };
+        AdminModifierGroups: {
+            groups: {
+                id: string;
+                name: string;
+                min_choices: number;
+                max_choices: number;
+                modifiers: components["schemas"]["Modifier"][];
+                products: {
+                    id: string;
+                    name: string;
+                }[];
+            }[];
+        };
+        BundleWrite: {
+            name: string;
+            description?: string | null;
+            price_cents: number;
+            /** @default true */
+            is_active: boolean;
+            /** @description ISO weekdays, 1 is Monday and 7 is Sunday. */
+            days: number[];
+            /** @description Madrid time. */
+            starts_at: string;
+            /** @description Madrid time, later than starts_at. */
+            ends_at: string;
+            courses: {
+                name: string;
+                options: {
+                    variant_id: string;
+                    price_delta_cents: number;
+                }[];
+            }[];
+        };
+        Bundle: {
+            id: string;
+            name: string;
+            description: string | null;
+            price_cents: components["schemas"]["Money"];
+            is_active: boolean;
+            /** @description ISO weekdays, 1 is Monday and 7 is Sunday. */
+            days: number[];
+            /** @description Madrid time. */
+            starts_at: string;
+            /** @description Madrid time, later than starts_at. */
+            ends_at: string;
+            courses: {
+                name: string;
+                options: {
+                    id: string;
+                    variant_id: string;
+                    name: string;
+                    price_delta_cents: number;
+                }[];
+            }[];
+        };
+        AdminBundles: {
+            bundles: components["schemas"]["Bundle"][];
+        };
+        MenuBundle: {
+            /** @description The variant_id of its cart line. The modifiers of the line name one option of each course. */
+            id: string;
+            name: string;
+            description: string | null;
+            price_cents: components["schemas"]["Money"];
+            /** @description ISO weekdays, 1 is Monday and 7 is Sunday. */
+            days: number[];
+            /** @description Madrid time. */
+            starts_at: string;
+            /** @description Madrid time, later than starts_at. */
+            ends_at: string;
+            courses: {
+                name: string;
+                options: {
+                    id: string;
+                    variant_id: string;
+                    name: string;
+                    price_delta_cents: number;
+                    is_available: boolean;
+                    allergens: components["schemas"]["MenuAllergen"][];
+                }[];
+            }[];
         };
         AvailabilityUpdate: {
             is_available?: boolean;
@@ -1324,14 +1490,44 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ModifierGroupsWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ModifierGroupsSet"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getAdminModifierGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminModifierGroups"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -1344,14 +1540,73 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BundleWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Bundle"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    putBundlesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BundleWrite"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bundle"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getAdminBundles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBundles"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

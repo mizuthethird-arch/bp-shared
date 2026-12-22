@@ -599,21 +599,51 @@ paths:
 
   /products/{id}/modifiers:
     put:
-      summary: Attach modifier groups
+      summary: Replace the modifier groups of a dish. A group sent with its id is shared, so it changes in every dish that uses it
       operationId: putProductsByIdModifiers
       tags:
         - catalog
       x-access: admin:catalog.manage
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModifierGroupsWrite"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModifierGroupsSet"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/modifier-groups:
+    get:
+      summary: Every modifier group with the dishes that use it
+      operationId: getAdminModifierGroups
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminModifierGroups"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -625,10 +655,71 @@ paths:
       tags:
         - catalog
       x-access: admin:catalog.manage
-      x-skeleton: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BundleWrite"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bundle"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /bundles/{id}:
+    put:
+      summary: Replace a combo
+      operationId: putBundlesById
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BundleWrite"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bundle"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/bundles:
+    get:
+      summary: Every combo, the inactive ones too
+      operationId: getAdminBundles
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminBundles"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -652,12 +743,16 @@ components:
   schemas:
     Menu:
       type: object
-      required: [categories]
+      required: [categories, bundles]
       properties:
         categories:
           type: array
           items:
             $ref: "#/components/schemas/MenuCategory"
+        bundles:
+          type: array
+          items:
+            $ref: "#/components/schemas/MenuBundle"
     MenuCategory:
       type: object
       required: [slug, name, items]
@@ -670,7 +765,7 @@ components:
             $ref: "#/components/schemas/MenuItem"
     MenuItem:
       type: object
-      required: [id, name, description, badge, photo_url, photo_thumb_url, variants, prices_cents, is_available, sold_out_reason, allergens, pairs_with]
+      required: [id, name, description, badge, photo_url, photo_thumb_url, variants, prices_cents, is_available, sold_out_reason, allergens, pairs_with, modifier_groups]
       properties:
         id: { type: string }
         name: { type: string, maxLength: 80 }
@@ -699,6 +794,10 @@ components:
         pairs_with:
           type: array
           items: { type: string }
+        modifier_groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModifierGroup"
     TodayMenu:
       type: object
       required: [date, plato_del_dia, temporada, de_la_casa]
@@ -1008,7 +1107,7 @@ components:
           items: { type: string }
     ProductDetail:
       type: object
-      required: [id, category, name, description, badge, channel, allergens_confirmed, photo, variants, allergens, translations]
+      required: [id, category, name, description, badge, channel, allergens_confirmed, photo, variants, allergens, translations, modifier_groups]
       properties:
         id: { type: string }
         category: { type: string, maxLength: 40 }
@@ -1040,6 +1139,10 @@ components:
             - $ref: "#/components/schemas/Photo"
             - type: "null"
         translations: { $ref: "#/components/schemas/TranslationsByLocale" }
+        modifier_groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModifierGroup"
     AdminProducts:
       type: object
       required: [categories, items]
@@ -1089,6 +1192,222 @@ components:
           type: array
           items: { type: string, enum: [app, bar] }
         stock_level: { type: [integer, "null"], description: Null until stock is tracked. }
+    Modifier:
+      type: object
+      additionalProperties: false
+      required: [id, name, price_delta_cents]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 40 }
+        price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+    ModifierGroup:
+      type: object
+      additionalProperties: false
+      required: [id, name, min_choices, max_choices, modifiers]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 40 }
+        min_choices: { type: integer, minimum: 0, maximum: 10 }
+        max_choices: { type: integer, minimum: 1, maximum: 10 }
+        modifiers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Modifier"
+    ModifierGroupsWrite:
+      type: object
+      additionalProperties: false
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, min_choices, max_choices, modifiers]
+            properties:
+              id: { type: string, maxLength: 36, description: An existing group of the bar. Without it the group is new. }
+              name: { type: string, minLength: 1, maxLength: 40 }
+              min_choices: { type: integer, minimum: 0, maximum: 10 }
+              max_choices: { type: integer, minimum: 1, maximum: 10 }
+              modifiers:
+                type: array
+                minItems: 1
+                maxItems: 20
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, price_delta_cents]
+                  properties:
+                    name: { type: string, minLength: 1, maxLength: 40 }
+                    price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+    ModifierGroupsSet:
+      type: object
+      additionalProperties: false
+      required: [id, groups]
+      properties:
+        id: { type: string, description: The dish. }
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModifierGroup"
+    AdminModifierGroups:
+      type: object
+      additionalProperties: false
+      required: [groups]
+      properties:
+        groups:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, min_choices, max_choices, modifiers, products]
+            properties:
+              id: { type: string }
+              name: { type: string, maxLength: 40 }
+              min_choices: { type: integer, minimum: 0, maximum: 10 }
+              max_choices: { type: integer, minimum: 1, maximum: 10 }
+              modifiers:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Modifier"
+              products:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, name]
+                  properties:
+                    id: { type: string }
+                    name: { type: string }
+    BundleWrite:
+      type: object
+      additionalProperties: false
+      required: [name, price_cents, days, starts_at, ends_at, courses]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+        price_cents: { type: integer, minimum: 1, maximum: 1000000 }
+        is_active: { type: boolean, default: true }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: ISO weekdays, 1 is Monday and 7 is Sunday.
+          items: { type: integer, minimum: 1, maximum: 7 }
+        starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: Madrid time. }
+        ends_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, later than starts_at." }
+        courses:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, options]
+            properties:
+              name: { type: string, minLength: 1, maxLength: 40 }
+              options:
+                type: array
+                minItems: 1
+                maxItems: 20
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [variant_id, price_delta_cents]
+                  properties:
+                    variant_id: { type: string, maxLength: 36 }
+                    price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+    Bundle:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, price_cents, is_active, days, starts_at, ends_at, courses]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+        price_cents: { $ref: "#/components/schemas/Money" }
+        is_active: { type: boolean }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: ISO weekdays, 1 is Monday and 7 is Sunday.
+          items: { type: integer, minimum: 1, maximum: 7 }
+        starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: Madrid time. }
+        ends_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, later than starts_at." }
+        courses:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, options]
+            properties:
+              name: { type: string, maxLength: 40 }
+              options:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, variant_id, name, price_delta_cents]
+                  properties:
+                    id: { type: string }
+                    variant_id: { type: string, maxLength: 36 }
+                    name: { type: string }
+                    price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+    AdminBundles:
+      type: object
+      additionalProperties: false
+      required: [bundles]
+      properties:
+        bundles:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bundle"
+    MenuBundle:
+      type: object
+      additionalProperties: false
+      required: [id, name, description, price_cents, days, starts_at, ends_at, courses]
+      properties:
+        id: { type: string, description: The variant_id of its cart line. The modifiers of the line name one option of each course. }
+        name: { type: string, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+        price_cents: { $ref: "#/components/schemas/Money" }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: ISO weekdays, 1 is Monday and 7 is Sunday.
+          items: { type: integer, minimum: 1, maximum: 7 }
+        starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: Madrid time. }
+        ends_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, later than starts_at." }
+        courses:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, options]
+            properties:
+              name: { type: string, maxLength: 40 }
+              options:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, variant_id, name, price_delta_cents, is_available, allergens]
+                  properties:
+                    id: { type: string }
+                    variant_id: { type: string, maxLength: 36 }
+                    name: { type: string }
+                    price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+                    is_available: { type: boolean }
+                    allergens:
+                      type: array
+                      items:
+                        $ref: "#/components/schemas/MenuAllergen"
     AvailabilityUpdate:
       type: object
       properties:
@@ -1199,7 +1518,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 1.1.0
+  version: 1.2.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

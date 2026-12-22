@@ -83,6 +83,6 @@ describe("ordering T114 tracking operations", () => {
     const dropped = ordering.components.schemas["DroppedLine"] as {
       properties: { reason: { enum: string[] } };
     };
-    expect(dropped.properties.reason.enum).toEqual(["archived", "sold_out"]);
+    expect(dropped.properties.reason.enum).toEqual(["archived", "sold_out", "modifiers_changed"]);
   });
 });
