@@ -175,7 +175,8 @@
   "payloadKeys": [
    "order_id",
    "item_ids",
-   "station"
+   "station",
+   "ticket"
   ]
  },
  {
@@ -384,7 +385,9 @@
   "payloadKeys": [
    "job_id",
    "printer_id",
-   "error"
+   "error",
+   "printer_name",
+   "pending_jobs"
   ]
  },
  {

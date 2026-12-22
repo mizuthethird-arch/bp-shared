@@ -10,9 +10,32 @@ export interface paths {
         /** Printers and status */
         get: operations["getPrinters"];
         put?: never;
-        /** Add printer */
+        /**
+         * Add printer
+         * @description One printer for each station. The answer holds the token of its print bridge, which is shown only once.
+         */
         post: operations["postPrinters"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/printers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a printer and its token
+         * @description The waiting jobs stay for the next printer of the station.
+         */
+        delete: operations["deletePrintersById"];
         options?: never;
         head?: never;
         patch?: never;
@@ -25,7 +48,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Print bridge pulls the next job (long-poll) */
+        /**
+         * Print bridge pulls the next job (long-poll)
+         * @description Needs the token of a printer as a bearer token. Waits up to 25 s for a job of its station and keeps it for 60 s, until the ack.
+         */
         get: operations["getPrintJobsNext"];
         put?: never;
         post?: never;
@@ -44,7 +70,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bridge confirms printed / failed */
+        /**
+         * Bridge confirms printed / failed
+         * @description Needs the token of a printer as a bearer token. A failed job is given again after 2 s, and every 15 s from the third failure.
+         */
         post: operations["postPrintJobsByIdAck"];
         delete?: never;
         options?: never;
@@ -90,6 +119,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Printer: {
+            id: string;
+            name: string;
+            station: string;
+            /** @description The print bridge called in the last 60 s. */
+            bridge_online: boolean;
+            pending_jobs: number;
+            /** @enum {string|null} */
+            error: "paper_out" | "printer_offline" | "printer_error" | "bridge_offline" | null;
+        };
+        NewPrinter: {
+            id: string;
+            name: string;
+            station: string;
+            /** @description Token of the print bridge, shown only here. */
+            token: string;
+        };
+        PrintJob: {
+            id: string;
+            station: string;
+            /** Format: date-time */
+            created_at: string;
+            ticket: components["schemas"]["PrintTicket"];
+        };
+        PrintTicket: {
+            number: string;
+            /** @enum {string} */
+            channel: "bar" | "table" | "phone";
+            table_label: string | null;
+            items: {
+                id: string;
+                name: string;
+                qty: number;
+                note: string | null;
+            }[];
+        };
+        PrintedAck: {
+            /** @enum {string} */
+            status: "printed";
+        };
+        FailedAck: {
+            /** @enum {string} */
+            status: "failed";
+            /** @enum {string} */
+            error: "paper_out" | "printer_offline" | "printer_error";
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -113,6 +188,24 @@ export interface components {
         };
     };
     responses: {
+        /** @description validation_error: the body is not valid. */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description not_found: nothing with this id. */
+        NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
         /** @description No valid session. */
         Unauthorized: {
             headers: {
@@ -151,12 +244,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The active printers with their state. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Printer"][];
+                    };
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -169,10 +266,51 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    station: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The new printer with its token. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewPrinter"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description station_taken: the station already has a printer. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deletePrintersById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Revoked. The token stops working at once. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -180,6 +318,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getPrintJobsNext: {
@@ -191,8 +330,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The oldest waiting job. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintJob"];
+                };
+            };
+            /** @description No job arrived while waiting. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -210,16 +358,22 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrintedAck"] | components["schemas"]["FailedAck"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description Saved. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     putStations: {

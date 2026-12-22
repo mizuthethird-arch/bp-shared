@@ -6,49 +6,69 @@ paths:
       tags:
         - hardware
       x-access: admin:hardware.manage
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The active printers with their state.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Printer"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
       summary: Add printer
+      description: One printer for each station. The answer holds the token of its print bridge, which is shown only once.
       operationId: postPrinters
       tags:
         - hardware
       x-access: admin:hardware.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, station]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 40 }
+                station: { type: string, pattern: "^[a-z][a-z0-9-]{0,19}$" }
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The new printer with its token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewPrinter"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-  /print-jobs/next:
-    get:
-      summary: Print bridge pulls the next job (long-poll)
-      operationId: getPrintJobsNext
+        "409":
+          description: "station_taken: the station already has a printer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /printers/{id}:
+    delete:
+      summary: Revoke a printer and its token
+      description: The waiting jobs stay for the next printer of the station.
+      operationId: deletePrintersById
       tags:
         - hardware
-      x-access: auth
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-  /print-jobs/{id}/ack:
-    post:
-      summary: Bridge confirms printed / failed
-      operationId: postPrintJobsByIdAck
-      tags:
-        - hardware
-      x-access: auth
-      x-skeleton: true
+      x-access: admin:hardware.manage
       parameters:
         - name: id
           in: path
@@ -56,10 +76,64 @@ paths:
           schema:
             type: string
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "204":
+          description: Revoked. The token stops working at once.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /print-jobs/next:
+    get:
+      summary: Print bridge pulls the next job (long-poll)
+      description: Needs the token of a printer as a bearer token. Waits up to 25 s for a job of its station and keeps it for 60 s, until the ack.
+      operationId: getPrintJobsNext
+      tags:
+        - hardware
+      x-access: auth
+      responses:
+        "200":
+          description: The oldest waiting job.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrintJob"
+        "204":
+          description: No job arrived while waiting.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /print-jobs/{id}/ack:
+    post:
+      summary: Bridge confirms printed / failed
+      description: Needs the token of a printer as a bearer token. A failed job is given again after 2 s, and every 15 s from the third failure.
+      operationId: postPrintJobsByIdAck
+      tags:
+        - hardware
+      x-access: auth
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/PrintedAck"
+                - $ref: "#/components/schemas/FailedAck"
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /stations:
     put:
       summary: Stations and product routing
@@ -98,6 +172,70 @@ paths:
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    Printer:
+      type: object
+      additionalProperties: false
+      required: [id, name, station, bridge_online, pending_jobs, error]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        station: { type: string }
+        bridge_online: { type: boolean, description: The print bridge called in the last 60 s. }
+        pending_jobs: { type: integer, minimum: 0 }
+        error:
+          type: [string, "null"]
+          enum: [paper_out, printer_offline, printer_error, bridge_offline, null]
+    NewPrinter:
+      type: object
+      additionalProperties: false
+      required: [id, name, station, token]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        station: { type: string }
+        token: { type: string, description: "Token of the print bridge, shown only here." }
+    PrintJob:
+      type: object
+      additionalProperties: false
+      required: [id, station, created_at, ticket]
+      properties:
+        id: { type: string }
+        station: { type: string }
+        created_at: { type: string, format: date-time }
+        ticket:
+          $ref: "#/components/schemas/PrintTicket"
+    PrintTicket:
+      type: object
+      additionalProperties: false
+      required: [number, channel, table_label, items]
+      properties:
+        number: { type: string }
+        channel: { type: string, enum: [bar, table, phone] }
+        table_label: { type: [string, "null"] }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, qty, note]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              qty: { type: integer, minimum: 1 }
+              note: { type: [string, "null"] }
+    PrintedAck:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string, enum: [printed] }
+    FailedAck:
+      type: object
+      additionalProperties: false
+      required: [status, error]
+      properties:
+        status: { type: string, enum: [failed] }
+        error: { type: string, enum: [paper_out, printer_offline, printer_error] }
     Health:
       type: object
       required:
@@ -157,6 +295,18 @@ components:
         minLength: 1
         maxLength: 100
   responses:
+    BadRequest:
+      description: "validation_error: the body is not valid."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: "not_found: nothing with this id."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
     Unauthorized:
       description: No valid session.
       content:
@@ -172,7 +322,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Hardware API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the hardware service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
