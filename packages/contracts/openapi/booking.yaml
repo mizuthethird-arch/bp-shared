@@ -48,11 +48,13 @@ paths:
   /tables/{id}/qr:
     post:
       summary: Generate / rotate table QR
+      description: |
+        Needs the X-CSRF-Token header. Creates a new code for the table; the one before stops working at once.
+        The token is shown only here: booking keeps its SHA-256.
       operationId: postTablesByIdQr
       tags:
         - booking
       x-access: admin:settings.manage
-      x-skeleton: true
       parameters:
         - name: id
           in: path
@@ -60,12 +62,132 @@ paths:
           schema:
             type: string
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: "The new code."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableQr"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found: no active table of this venue has this id."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the table cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /qr/{token}:
+    get:
+      summary: The table of a scanned QR
+      description: Public and limited per client address.
+      operationId: getQrByToken
+      tags:
+        - booking
+      x-access: pub
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "The table."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrTable"
+        "404":
+          description: "not_found: no table has this QR."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: "qr_rotated: the QR was replaced by a new one."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many reads from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the table cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/qr/{token}:
+    get:
+      summary: The table of a QR, for the service that places its order
+      description: Needs a service token with the qr.resolve scope. Served at the root of the service and not routed by the gateway.
+      operationId: getInternalQrByToken
+      tags:
+        - booking
+      x-access: sys
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "The table."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QrTable"
+        "401":
+          description: No valid service token.
+        "403":
+          description: The token lacks qr.resolve, or the request carries a cookie.
+        "404":
+          description: "not_found: no table has this QR."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: "qr_rotated: the QR was replaced by a new one."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the table cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /waitlist:
     post:
       summary: Notify me when orders reopen
@@ -81,6 +203,23 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 components:
   schemas:
+    TableQr:
+      type: object
+      additionalProperties: false
+      required: [table_id, table_label, token, url]
+      properties:
+        table_id: { type: string }
+        table_label: { type: string }
+        token: { type: string, pattern: "^[0-9a-f]{32}$", description: 128 random bits. }
+        url: { type: string, description: The address to print as a QR. }
+    QrTable:
+      type: object
+      additionalProperties: false
+      required: [table_id, table_label, zone_name]
+      properties:
+        table_id: { type: string }
+        table_label: { type: string }
+        zone_name: { type: string }
     Health:
       type: object
       required:
@@ -155,7 +294,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Booking API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the booking service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

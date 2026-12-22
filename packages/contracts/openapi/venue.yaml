@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Venue API
-  version: 0.7.0
+  version: 0.8.0
   description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -25,6 +25,37 @@ paths:
           description: No valid service token.
         "403":
           description: The token lacks venue.rules, or the request carries a cookie.
+  /internal/venue/tables/{id}:
+    get:
+      summary: One table of the venue
+      description: Needs a service token with the venue.tables scope. Served at the root of the service and not routed by the gateway. An inactive table is answered too.
+      operationId: getInternalVenueTable
+      tags:
+        - venue
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "The table."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VenueTable"
+        "401":
+          description: No valid service token.
+        "403":
+          description: The token lacks venue.tables, or the request carries a cookie.
+        "404":
+          description: "not_found: the venue has no table with this id."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /venue/status:
     get:
       summary: Venue status for any signed-in staff member
@@ -654,6 +685,15 @@ components:
           type: string
         closes_at:
           type: string
+    VenueTable:
+      type: object
+      additionalProperties: false
+      required: [id, label, zone_name, is_active]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        zone_name: { type: string }
+        is_active: { type: boolean }
     VenueRules:
       type: object
       additionalProperties: false

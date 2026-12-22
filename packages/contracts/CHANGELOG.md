@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.67.0
+
+### Minor Changes
+
+- T229: booking.yaml 0.2.0 specifies POST /tables/{id}/qr (201 TableQr, the token shown once), GET /qr/{token} and GET /internal/qr/{token} (404 not_found, 410 qr_rotated). venue.yaml 0.8.0 adds GET /internal/venue/tables/{id}. ordering.yaml 0.11.0 specifies POST /qr/{token}/orders, adds table_label to ConsoleCard and lets POST /orders/quote price a cart with pickup "table".
+
 ## 0.66.0
 
 ### Minor Changes
