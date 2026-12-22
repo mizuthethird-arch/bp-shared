@@ -20,6 +20,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/venue/tables/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One table of the venue
+         * @description Needs a service token with the venue.tables scope. Served at the root of the service and not routed by the gateway. An inactive table is answered too.
+         */
+        get: operations["getInternalVenueTable"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/venue/status": {
         parameters: {
             query?: never;
@@ -332,6 +352,12 @@ export interface components {
         Shift: {
             opens_at: string;
             closes_at: string;
+        };
+        VenueTable: {
+            id: string;
+            label: string;
+            zone_name: string;
+            is_active: boolean;
         };
         VenueRules: {
             /** Format: date-time */
@@ -657,6 +683,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getInternalVenueTable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The table. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VenueTable"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The token lacks venue.tables, or the request carries a cookie. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_found: the venue has no table with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };

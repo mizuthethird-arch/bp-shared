@@ -64,7 +64,8 @@ export interface paths {
         /**
          * Validate cart: prices, availability, slot
          * @description Public. Re-prices the cart from ordering's copy of the catalog and checks the venue accepts
-         *     orders and the pickup time is a free slot. pickup is "asap" or one starts_at of GET /pickup-slots.
+         *     orders and the pickup time is a free slot. pickup is "asap", one starts_at of GET /pickup-slots, or
+         *     "table" to price a cart ordered from a table QR, which needs no slot.
          */
         post: operations["postOrdersQuote"];
         delete?: never;
@@ -389,7 +390,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Order from a table QR */
+        /**
+         * Order from a table QR
+         * @description Public. The table comes from the QR, never from the body. It is prepared as soon as possible and takes no
+         *     pickup slot. Limited per QR and per client address. The same Idempotency-Key and body answer the first
+         *     order of that QR again.
+         */
         post: operations["postQrByTokenOrders"];
         delete?: never;
         options?: never;
@@ -547,10 +553,21 @@ export interface components {
         };
         QuoteRequest: {
             items: components["schemas"]["CartLine"][];
-            /** @description "asap" or a starts_at from GET /pickup-slots. */
+            /** @description "asap" or a starts_at from GET /pickup-slots. POST /orders/quote also takes "table". */
             pickup: string;
             /** @description A promo code of growth. It lowers the total; a refused code answers 409, and while growth is down the code is ignored with the warning PROMO_UNAVAILABLE. */
             promo_code?: string;
+        };
+        QrOrder: {
+            items: components["schemas"]["CartLine"][];
+            promo_code?: string;
+            customer_name: string;
+            /** Format: email */
+            customer_email?: string;
+            customer_phone?: string;
+            notes?: string;
+            /** @enum {string} */
+            locale?: "es" | "gl";
         };
         PlaceOrder: components["schemas"]["QuoteRequest"] & {
             customer_name: string;
@@ -632,6 +649,8 @@ export interface components {
             channel: string;
             /** @enum {string} */
             status: "new" | "preparing" | "ready";
+            /** @description The table of an order from a table QR. */
+            table_label: string | null;
             customer_name: string | null;
             is_asap: boolean;
             /** Format: date-time */
@@ -1756,20 +1775,98 @@ export interface operations {
     postQrByTokenOrders: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
             path: {
                 token: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QrOrder"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The order was placed, with channel table. */
+            201: {
+                headers: {
+                    /** @description bp_track, as in POST /orders. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacedOrder"];
+                };
+            };
+            /** @description A body that does not match QrOrder, or no Idempotency-Key. */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_found: no table has this QR. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description product_unavailable, not_accepting_orders (paused or closed) or a refused promo code. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description qr_rotated: the QR was replaced by a new one. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description idempotency_key_reused: the key was used with another body. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many orders from this QR or this address. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description booking_unavailable: the QR cannot be checked now. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
