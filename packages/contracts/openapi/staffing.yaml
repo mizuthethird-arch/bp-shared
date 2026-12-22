@@ -6,44 +6,178 @@ paths:
       tags:
         - staffing
       x-access: admin:timeclock.self
-      x-skeleton: true
+      description: "With pin, the signed-in person punches and identity checks the PIN. With staff_id and reason, a holder of schedule.manage punches for somebody else. Needs X-CSRF-Token. Uses the server time."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/OwnPunch"
+                - $ref: "#/components/schemas/PunchForStaff"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The entry that was opened.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeEntry"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
-          $ref: "#/components/responses/Unauthorized"
+          description: "No valid session, or wrong_pin with attempts_left inside the error object."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          description: "csrf, or not allowed to punch for somebody else."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "not_found: no active person with this id."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_clocked_in or pin_not_set."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "423":
+          description: "locked, with locked_until inside the error object."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          $ref: "#/components/responses/IdentityUnavailable"
   /timeclock/clock-out:
     post:
-      summary: Clock out
+      summary: Clock out with PIN
       operationId: postTimeclockClockOut
       tags:
         - staffing
       x-access: admin:timeclock.self
-      x-skeleton: true
+      description: "With pin, the signed-in person punches and identity checks the PIN. With staff_id and reason, a holder of schedule.manage punches for somebody else. Needs X-CSRF-Token. Uses the server time."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - $ref: "#/components/schemas/OwnPunch"
+                - $ref: "#/components/schemas/PunchForStaff"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The entry that was closed. For somebody else it is a corrected copy, and the original stays superseded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeEntry"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
-          $ref: "#/components/responses/Unauthorized"
+          description: "No valid session, or wrong_pin with attempts_left inside the error object."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "403":
-          $ref: "#/components/responses/Forbidden"
+          description: "csrf, or not allowed to punch for somebody else."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "not_found: no active person with this id."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "not_clocked_in or pin_not_set."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "423":
+          description: "locked, with locked_until inside the error object."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          $ref: "#/components/responses/IdentityUnavailable"
   /timeclock/entries:
     get:
       summary: Working-time records (exportable for inspection)
       operationId: getTimeclockEntries
       tags:
         - staffing
-      x-access: admin:schedule.manage
-      x-skeleton: true
+      x-access: admin:timeclock.self
+      description: "The entries whose clock-in is in the month (Europe/Madrid), superseded ones included. Without schedule.manage only the caller's own."
+      parameters:
+        - name: month
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+        - name: staff_id
+          in: query
+          description: One person. Somebody else needs schedule.manage.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 36
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - json
+              - csv
+              - pdf
+            default: json
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The record of the month.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeEntryList"
+            text/csv:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/IdentityUnavailable"
   /timeclock/entries/{id}:
     patch:
       summary: Correct an entry (keeps history)
@@ -51,20 +185,51 @@ paths:
       tags:
         - staffing
       x-access: admin:schedule.manage
-      x-skeleton: true
+      description: "Writes a corrected copy and marks the original superseded; the original times never change. Give at least one time. Needs X-CSRF-Token."
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntryCorrection"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The corrected entry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeEntry"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "entry_superseded: it was corrected before."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          $ref: "#/components/responses/IdentityUnavailable"
   /rota:
     put:
       summary: Publish week rota
@@ -152,6 +317,136 @@ components:
       type: integer
       minimum: 0
       description: Amount in euro cents (integer, never decimals).
+    OwnPunch:
+      type: object
+      additionalProperties: false
+      required:
+        - pin
+      properties:
+        pin:
+          type: string
+          pattern: ^\d{4,8}$
+    PunchForStaff:
+      type: object
+      additionalProperties: false
+      required:
+        - staff_id
+        - reason
+      properties:
+        staff_id:
+          type: string
+          minLength: 1
+          maxLength: 36
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    EntryCorrection:
+      type: object
+      additionalProperties: false
+      required:
+        - reason
+      properties:
+        clock_in_at:
+          type: string
+          format: date-time
+        clock_out_at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+    TimeEntry:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - staff_id
+        - staff_name
+        - clock_in_at
+        - clock_out_at
+        - device_id
+        - method
+        - edited_by
+        - edited_by_name
+        - edit_reason
+        - corrects_id
+        - superseded
+      properties:
+        id:
+          type: string
+        staff_id:
+          type: string
+        staff_name:
+          type: string
+        clock_in_at:
+          type: string
+          format: date-time
+        clock_out_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: null while the person is clocked in.
+        device_id:
+          type:
+            - string
+            - "null"
+        method:
+          type: string
+          enum:
+            - pin
+            - app
+            - owner
+        edited_by:
+          type:
+            - string
+            - "null"
+          description: The staff id of who corrected or punched for somebody else.
+        edited_by_name:
+          type:
+            - string
+            - "null"
+        edit_reason:
+          type:
+            - string
+            - "null"
+        corrects_id:
+          type:
+            - string
+            - "null"
+          description: The entry this one replaces.
+        superseded:
+          type: boolean
+          description: True when a correction replaced this entry.
+    StaffName:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    TimeEntryList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - people
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimeEntry"
+        people:
+          type: array
+          description: The active people, for a holder of schedule.manage. Empty for anyone else.
+          items:
+            $ref: "#/components/schemas/StaffName"
     CursorPage:
       type: object
       required:
@@ -189,10 +484,20 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
+    IdentityUnavailable:
+      description: "identity_unavailable: identity cannot check the PIN or give the names now. Nothing was written."
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
 openapi: 3.1.0
 info:
   title: Bar Praza Staffing API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the staffing service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

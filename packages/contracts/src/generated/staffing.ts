@@ -9,7 +9,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clock in with PIN */
+        /**
+         * Clock in with PIN
+         * @description With pin, the signed-in person punches and identity checks the PIN. With staff_id and reason, a holder of schedule.manage punches for somebody else. Needs X-CSRF-Token. Uses the server time.
+         */
         post: operations["postTimeclockClockIn"];
         delete?: never;
         options?: never;
@@ -26,7 +29,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Clock out */
+        /**
+         * Clock out with PIN
+         * @description With pin, the signed-in person punches and identity checks the PIN. With staff_id and reason, a holder of schedule.manage punches for somebody else. Needs X-CSRF-Token. Uses the server time.
+         */
         post: operations["postTimeclockClockOut"];
         delete?: never;
         options?: never;
@@ -41,7 +47,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Working-time records (exportable for inspection) */
+        /**
+         * Working-time records (exportable for inspection)
+         * @description The entries whose clock-in is in the month (Europe/Madrid), superseded ones included. Without schedule.manage only the caller's own.
+         */
         get: operations["getTimeclockEntries"];
         put?: never;
         post?: never;
@@ -64,7 +73,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Correct an entry (keeps history) */
+        /**
+         * Correct an entry (keeps history)
+         * @description Writes a corrected copy and marks the original superseded; the original times never change. Give at least one time. Needs X-CSRF-Token.
+         */
         patch: operations["patchTimeclockEntriesById"];
         trace?: never;
     };
@@ -139,6 +151,52 @@ export interface components {
         };
         /** @description Amount in euro cents (integer, never decimals). */
         Money: number;
+        OwnPunch: {
+            pin: string;
+        };
+        PunchForStaff: {
+            staff_id: string;
+            reason: string;
+        };
+        EntryCorrection: {
+            /** Format: date-time */
+            clock_in_at?: string;
+            /** Format: date-time */
+            clock_out_at?: string;
+            reason: string;
+        };
+        TimeEntry: {
+            id: string;
+            staff_id: string;
+            staff_name: string;
+            /** Format: date-time */
+            clock_in_at: string;
+            /**
+             * Format: date-time
+             * @description null while the person is clocked in.
+             */
+            clock_out_at: string | null;
+            device_id: string | null;
+            /** @enum {string} */
+            method: "pin" | "app" | "owner";
+            /** @description The staff id of who corrected or punched for somebody else. */
+            edited_by: string | null;
+            edited_by_name: string | null;
+            edit_reason: string | null;
+            /** @description The entry this one replaces. */
+            corrects_id: string | null;
+            /** @description True when a correction replaced this entry. */
+            superseded: boolean;
+        };
+        StaffName: {
+            id: string;
+            name: string;
+        };
+        TimeEntryList: {
+            items: components["schemas"]["TimeEntry"][];
+            /** @description The active people, for a holder of schedule.manage. Empty for anyone else. */
+            people: components["schemas"]["StaffName"][];
+        };
         CursorPage: {
             items: unknown[];
             /** @description Pass as ?cursor= to get the next page. null on the last page. */
@@ -164,6 +222,16 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
+        /** @description identity_unavailable: identity cannot check the PIN or give the names now. Nothing was written. */
+        IdentityUnavailable: {
+            headers: {
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
@@ -182,17 +250,76 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnPunch"] | components["schemas"]["PunchForStaff"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The entry that was opened. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No valid session, or wrong_pin with attempts_left inside the error object. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description csrf, or not allowed to punch for somebody else. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_found: no active person with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description already_clocked_in or pin_not_set. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description locked, with locked_until inside the error object. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["IdentityUnavailable"];
         };
     };
     postTimeclockClockOut: {
@@ -202,37 +329,115 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnPunch"] | components["schemas"]["PunchForStaff"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The entry that was closed. For somebody else it is a corrected copy, and the original stays superseded. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
             };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No valid session, or wrong_pin with attempts_left inside the error object. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description csrf, or not allowed to punch for somebody else. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_found: no active person with this id. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_clocked_in or pin_not_set. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description locked, with locked_until inside the error object. */
+            423: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["IdentityUnavailable"];
         };
     };
     getTimeclockEntries: {
         parameters: {
-            query?: never;
+            query: {
+                month: string;
+                /** @description One person. Somebody else needs schedule.manage. */
+                staff_id?: string;
+                format?: "json" | "csv" | "pdf";
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The record of the month. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TimeEntryList"];
+                    "text/csv": string;
+                    "application/pdf": string;
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            503: components["responses"]["IdentityUnavailable"];
         };
     };
     patchTimeclockEntriesById: {
@@ -244,17 +449,51 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryCorrection"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The corrected entry. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TimeEntry"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description entry_superseded: it was corrected before. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            503: components["responses"]["IdentityUnavailable"];
         };
     };
     putRota: {
