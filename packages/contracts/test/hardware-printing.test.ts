@@ -62,8 +62,8 @@ const expectExactFields = (schema: Schema | undefined, fields: string[]) => {
 };
 
 describe('T232 contract versions', () => {
-  it('releases contracts 0.69.0 with hardware one minor version up', () => {
-    expect(pkg.version).toBe('0.69.0');
+  it('releases contracts 0.70.0 with hardware one minor version up', () => {
+    expect(pkg.version).toBe('0.70.0');
     expect(hardware.info.version).toBe('0.2.0');
   });
 });

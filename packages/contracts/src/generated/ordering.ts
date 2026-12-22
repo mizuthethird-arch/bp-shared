@@ -371,7 +371,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Ready-for-pickup numbers for the TV board */
+        /**
+         * Ready-for-pickup numbers for the TV board
+         * @description The order numbers of today, never a name. preparing is oldest first and ready is latest first.
+         *     Requires display.view, which only a paired TV holds. The venue comes from its token.
+         */
         get: operations["getDisplayReady"];
         put?: never;
         post?: never;
@@ -487,6 +491,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        DisplayReady: {
+            preparing: string[];
+            ready: string[];
+        };
         OrderTotal: {
             /** Format: uuid */
             order_id: string;
@@ -1762,14 +1770,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The numbers on the board. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DisplayReady"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     postQrByTokenOrders: {

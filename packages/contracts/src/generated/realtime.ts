@@ -9,11 +9,13 @@ export interface paths {
         };
         /**
          * Live console feed (WebSocket upgrade)
-         * @description Requires an allowed Origin, a staff access cookie and the orders.view permission.
+         * @description Requires an allowed Origin, a staff access cookie and the orders.view permission,
+         *     or display.view for a paired TV.
          *     Refused with 401 (no or invalid session), 403 (Origin or permission) or 404 (other
          *     paths). Each message is { type, data, at } with type one of order.created,
          *     order.status_changed, menu.availability, venue.status. The server pings every
-         *     25 seconds and closes a console that does not answer.
+         *     25 seconds and closes a console that does not answer. A TV gets only
+         *     order.status_changed with empty data, and resync.
          */
         get: operations["consoleStream"];
         put?: never;
@@ -125,7 +127,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Origin not allowed, or no orders.view. */
+            /** @description Origin not allowed, or neither orders.view nor display.view. */
             403: {
                 headers: {
                     [name: string]: unknown;
