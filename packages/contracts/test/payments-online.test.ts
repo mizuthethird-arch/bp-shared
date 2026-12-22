@@ -70,7 +70,7 @@ describe('T222 online payments contract', () => {
     const place = ordering.components.schemas.PlaceOrder?.allOf?.[1];
     expect(place?.properties?.payment_mode?.enum).toEqual(['at_pickup', 'online']);
     expect(place?.properties?.payment_mode?.default).toBe('at_pickup');
-    expect(ordering.info.version).toBe('0.11.0');
+    expect(ordering.info.version).toBe('0.12.0');
   });
 
   it('payment.requested asks payments for a session of whole cents', () => {

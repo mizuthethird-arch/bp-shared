@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.11.0
+  version: 0.12.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -822,16 +822,26 @@ paths:
   /display/ready:
     get:
       summary: Ready-for-pickup numbers for the TV board
+      description: |
+        The order numbers of today, never a name. preparing is oldest first and ready is latest first.
+        Requires display.view, which only a paired TV holds. The venue comes from its token.
       operationId: getDisplayReady
       tags:
         - ordering
+      security:
+        - staffAccessCookie: []
       x-access: auth
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The numbers on the board.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DisplayReady"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /qr/{token}/orders:
     post:
       summary: Order from a table QR
@@ -1024,6 +1034,21 @@ paths:
           description: not_found (unknown order or id that is not a UUID).
 components:
   schemas:
+    DisplayReady:
+      type: object
+      additionalProperties: false
+      required:
+        - preparing
+        - ready
+      properties:
+        preparing:
+          type: array
+          items:
+            type: string
+        ready:
+          type: array
+          items:
+            type: string
     OrderTotal:
       type: object
       additionalProperties: false

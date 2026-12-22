@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Realtime API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the realtime service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -10,11 +10,13 @@ paths:
     get:
       summary: Live console feed (WebSocket upgrade)
       description: |
-        Requires an allowed Origin, a staff access cookie and the orders.view permission.
+        Requires an allowed Origin, a staff access cookie and the orders.view permission,
+        or display.view for a paired TV.
         Refused with 401 (no or invalid session), 403 (Origin or permission) or 404 (other
         paths). Each message is { type, data, at } with type one of order.created,
         order.status_changed, menu.availability, venue.status. The server pings every
-        25 seconds and closes a console that does not answer.
+        25 seconds and closes a console that does not answer. A TV gets only
+        order.status_changed with empty data, and resync.
       operationId: consoleStream
       tags:
         - venue
@@ -26,7 +28,7 @@ paths:
         "401":
           description: No valid staff session.
         "403":
-          description: Origin not allowed, or no orders.view.
+          description: Origin not allowed, or neither orders.view nor display.view.
       x-access: admin:orders.view
 components:
   schemas:

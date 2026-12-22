@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.70.0
+
+### Minor Changes
+
+- T233: ordering.yaml 0.12.0 specifies GET /display/ready (200 DisplayReady: the numbers in preparation and ready, nothing else; 403 without display.view). realtime.yaml 0.2.0 lets a display with display.view open /console/stream: it gets order.status_changed without data and resync, nothing else.
+
 ## 0.69.0
 
 ### Minor Changes
