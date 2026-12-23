@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Venue API
-  version: 0.8.0
+  version: 0.9.0
   description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -89,6 +89,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicVenueStatus"
+  /venue/public-hours:
+    get:
+      summary: The weekly hours and the coming closures, for the public site
+      description: "No ids, notes or staff names."
+      operationId: venuePublicHours
+      tags:
+        - venue
+      x-access: pub
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicVenueHours"
   /venue/pause:
     post:
       summary: Pause online orders for 15 minutes, 30 minutes or the rest of the day
@@ -1222,6 +1237,37 @@ components:
           type:
             - string
             - "null"
+    PublicVenueHours:
+      type: object
+      additionalProperties: false
+      required: [weekly, closures]
+      properties:
+        weekly:
+          type: array
+          description: The seven days, Monday first. Times are Europe/Madrid; a closing time before the opening one is the next day.
+          items:
+            type: object
+            additionalProperties: false
+            required: [weekday, is_open, opens_at, closes_at, second_opens_at, second_closes_at]
+            properties:
+              weekday: { type: integer, minimum: 1, maximum: 7, description: "1 is Monday, 7 is Sunday." }
+              is_open: { type: boolean }
+              opens_at: { $ref: "#/components/schemas/TimeOfDay" }
+              closes_at: { $ref: "#/components/schemas/TimeOfDay" }
+              second_opens_at: { $ref: "#/components/schemas/TimeOfDay" }
+              second_closes_at: { $ref: "#/components/schemas/TimeOfDay" }
+        closures:
+          type: array
+          description: The days from today on with special hours, soonest first.
+          items:
+            type: object
+            additionalProperties: false
+            required: [date, closed_all_day, opens_at, closes_at]
+            properties:
+              date: { type: string, format: date }
+              closed_all_day: { type: boolean }
+              opens_at: { $ref: "#/components/schemas/TimeOfDay" }
+              closes_at: { $ref: "#/components/schemas/TimeOfDay" }
     PauseRequest:
       type: object
       required:

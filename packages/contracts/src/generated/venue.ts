@@ -77,6 +77,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/venue/public-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The weekly hours and the coming closures, for the public site
+         * @description No ids, notes or staff names.
+         */
+        get: operations["venuePublicHours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/venue/pause": {
         parameters: {
             query?: never;
@@ -616,6 +636,26 @@ export interface components {
             demo_mode: boolean;
             closed_reason: string | null;
         };
+        PublicVenueHours: {
+            /** @description The seven days, Monday first. Times are Europe/Madrid; a closing time before the opening one is the next day. */
+            weekly: {
+                /** @description 1 is Monday, 7 is Sunday. */
+                weekday: number;
+                is_open: boolean;
+                opens_at: components["schemas"]["TimeOfDay"];
+                closes_at: components["schemas"]["TimeOfDay"];
+                second_opens_at: components["schemas"]["TimeOfDay"];
+                second_closes_at: components["schemas"]["TimeOfDay"];
+            }[];
+            /** @description The days from today on with special hours, soonest first. */
+            closures: {
+                /** Format: date */
+                date: string;
+                closed_all_day: boolean;
+                opens_at: components["schemas"]["TimeOfDay"];
+                closes_at: components["schemas"]["TimeOfDay"];
+            }[];
+        };
         PauseRequest: {
             /** @enum {string} */
             duration: "15m" | "30m" | "rest_of_day";
@@ -774,6 +814,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicVenueStatus"];
+                };
+            };
+        };
+    };
+    venuePublicHours: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicVenueHours"];
                 };
             };
         };

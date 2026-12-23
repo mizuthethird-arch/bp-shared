@@ -1,5 +1,13 @@
 # @barpraza/contracts
 
+## 0.73.0
+
+### Minor Changes
+
+- T235: catalog.yaml 1.4.0 says with allergens_confirmed whether somebody confirmed the allergens of a dish and of an option of a combo.
+- T262: catalog.yaml 1.4.0 specifies POST /price-rules, PUT /price-rules/{id} and GET /admin/price-rules; the sizes of the menu carry their offers by time.
+- venue.yaml 0.9.0 adds GET /venue/public-hours: the weekly hours and the coming closures, without ids or notes.
+
 ## 0.72.0
 
 ### Minor Changes
