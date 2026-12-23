@@ -125,6 +125,16 @@ async function processMessage(
   }
 }
 
+/** Handles one message. When it can be neither acked nor retried, closes the channel so the broker delivers it again. */
+async function settleMessage(settings: ConsumerSettings, channel: ConfirmChannel, raw: ConsumeMessage): Promise<void> {
+  try {
+    await handleMessage(settings, channel, raw);
+  } catch (error) {
+    settings.onError?.(error);
+    await channel.close().catch(() => undefined);
+  }
+}
+
 /**
  * Declares the main quorum queue, one retry queue per delay (message TTL, then back to the main queue)
  * and the DLQ.
@@ -163,7 +173,7 @@ export async function consume(settings: ConsumerSettings): Promise<Consumer> {
     await channel.prefetch(10);
     const consumer = await channel.consume(settings.queue, (raw) => {
       if (raw === null) return;
-      const work = handleMessage(settings, channel, raw).finally(() => handling.delete(work));
+      const work = settleMessage(settings, channel, raw).finally(() => handling.delete(work));
       handling.add(work);
     });
     consumerTag = consumer.consumerTag;
