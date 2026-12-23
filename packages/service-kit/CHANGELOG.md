@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.12.2
+
+### Patch Changes
+
+- A message that can be neither acked nor retried (the channel closed or the database is gone) no longer ends in an unhandled rejection, which stops the process. The consumer reports it, opens a new channel and the broker delivers the message again.
+
 ## 0.12.1
 
 ### Patch Changes
