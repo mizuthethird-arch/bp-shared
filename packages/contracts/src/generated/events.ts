@@ -173,6 +173,10 @@ export const orderCollectedData = z.strictObject({
   order_id: z.string(),
   customer_id: z.string().nullable(),
   total_cents: z.number().int(),
+  vat_lines: z.array(z.strictObject({
+    vat_rate_bp: z.number().int().min(0),
+    total_cents: z.number().int(),
+  })).min(0).optional(),
 });
 
 export const orderCollectedEvent = z.strictObject({

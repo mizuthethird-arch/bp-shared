@@ -181,7 +181,7 @@ paths:
           $ref: "#/components/responses/Unprocessable"
   /accounting/exports:
     post:
-      summary: Push period to Holded / A3 / QuickBooks
+      summary: Export a period as a CSV or A3 file, or push it to Holded or QuickBooks
       operationId: postAccountingExports
       tags:
         - fiscal
@@ -196,7 +196,7 @@ paths:
               $ref: "#/components/schemas/CreateAccountingExport"
       responses:
         "200":
-          description: The export of the period. Asking again for the same target and period answers the same export.
+          description: The export of the period. Asking again for the same target and period answers the same export, with a new download link when it has a file.
           content:
             application/json:
               schema:
@@ -207,8 +207,42 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "422":
           $ref: "#/components/responses/Unprocessable"
+  /internal/chain/verify:
+    get:
+      summary: Check that no Veri*factu record was changed, removed or reordered
+      description: For a service token with the fiscal.verify scope only. Recomputes the hash of every record, oldest first.
+      operationId: getInternalChainVerify
+      tags:
+        - fiscal
+      x-access: sys
+      responses:
+        "200":
+          description: The result. broken_at names the first record that does not match.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChainCheck"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    ChainCheck:
+      type: object
+      additionalProperties: false
+      required: [valid, record_count, broken_at]
+      properties:
+        valid:
+          type: boolean
+        record_count:
+          type: integer
+          minimum: 0
+        broken_at:
+          type:
+            - string
+            - "null"
+          description: Series and number of the invoice, for example S-12. "chain" when the last records are missing.
     InvoiceCustomer:
       type: object
       additionalProperties: false
@@ -256,6 +290,7 @@ components:
         - base_cents
         - vat_cents
         - total_cents
+        - vat_lines
         - hash
         - previous_hash
         - qr_url
@@ -292,6 +327,11 @@ components:
         total_cents:
           type: integer
           description: Base plus VAT. Negative on a rectifying invoice.
+        vat_lines:
+          type: array
+          description: The amounts by VAT rate, lowest rate first.
+          items:
+            $ref: "#/components/schemas/VatLine"
         hash:
           type: string
           description: SHA-256 of the record, 64 uppercase hex characters (the Veri*factu huella).
@@ -380,7 +420,7 @@ components:
           type: string
           format: date
           description: Required when the scope is day, YYYY-MM-DD.
-    ZVatLine:
+    VatLine:
       type: object
       additionalProperties: false
       required: [vat_rate_bp, base_cents, vat_cents]
@@ -456,7 +496,7 @@ components:
         vat_lines:
           type: array
           items:
-            $ref: "#/components/schemas/ZVatLine"
+            $ref: "#/components/schemas/VatLine"
     CreateAccountingExport:
       type: object
       additionalProperties: false
@@ -464,7 +504,7 @@ components:
       properties:
         target:
           type: string
-          enum: [holded, a3, quickbooks]
+          enum: [csv, holded, a3, quickbooks]
         from:
           type: string
           format: date
@@ -482,6 +522,7 @@ components:
         - status
         - invoice_count
         - total_cents
+        - download_url
         - created_at
       properties:
         id:
@@ -489,7 +530,7 @@ components:
           format: uuid
         target:
           type: string
-          enum: [holded, a3, quickbooks]
+          enum: [csv, holded, a3, quickbooks]
         from:
           type: string
           format: date
@@ -504,6 +545,11 @@ components:
           minimum: 0
         total_cents:
           type: integer
+        download_url:
+          type:
+            - string
+            - "null"
+          description: Signed link to the file, valid for 24 hours. Null when the export failed or was pushed to a system.
         created_at:
           type: string
           format: date-time
@@ -599,7 +645,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Fiscal API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the fiscal service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

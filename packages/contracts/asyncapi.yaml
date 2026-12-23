@@ -1885,6 +1885,22 @@ components:
                   - "null"
               total_cents:
                 type: integer
+              vat_lines:
+                type: array
+                description: The order total split by VAT rate, VAT included. The lines add up to total_cents. An event without it is all at 10%.
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                    - vat_rate_bp
+                    - total_cents
+                  properties:
+                    vat_rate_bp:
+                      type: integer
+                      minimum: 0
+                      description: VAT rate in basis points, 1000 is 10%.
+                    total_cents:
+                      type: integer
     order.items_sent:
       name: order.items_sent
       summary: order.items_sent, published by ordering.

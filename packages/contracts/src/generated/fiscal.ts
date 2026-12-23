@@ -94,8 +94,28 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Push period to Holded / A3 / QuickBooks */
+        /** Export a period as a CSV or A3 file, or push it to Holded or QuickBooks */
         post: operations["postAccountingExports"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/chain/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check that no Veri*factu record was changed, removed or reordered
+         * @description For a service token with the fiscal.verify scope only. Recomputes the hash of every record, oldest first.
+         */
+        get: operations["getInternalChainVerify"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -106,6 +126,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ChainCheck: {
+            valid: boolean;
+            record_count: number;
+            /** @description Series and number of the invoice, for example S-12. "chain" when the last records are missing. */
+            broken_at: string | null;
+        };
         InvoiceCustomer: {
             name: string;
             nif: string;
@@ -137,6 +163,8 @@ export interface components {
             vat_cents: number;
             /** @description Base plus VAT. Negative on a rectifying invoice. */
             total_cents: number;
+            /** @description The amounts by VAT rate, lowest rate first. */
+            vat_lines: components["schemas"]["VatLine"][];
             /** @description SHA-256 of the record, 64 uppercase hex characters (the Veri*factu huella). */
             hash: string;
             /** @description The hash of the previous record of the chain, null on the first. */
@@ -179,7 +207,7 @@ export interface components {
              */
             business_date?: string;
         };
-        ZVatLine: {
+        VatLine: {
             /** @description VAT rate in basis points, 1000 is 10%. */
             vat_rate_bp: number;
             base_cents: number;
@@ -204,11 +232,11 @@ export interface components {
             cash_cents: number;
             card_cents: number;
             refunds_cents: number;
-            vat_lines: components["schemas"]["ZVatLine"][];
+            vat_lines: components["schemas"]["VatLine"][];
         };
         CreateAccountingExport: {
             /** @enum {string} */
-            target: "holded" | "a3" | "quickbooks";
+            target: "csv" | "holded" | "a3" | "quickbooks";
             /** Format: date */
             from: string;
             /** Format: date */
@@ -218,7 +246,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            target: "holded" | "a3" | "quickbooks";
+            target: "csv" | "holded" | "a3" | "quickbooks";
             /** Format: date */
             from: string;
             /** Format: date */
@@ -227,6 +255,8 @@ export interface components {
             status: "sent" | "failed";
             invoice_count: number;
             total_cents: number;
+            /** @description Signed link to the file, valid for 24 hours. Null when the export failed or was pushed to a system. */
+            download_url: string | null;
             /** Format: date-time */
             created_at: string;
         };
@@ -480,7 +510,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The export of the period. Asking again for the same target and period answers the same export. */
+            /** @description The export of the period. Asking again for the same target and period answers the same export, with a new download link when it has a file. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -492,6 +522,28 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["Unprocessable"];
+        };
+    };
+    getInternalChainVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The result. broken_at names the first record that does not match. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainCheck"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
 }
