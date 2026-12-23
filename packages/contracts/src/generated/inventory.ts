@@ -292,8 +292,48 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Find stock item by barcode */
+        /** Find the stock item of a scanned barcode */
         post: operations["postStockLookupBarcode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recipe lines of every dish
+         * @description Needs a service token with the recipes.read scope. Served at the root of the service and not routed by the gateway.
+         */
+        get: operations["getInternalRecipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/stock-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The stock items in use with their supplier
+         * @description Needs a service token with the recipes.read scope. Served at the root of the service and not routed by the gateway.
+         */
+        get: operations["getInternalStockItems"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -304,6 +344,32 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BarcodeLookup: {
+            barcode: string;
+        };
+        InternalRecipes: {
+            lines: {
+                variant_id: string;
+                /** Format: uuid */
+                stock_item_id: string;
+                quantity_milli: number;
+            }[];
+        };
+        InternalStockItems: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                unit: components["schemas"]["StockUnit"];
+                supplier: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                    email: string | null;
+                    phone: string | null;
+                } | null;
+            }[];
+        };
         StockCountLine: {
             /** Format: uuid */
             stock_item_id: string;
@@ -339,6 +405,8 @@ export interface components {
             /** @description How much to buy, in thousandths of the unit. */
             quantity_milli: number;
             bought: boolean;
+            /** Format: uuid */
+            supplier_id: string | null;
             supplier_name: string | null;
         };
         ShoppingList: {
@@ -453,6 +521,8 @@ export interface components {
             tracking: boolean;
             /** Format: uuid */
             supplier_id: string | null;
+            /** @description EAN-8, UPC-A or EAN-13 on the package. */
+            barcode: string | null;
             /** @description Names of the dishes whose recipe uses this item. */
             used_in: string[];
             /** Format: date-time */
@@ -479,6 +549,8 @@ export interface components {
             tracking?: boolean;
             /** Format: uuid */
             supplier_id?: string | null;
+            /** @description EAN-8, UPC-A or EAN-13 with a correct check digit. One item for each code. */
+            barcode?: string | null;
             archived?: boolean;
         };
         Supplier: {
@@ -1259,14 +1331,82 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BarcodeLookup"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The stock item. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["StockItem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description barcode_unknown, no item has this barcode. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, it is not a barcode. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getInternalRecipes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalRecipes"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getInternalStockItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalStockItems"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

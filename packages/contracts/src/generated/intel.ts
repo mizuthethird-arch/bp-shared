@@ -9,7 +9,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Draft description / translation / caption (owner approves) */
+        /** Draft a description, a translation, a caption or a prep note. Nothing changes until it is accepted */
         post: operations["postAiDrafts"];
         delete?: never;
         options?: never;
@@ -26,7 +26,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Accept a draft into the menu or post */
+        /** Accept a draft. A description or a translation is written to the menu */
         post: operations["postAiDraftsByIdAccept"];
         delete?: never;
         options?: never;
@@ -41,8 +41,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Teams to follow for agenda auto-events */
+        /** The followed teams */
+        get: operations["getFixtureFeeds"];
+        /** Replace the followed teams. Their matches become draft events of the agenda */
         put: operations["putFixtureFeeds"];
         post?: never;
         delete?: never;
@@ -60,7 +61,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pull forecast for the venue */
+        /**
+         * Pull the weather forecast of the venue
+         * @description Needs a service token with the jobs.run scope. Served at the root of the service and not routed by the gateway. When the provider fails the answer says unavailable and the stored weather stays.
+         */
         post: operations["postInternalJobsWeatherSync"];
         delete?: never;
         options?: never;
@@ -77,7 +81,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Nightly demand forecast */
+        /**
+         * Store the demand forecast of tomorrow and draft the matches of the followed teams
+         * @description Needs a service token with the jobs.run scope. Served at the root of the service and not routed by the gateway. Running it again replaces the forecast of the day.
+         */
         post: operations["postInternalJobsForecast"];
         delete?: never;
         options?: never;
@@ -89,6 +96,60 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        AiDraftKind: "description" | "translation" | "caption" | "prep_note";
+        AiDraftRequest: {
+            kind: components["schemas"]["AiDraftKind"];
+            product_id: string;
+            /**
+             * @description Required for a translation and refused for the other kinds.
+             * @enum {string}
+             */
+            locale?: "gl" | "en" | "pt";
+        };
+        AiDraftAccept: {
+            /** @description The draft as it is or as the owner edited it. */
+            text: string;
+        };
+        AiDraft: {
+            /** Format: uuid */
+            id: string;
+            kind: components["schemas"]["AiDraftKind"];
+            product_id: string;
+            product_name: string;
+            /** @enum {string} */
+            locale: "es" | "gl" | "en" | "pt";
+            source_text: string | null;
+            text: string;
+            /** @enum {string} */
+            status: "draft" | "accepted";
+            /** Format: date-time */
+            created_at: string;
+        };
+        FixtureFeeds: {
+            teams: string[];
+        };
+        WeatherSyncRun: {
+            /** @enum {string} */
+            job: "weather-sync";
+            /** @enum {string} */
+            status: "ok" | "unavailable";
+            /** @description Days stored. */
+            days: number;
+        };
+        ForecastRun: {
+            /** @enum {string} */
+            job: "forecast";
+            /** Format: date */
+            day: string;
+            /** @description Dishes on the prep list. */
+            items: number;
+            weather_used: boolean;
+            /** @description Matches drafted in the agenda by this run. */
+            matches: number;
+            /** @enum {string} */
+            fixtures: "ok" | "unavailable";
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -148,17 +209,68 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiDraftRequest"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
+            /** @description The draft. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AiDraft"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found, no such dish on the menu. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description feature_disabled, the feature flag is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, or nothing_to_translate when the dish has no description. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ai_daily_limit, the token limit of the day is reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description ai_unavailable, the provider did not answer. Write the text by hand. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postAiDraftsByIdAccept: {
@@ -170,14 +282,78 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiDraftAccept"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The accepted draft. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AiDraft"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description already_accepted, or feature_disabled when the flag is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description catalog_unavailable, the menu was not changed and the draft can be accepted again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getFixtureFeeds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixtureFeeds"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -190,17 +366,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixtureFeeds"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["FixtureFeeds"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postInternalJobsWeatherSync: {
@@ -212,14 +403,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WeatherSyncRun"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     postInternalJobsForecast: {
@@ -231,14 +425,35 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ForecastRun"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description feature_disabled, the feature flag is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description sales_unavailable, reports did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }

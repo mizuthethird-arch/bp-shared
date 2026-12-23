@@ -730,7 +730,11 @@ export const paymentMethodRemovedEvent = z.strictObject({
 
 export const costSnapshotUpdatedData = z.strictObject({
   variant_id: z.string(),
-  cost_cents: z.number().int(),
+  name: z.string(),
+  price_cents: z.number().int().min(0),
+  vat_rate_bp: z.number().int().min(0),
+  cost_cents: z.number().int().min(0).nullable(),
+  on_menu: z.boolean(),
 });
 
 export const costSnapshotUpdatedEvent = z.strictObject({
@@ -744,7 +748,13 @@ export const costSnapshotUpdatedEvent = z.strictObject({
 
 export const goodsReceivedData = z.strictObject({
   po_id: z.string(),
-  lines: z.string(),
+  po_number: z.number().int(),
+  staff_id: z.string(),
+  staff_name: z.string(),
+  lines: z.array(z.strictObject({
+    stock_item_id: z.string(),
+    quantity_milli: z.number().int().min(1),
+  })).min(1),
 });
 
 export const goodsReceivedEvent = z.strictObject({
@@ -754,6 +764,43 @@ export const goodsReceivedEvent = z.strictObject({
   producer: z.literal('procurement'),
   venue_id: z.string(),
   data: goodsReceivedData,
+});
+
+export const recipeUpdatedData = z.strictObject({
+  product_id: z.string(),
+});
+
+export const recipeUpdatedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('recipe.updated'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('inventory'),
+  venue_id: z.string(),
+  data: recipeUpdatedData,
+});
+
+export const forecastUpdatedData = z.strictObject({
+  day: z.string(),
+  weather: z.strictObject({
+    rain_probability: z.number().int(),
+    temp_min_c: z.number().int(),
+    temp_max_c: z.number().int(),
+  }).nullable(),
+  matches: z.array(z.string()),
+  items: z.array(z.strictObject({
+    variant_id: z.string(),
+    name: z.string(),
+    qty: z.number().int().min(1),
+  })).min(0),
+});
+
+export const forecastUpdatedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('forecast.updated'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('intel'),
+  venue_id: z.string(),
+  data: forecastUpdatedData,
 });
 
 export const eventDataSchemas = {
@@ -804,6 +851,8 @@ export const eventDataSchemas = {
   'payment_method.removed': paymentMethodRemovedData,
   'cost.snapshot_updated': costSnapshotUpdatedData,
   'goods.received': goodsReceivedData,
+  'recipe.updated': recipeUpdatedData,
+  'forecast.updated': forecastUpdatedData,
 };
 
 export const eventSchemas = {
@@ -854,6 +903,8 @@ export const eventSchemas = {
   'payment_method.removed': paymentMethodRemovedEvent,
   'cost.snapshot_updated': costSnapshotUpdatedEvent,
   'goods.received': goodsReceivedEvent,
+  'recipe.updated': recipeUpdatedEvent,
+  'forecast.updated': forecastUpdatedEvent,
 };
 
 export type EventName = keyof typeof eventSchemas;

@@ -800,8 +800,56 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /internal/products/{id}/description:
+    put:
+      summary: Write the accepted description of a dish in one language
+      description: "Needs a service token with the texts.write scope. Served at the root of the service and not routed by the gateway. es is the text of the dish itself, the others are translations."
+      operationId: putInternalProductDescription
+      tags:
+        - catalog
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InternalDescription"
+      responses:
+        "204":
+          description: Written.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    InternalDescription:
+      type: object
+      additionalProperties: false
+      required: [locale, description, staff_id, staff_name]
+      properties:
+        locale: { type: string, enum: [es, gl, en, pt] }
+        description: { type: string, minLength: 1, maxLength: 500 }
+        staff_id: { type: string, minLength: 1, maxLength: 36, description: Who accepted the text. }
+        staff_name: { type: string, minLength: 1, maxLength: 120 }
     Menu:
       type: object
       required: [categories, bundles]
@@ -1678,7 +1726,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 1.4.0
+  version: 1.5.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

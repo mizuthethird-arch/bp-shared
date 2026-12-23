@@ -539,7 +539,11 @@
   ],
   "payloadKeys": [
    "variant_id",
-   "cost_cents"
+   "name",
+   "price_cents",
+   "vat_rate_bp",
+   "cost_cents",
+   "on_menu"
   ]
  },
  {
@@ -550,6 +554,9 @@
   ],
   "payloadKeys": [
    "po_id",
+   "po_number",
+   "staff_id",
+   "staff_name",
    "lines"
   ]
  },
@@ -580,6 +587,29 @@
    "order_id",
    "number",
    "rating"
+  ]
+ },
+ {
+  "name": "recipe.updated",
+  "producer": "inventory",
+  "consumers": [
+   "procurement"
+  ],
+  "payloadKeys": [
+   "product_id"
+  ]
+ },
+ {
+  "name": "forecast.updated",
+  "producer": "intel",
+  "consumers": [
+   "reports"
+  ],
+  "payloadKeys": [
+   "day",
+   "weather",
+   "matches",
+   "items"
   ]
  }
 ]

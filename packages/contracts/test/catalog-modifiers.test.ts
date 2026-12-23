@@ -79,9 +79,9 @@ const sorted = (names: string[] = []) => [...names].sort();
 const jsonOf = (content?: Content) => content?.content?.['application/json']?.schema;
 
 describe('T234 versions', () => {
-  it('releases contracts 0.73.0 with catalog, ordering and hardware one minor version up', () => {
-    expect(pkg.version).toBe('0.73.0');
-    expect(catalog.info.version).toBe('1.4.0');
+  it('releases contracts 0.74.0 with catalog, ordering and hardware one minor version up', () => {
+    expect(pkg.version).toBe('0.74.0');
+    expect(catalog.info.version).toBe('1.5.0');
     expect(ordering.info.version).toBe('0.13.0');
     expect(hardware.info.version).toBe('0.3.0');
   });

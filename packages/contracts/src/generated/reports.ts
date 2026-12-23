@@ -192,7 +192,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Margin per dish (escandallo) */
+        /**
+         * Margin of each dish of the menu
+         * @description Requires reports.view. Net price without VAT minus the cost of the recipe, with the units sold in the period. The worst margin first and the dishes without a cost at the end.
+         */
         get: operations["getReportsMargins"];
         put?: never;
         post?: never;
@@ -209,8 +212,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Prep list for tomorrow */
+        /**
+         * Prep list of a day
+         * @description Requires reports.view. Without day it answers tomorrow in Madrid. generated_at is null when no forecast was made.
+         */
         get: operations["getReportsForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/item-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Units sold of each dish by day
+         * @description Needs a service token with the sales.read scope. Served at the root of the service and not routed by the gateway.
+         */
+        get: operations["getInternalItemSales"];
         put?: never;
         post?: never;
         delete?: never;
@@ -223,6 +249,51 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Margins: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            items: components["schemas"]["DishMargin"][];
+        };
+        DishMargin: {
+            variant_id: string;
+            name: string;
+            /** @description Price on the menu with VAT. */
+            price_cents: number;
+            net_price_cents: number;
+            /** @description Null when the dish has no recipe or an ingredient has no price. */
+            cost_cents: number | null;
+            margin_cents: number | null;
+            /** @description Margin over the net price in hundredths of a percent. */
+            margin_bp: number | null;
+            /** @description Units sold in the period. */
+            qty: number;
+            total_margin_cents: number | null;
+        };
+        Forecast: {
+            /** Format: date */
+            day: string;
+            /** Format: date-time */
+            generated_at: string | null;
+            /** @description Null when the forecast was made without weather. */
+            weather: {
+                rain_probability: number;
+                temp_min_c: number;
+                temp_max_c: number;
+            } | null;
+            matches: string[];
+            items: components["schemas"]["ProductSales"][];
+        };
+        ItemSales: {
+            items: {
+                /** Format: date */
+                day: string;
+                variant_id: string;
+                name: string;
+                qty: number;
+            }[];
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -709,42 +780,108 @@ export interface operations {
     };
     getReportsMargins: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description First Madrid business date of the period, included. */
+                from: components["parameters"]["FromDate"];
+                /** @description Last Madrid business date of the period, included. */
+                to: components["parameters"]["ToDate"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Margins"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getReportsForecast: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The day to prepare. */
+                day?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Forecast"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, day is not a date. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getInternalItemSales: {
+        parameters: {
+            query: {
+                /** @description First Madrid business date of the period, included. */
+                from: components["parameters"]["FromDate"];
+                /** @description Last Madrid business date of the period, included. */
+                to: components["parameters"]["ToDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemSales"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description validation_error or range_too_long. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }

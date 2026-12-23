@@ -613,21 +613,125 @@ paths:
                 $ref: "#/components/schemas/Error"
   /stock/lookup-barcode:
     post:
-      summary: Find stock item by barcode
+      summary: Find the stock item of a scanned barcode
       operationId: postStockLookupBarcode
       tags:
         - inventory
       x-access: admin:stock.adjust
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BarcodeLookup"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The stock item.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "barcode_unknown, no item has this barcode."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, it is not a barcode."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/recipes:
+    get:
+      summary: The recipe lines of every dish
+      description: "Needs a service token with the recipes.read scope. Served at the root of the service and not routed by the gateway."
+      operationId: getInternalRecipes
+      tags:
+        - inventory
+      x-access: sys
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InternalRecipes"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /internal/stock-items:
+    get:
+      summary: The stock items in use with their supplier
+      description: "Needs a service token with the recipes.read scope. Served at the root of the service and not routed by the gateway."
+      operationId: getInternalStockItems
+      tags:
+        - inventory
+      x-access: sys
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InternalStockItems"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    BarcodeLookup:
+      type: object
+      additionalProperties: false
+      required: [barcode]
+      properties:
+        barcode: { type: string, pattern: "^([0-9]{8}|[0-9]{12,13})$" }
+    InternalRecipes:
+      type: object
+      additionalProperties: false
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [variant_id, stock_item_id, quantity_milli]
+            properties:
+              variant_id: { type: string }
+              stock_item_id: { type: string, format: uuid }
+              quantity_milli: { type: integer }
+    InternalStockItems:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, unit, supplier]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              unit: { $ref: "#/components/schemas/StockUnit" }
+              supplier:
+                type: [object, "null"]
+                additionalProperties: false
+                required: [id, name, email, phone]
+                properties:
+                  id: { type: string, format: uuid }
+                  name: { type: string }
+                  email: { type: [string, "null"] }
+                  phone: { type: [string, "null"] }
     StockCountLine:
       type: object
       additionalProperties: false
@@ -708,6 +812,7 @@ components:
         - min_level_milli
         - quantity_milli
         - bought
+        - supplier_id
         - supplier_name
       properties:
         stock_item_id:
@@ -726,6 +831,11 @@ components:
           description: How much to buy, in thousandths of the unit.
         bought:
           type: boolean
+        supplier_id:
+          type:
+            - string
+            - "null"
+          format: uuid
         supplier_name:
           type:
             - string
@@ -1009,6 +1119,7 @@ components:
         - below_min
         - tracking
         - supplier_id
+        - barcode
         - used_in
         - archived_at
         - updated_at
@@ -1041,6 +1152,11 @@ components:
             - string
             - "null"
           format: uuid
+        barcode:
+          type:
+            - string
+            - "null"
+          description: EAN-8, UPC-A or EAN-13 on the package.
         used_in:
           type: array
           description: Names of the dishes whose recipe uses this item.
@@ -1112,6 +1228,12 @@ components:
             - string
             - "null"
           format: uuid
+        barcode:
+          type:
+            - string
+            - "null"
+          pattern: ^([0-9]{8}|[0-9]{12,13})$
+          description: EAN-8, UPC-A or EAN-13 with a correct check digit. One item for each code.
         archived:
           type: boolean
     Supplier:
@@ -1250,7 +1372,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Inventory API
-  version: 0.7.0
+  version: 0.8.0
   description: "HTTP contract of the inventory service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

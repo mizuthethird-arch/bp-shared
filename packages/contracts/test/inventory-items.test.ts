@@ -75,6 +75,7 @@ describe('inventory T140 stock items and suppliers', () => {
       'below_min',
       'tracking',
       'supplier_id',
+      'barcode',
       'used_in',
       'archived_at',
       'updated_at',
@@ -94,7 +95,7 @@ describe('inventory T140 stock items and suppliers', () => {
     expect(patch.additionalProperties).toBe(false);
     expect(patch.minProperties).toBe(1);
     expect(Object.keys(patch.properties ?? {}).sort()).toEqual(
-      ['archived', 'min_level_milli', 'name', 'supplier_id', 'tracking', 'unit'].sort(),
+      ['archived', 'barcode', 'min_level_milli', 'name', 'supplier_id', 'tracking', 'unit'].sort(),
     );
   });
 
@@ -146,7 +147,7 @@ describe('inventory T143 recipes', () => {
 
 describe('inventory T144 shopping list', () => {
   it('raises the inventory contract to 0.7.0', () => {
-    expect(inventory.info.version).toBe('0.7.0');
+    expect(inventory.info.version).toBe('0.8.0');
   });
 
   it('reads and ticks the list with stock.adjust and shares it with stock.manage', () => {
@@ -190,6 +191,7 @@ describe('inventory T144 shopping list', () => {
       'min_level_milli',
       'quantity_milli',
       'bought',
+      'supplier_id',
       'supplier_name',
     ]);
     const patch = schemas['ShoppingListLinePatch'] as Schema;

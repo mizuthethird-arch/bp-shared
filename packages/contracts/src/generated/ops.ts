@@ -207,10 +207,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/feature-flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The flags of the venue for another service
+         * @description Needs a service token with the flags.read scope. Served at the root of the service and not routed by the gateway.
+         */
+        get: operations["getInternalFeatureFlags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        FeatureFlags: {
+            items: components["schemas"]["FeatureFlag"][];
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -680,6 +703,28 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+        };
+    };
+    getInternalFeatureFlags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeatureFlags"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
 }

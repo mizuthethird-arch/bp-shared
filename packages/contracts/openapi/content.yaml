@@ -490,8 +490,55 @@ paths:
           description: OK. Body not specified yet.
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /internal/event-drafts:
+    post:
+      summary: Draft an event of the agenda once for each source
+      description: "Needs a service token with the events.draft scope. Served at the root of the service and not routed by the gateway. The same source_ref again changes nothing."
+      operationId: postInternalEventDrafts
+      tags:
+        - content
+      x-access: sys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EventDraftInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventDraft"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    EventDraftInput:
+      type: object
+      additionalProperties: false
+      required: [source_ref, title, category, starts_at]
+      properties:
+        source_ref: { type: string, minLength: 1, maxLength: 100, description: "Names the origin, for example fixture:123." }
+        title: { type: string, minLength: 1, maxLength: 120 }
+        category: { $ref: "#/components/schemas/EventCategory" }
+        description: { type: string, maxLength: 2000 }
+        starts_at: { type: string, format: date-time }
+    EventDraft:
+      type: object
+      additionalProperties: false
+      required: [created]
+      properties:
+        created: { type: boolean, description: False when the source already had an event. }
     EventCategory:
       type: string
       enum:
@@ -989,7 +1036,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Content API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

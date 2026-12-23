@@ -1,48 +1,306 @@
 paths:
+  /supplier-prices:
+    get:
+      summary: Every stock item with the price its supplier asks
+      operationId: getSupplierPrices
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierPriceList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "502":
+          description: "inventory_unavailable."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /supplier-prices/{stockItemId}:
+    put:
+      summary: Set the price of a stock item and recalculate the cost of the dishes
+      operationId: putSupplierPricesByStockItemId
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      parameters:
+        - name: stockItemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierPriceInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierPrice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such stock item."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "inventory_unavailable."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /purchase-orders:
+    get:
+      summary: The last 100 purchase orders, newest first
+      operationId: getPurchaseOrders
+      tags:
+        - procurement
+      x-access: admin:stock.adjust
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseOrderList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
-      summary: Create PO from shopping list
+      summary: Create a purchase order from the shopping list lines of one supplier
       operationId: postPurchaseOrders
       tags:
         - procurement
       x-access: admin:procurement.manage
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseOrderInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The draft order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseOrder"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, unknown_item, or wrong_supplier when an item belongs to another supplier."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "inventory_unavailable."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /purchase-orders/{id}/send:
     post:
-      summary: Send PO by email / WhatsApp
+      summary: Send the order by email or WhatsApp, or mark it as sent by hand
       operationId: postPurchaseOrdersByIdSend
       tags:
         - procurement
       x-access: admin:procurement.manage
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseOrderSend"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseOrder"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_received, or feature_disabled when the flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, or no_contact when the supplier has no address for the channel."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "send_failed, the order stays as it was. Send message_text by hand."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /purchase-orders/{id}/receive:
     post:
-      summary: Receive goods → stock entries
+      summary: Receive goods, all or part. The stock goes up
       operationId: postPurchaseOrdersByIdReceive
       tags:
         - procurement
       x-access: admin:stock.adjust
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseOrderReceipt"
+      responses:
+        "200":
+          description: The order. A line received over the order or at another price carries its flag for the owner.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseOrder"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "not_sent, already_received, or feature_disabled when the flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, or unknown_line."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /supplier-invoices:
+    get:
+      summary: The last 100 supplier invoices, newest first
+      operationId: getSupplierInvoices
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierInvoiceList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Ask for a signed upload URL for the photo or PDF of an invoice. The URL is valid for 10 minutes
+      operationId: postSupplierInvoices
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierInvoiceUploadInput"
+      responses:
+        "201":
+          description: PUT the file to upload_url with the same content type and then read it.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierInvoiceUpload"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /supplier-invoices/{id}:
+    get:
+      summary: One supplier invoice
+      operationId: getSupplierInvoicesById
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
       parameters:
         - name: id
           in: path
@@ -51,28 +309,342 @@ paths:
             type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierInvoice"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-  /supplier-invoices:
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /supplier-invoices/{id}/read:
     post:
-      summary: Upload delivery note / invoice for OCR
-      operationId: postSupplierInvoices
+      summary: Check the uploaded file and read its lines into a draft
+      operationId: postSupplierInvoicesByIdRead
       tags:
         - procurement
       x-access: admin:procurement.manage
-      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The draft. When ocr is failed the lines are empty and are typed by hand.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierInvoice"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_confirmed, or feature_disabled when the flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "file_missing, invalid_file or file_too_large."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /supplier-invoices/{id}/confirm:
+    post:
+      summary: Confirm the checked lines. The lines with a stock item update its supplier price
+      operationId: postSupplierInvoicesByIdConfirm
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierInvoiceConfirm"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierInvoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_confirmed, not_read, or feature_disabled when the flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, or unknown_item."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "inventory_unavailable."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/jobs/cost-refresh:
+    post:
+      summary: Recalculate the cost of every dish
+      description: "Needs a service token with the jobs.run scope. Served at the root of the service and not routed by the gateway."
+      operationId: postInternalJobsCostRefresh
+      tags:
+        - procurement
+      x-access: sys
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CostRefreshRun"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "inventory_unavailable or catalog_unavailable."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    StockUnit:
+      type: string
+      enum: [g, ml, unit]
+    SupplierPriceInput:
+      type: object
+      additionalProperties: false
+      required: [price_cents, pack_quantity_milli]
+      properties:
+        price_cents: { type: integer, minimum: 0, maximum: 10000000, description: Price of one pack without VAT. }
+        pack_quantity_milli: { type: integer, minimum: 1, maximum: 1000000000, description: "Quantity in one pack, in thousandths of the unit (1 kg is 1000000)." }
+    SupplierPrice:
+      type: object
+      additionalProperties: false
+      required: [stock_item_id, name, unit, supplier_id, supplier_name, price_cents, pack_quantity_milli, updated_at]
+      properties:
+        stock_item_id: { type: string, format: uuid }
+        name: { type: string }
+        unit: { $ref: "#/components/schemas/StockUnit" }
+        supplier_id: { type: [string, "null"], format: uuid }
+        supplier_name: { type: [string, "null"] }
+        price_cents: { type: [integer, "null"], description: Null without a price. }
+        pack_quantity_milli: { type: [integer, "null"] }
+        updated_at: { type: [string, "null"], format: date-time }
+    SupplierPriceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SupplierPrice" } }
+    PurchaseOrderInput:
+      type: object
+      additionalProperties: false
+      required: [supplier_id, lines]
+      properties:
+        supplier_id: { type: string, format: uuid }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          description: One line for each stock item.
+          items:
+            type: object
+            additionalProperties: false
+            required: [stock_item_id, quantity_milli]
+            properties:
+              stock_item_id: { type: string, format: uuid }
+              quantity_milli: { type: integer, minimum: 1, maximum: 1000000000 }
+    PurchaseOrderSend:
+      type: object
+      additionalProperties: false
+      required: [channel]
+      properties:
+        channel: { type: string, enum: [email, whatsapp, manual], description: manual only marks the order as sent. }
+    PurchaseOrderReceipt:
+      type: object
+      additionalProperties: false
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [line_id, quantity_milli]
+            properties:
+              line_id: { type: string, format: uuid }
+              quantity_milli: { type: integer, minimum: 1, maximum: 1000000000 }
+              price_cents: { type: integer, minimum: 0, maximum: 10000000, description: Price of one pack on the delivery note. Left out when it is the one of the order. }
+        close: { type: boolean, default: false, description: True when the rest of the order will not come. }
+    PurchaseOrderLine:
+      type: object
+      additionalProperties: false
+      required: [id, stock_item_id, name, unit, quantity_milli, received_milli, price_cents, received_price_cents, pack_quantity_milli, over_received, price_changed]
+      properties:
+        id: { type: string, format: uuid }
+        stock_item_id: { type: string, format: uuid }
+        name: { type: string }
+        unit: { $ref: "#/components/schemas/StockUnit" }
+        quantity_milli: { type: integer }
+        received_milli: { type: integer }
+        price_cents: { type: [integer, "null"], description: Price of one pack when the order was made. Null without one. }
+        received_price_cents: { type: [integer, "null"] }
+        pack_quantity_milli: { type: [integer, "null"] }
+        over_received: { type: boolean, description: More came than was ordered. }
+        price_changed: { type: boolean, description: The delivery note asks another price. }
+    PurchaseOrder:
+      type: object
+      additionalProperties: false
+      required: [id, number, status, supplier_id, supplier_name, supplier_email, supplier_phone, sent_channel, sent_at, message_text, created_by_name, created_at, lines]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer }
+        status: { type: string, enum: [draft, sent, partially_received, received] }
+        supplier_id: { type: string, format: uuid }
+        supplier_name: { type: string }
+        supplier_email: { type: [string, "null"] }
+        supplier_phone: { type: [string, "null"] }
+        sent_channel: { type: [string, "null"], enum: [email, whatsapp, manual, null] }
+        sent_at: { type: [string, "null"], format: date-time }
+        message_text: { type: string, description: The text the supplier gets. Copied by hand when sending fails. }
+        created_by_name: { type: string }
+        created_at: { type: string, format: date-time }
+        lines: { type: array, items: { $ref: "#/components/schemas/PurchaseOrderLine" } }
+    PurchaseOrderList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/PurchaseOrder" } }
+    SupplierInvoiceUploadInput:
+      type: object
+      additionalProperties: false
+      required: [content_type, bytes]
+      properties:
+        content_type: { type: string, enum: [image/jpeg, image/png, image/webp, application/pdf] }
+        bytes: { type: integer, minimum: 1, maximum: 8388608, description: "Size of the file, at most 8 MB." }
+    SupplierInvoiceUpload:
+      type: object
+      additionalProperties: false
+      required: [id, upload_url, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        upload_url: { type: string }
+        expires_at: { type: string, format: date-time }
+    SupplierInvoiceLineInput:
+      type: object
+      additionalProperties: false
+      required: [description, stock_item_id, quantity_milli, unit_price_cents]
+      properties:
+        description: { type: string, minLength: 1, maxLength: 200 }
+        stock_item_id: { type: [string, "null"], format: uuid, description: Null for a line that is not a stock item. }
+        quantity_milli: { type: integer, minimum: 1, maximum: 1000000000, description: Packs in thousandths. }
+        unit_price_cents: { type: integer, minimum: 0, maximum: 10000000, description: Price of one pack without VAT. }
+        pack_quantity_milli: { type: integer, minimum: 1, maximum: 1000000000, description: "What one pack holds, in thousandths of the unit of the stock item. Required with a stock item." }
+    SupplierInvoiceConfirm:
+      type: object
+      additionalProperties: false
+      required: [supplier_name, invoice_number, issue_date, total_cents, lines]
+      properties:
+        supplier_name: { type: string, minLength: 1, maxLength: 120 }
+        invoice_number: { type: string, minLength: 1, maxLength: 60 }
+        issue_date: { type: string, format: date }
+        total_cents: { type: integer, minimum: 0, maximum: 1000000000 }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { $ref: "#/components/schemas/SupplierInvoiceLineInput" }
+    SupplierInvoiceLine:
+      type: object
+      additionalProperties: false
+      required: [id, description, stock_item_id, quantity_milli, unit_price_cents, pack_quantity_milli]
+      properties:
+        id: { type: string, format: uuid }
+        description: { type: string }
+        stock_item_id: { type: [string, "null"], format: uuid }
+        quantity_milli: { type: integer }
+        unit_price_cents: { type: integer }
+        pack_quantity_milli: { type: [integer, "null"] }
+    SupplierInvoice:
+      type: object
+      additionalProperties: false
+      required: [id, status, ocr, supplier_name, invoice_number, issue_date, total_cents, file_url, created_by_name, created_at, confirmed_at, lines]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [draft, confirmed] }
+        ocr: { type: string, enum: [pending, done, failed] }
+        supplier_name: { type: [string, "null"] }
+        invoice_number: { type: [string, "null"] }
+        issue_date: { type: [string, "null"], format: date }
+        total_cents: { type: [integer, "null"] }
+        file_url: { type: [string, "null"], description: Signed link to the file for 10 minutes. Null before it is read and in the list. }
+        created_by_name: { type: string }
+        created_at: { type: string, format: date-time }
+        confirmed_at: { type: [string, "null"], format: date-time }
+        lines: { type: array, items: { $ref: "#/components/schemas/SupplierInvoiceLine" } }
+    SupplierInvoiceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SupplierInvoice" } }
+    CostRefreshRun:
+      type: object
+      additionalProperties: false
+      required: [job, dishes, changed]
+      properties:
+        job: { type: string, enum: [cost-refresh] }
+        dishes: { type: integer }
+        changed: { type: integer }
     Health:
       type: object
       required:
@@ -147,7 +719,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Procurement API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the procurement service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
