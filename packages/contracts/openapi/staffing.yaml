@@ -231,20 +231,91 @@ paths:
         "503":
           $ref: "#/components/responses/IdentityUnavailable"
   /rota:
-    put:
-      summary: Publish week rota
-      operationId: putRota
+    get:
+      summary: The rota of one week
+      operationId: getRota
       tags:
         - staffing
       x-access: admin:schedule.manage
-      x-skeleton: true
+      parameters:
+        - name: week
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            description: The Monday of the week.
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The published shifts, by start.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rota"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "503":
+          description: "identity_unavailable: identity cannot give the names now."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      summary: Publish week rota
+      description: Replaces the shifts of the week. Needs X-CSRF-Token.
+      operationId: putRota
+      tags:
+        - staffing
+      x-access: admin:schedule.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RotaInput"
+      responses:
+        "200":
+          description: The published week.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rota"
+        "400":
+          description: "validation_error: not a Monday, a shift that starts outside the week, ends before it starts or lasts over 16 hours."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found: no active person with this id."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "shifts_overlap: one person has two shifts at once."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "identity_unavailable: identity cannot give the names now."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/rota:
     get:
       summary: My upcoming shifts (+ .ics feed)
@@ -252,37 +323,478 @@ paths:
       tags:
         - staffing
       x-access: admin:timeclock.self
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The shifts that have not ended, by start.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyRota"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-  /tips/pools/{id}/close:
+  /me/rota/calendar:
     post:
-      summary: Close tip pool and allocate
-      operationId: postTipsPoolsByIdClose
+      summary: Create the address of my calendar feed
+      description: Needs X-CSRF-Token.
+      operationId: postMeRotaCalendar
+      tags:
+        - staffing
+      x-access: admin:timeclock.self
+      responses:
+        "201":
+          description: The address, shown only here. The one before stops working.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalendarFeed"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /rota/calendar/{file}:
+    get:
+      summary: The calendar feed of one person
+      description: The token in the address, followed by .ics, is the key.
+      operationId: getRotaCalendarByFile
+      tags:
+        - staffing
+      x-access: pub
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+      responses:
+        "200":
+          description: The shifts from 30 days ago on, without names of other people.
+          content:
+            text/calendar:
+              schema:
+                type: string
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/tips:
+    get:
+      summary: My share of the closed tip pools
+      operationId: getMeTips
+      tags:
+        - staffing
+      x-access: admin:timeclock.self
+      responses:
+        "200":
+          description: Newest first, at most 20.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MyTips"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /tips/pools:
+    get:
+      summary: Tip pools
+      operationId: getTipsPools
       tags:
         - staffing
       x-access: admin:schedule.manage
-      x-skeleton: true
-      parameters:
+      responses:
+        "200":
+          description: Newest first, at most 50. An open pool shows the split it would have now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TipPoolList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          description: "identity_unavailable: identity cannot give the names now."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Open a tip pool
+      description: Needs X-CSRF-Token.
+      operationId: postTipsPools
+      tags:
+        - staffing
+      x-access: admin:schedule.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TipPoolInput"
+      responses:
+        "201":
+          description: The pool.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TipPool"
+        "400":
+          description: "validation_error: the period ends before it starts or lasts over 31 days."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "period_overlaps: another pool covers some of these days."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "identity_unavailable: identity cannot give the names now."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tips/pools/{id}:
+    patch:
+      summary: Change the total or the rule of an open pool
+      description: Needs X-CSRF-Token.
+      operationId: patchTipsPoolsById
+      tags:
+        - staffing
+      x-access: admin:schedule.manage
+      parameters: &a1
         - name: id
           in: path
           required: true
           schema:
             type: string
+            maxLength: 60
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                total_cents:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000000
+                rule:
+                  type: string
+                  enum:
+                    - hours
+                    - equal
+                  description: hours splits by the hours clocked; equal gives the same to everyone who worked.
+              minProperties: 1
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The pool.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TipPool"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: pool_closed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "identity_unavailable: identity cannot give the names now."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tips/pools/{id}/close:
+    post:
+      summary: Close tip pool and allocate
+      description: It cannot be changed afterwards. Needs X-CSRF-Token.
+      operationId: postTipsPoolsByIdClose
+      tags:
+        - staffing
+      x-access: admin:schedule.manage
+      parameters: *a1
+      responses:
+        "200":
+          description: The closed pool. The shares add up to the total exactly.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TipPool"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: pool_closed, period_not_over, open_entries (somebody has not clocked out) or no_hours (nobody worked in the period).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "identity_unavailable: identity cannot give the names now."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    Shift:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - staff_id
+        - staff_name
+        - role
+        - starts_at
+        - ends_at
+      properties:
+        id: &a3
+          type: string
+          format: uuid
+        staff_id:
+          type:
+            - string
+            - "null"
+        staff_name:
+          type:
+            - string
+            - "null"
+          description: null for a shift nobody covers yet.
+        role:
+          type: string
+        starts_at: &a1
+          type: string
+          format: date-time
+        ends_at: *a1
+    ShiftInput:
+      type: object
+      additionalProperties: false
+      required:
+        - staff_id
+        - role
+        - starts_at
+        - ends_at
+      properties:
+        staff_id:
+          type:
+            - string
+            - "null"
+          maxLength: 36
+          description: null for a shift nobody covers yet.
+        role:
+          type: string
+          minLength: 1
+          maxLength: 40
+        starts_at: *a1
+        ends_at: *a1
+    Rota:
+      type: object
+      additionalProperties: false
+      required:
+        - week
+        - published_at
+        - shifts
+        - people
+      properties:
+        week: &a2
+          type: string
+          format: date
+          description: The Monday of the week.
+        published_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shift"
+        people:
+          type: array
+          items:
+            $ref: "#/components/schemas/StaffName"
+    RotaInput:
+      type: object
+      additionalProperties: false
+      required:
+        - week
+        - shifts
+      properties:
+        week: *a2
+        shifts:
+          type: array
+          maxItems: 300
+          items:
+            $ref: "#/components/schemas/ShiftInput"
+    MyRota:
+      type: object
+      additionalProperties: false
+      required:
+        - shifts
+        - has_calendar
+      properties:
+        shifts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Shift"
+        has_calendar:
+          type: boolean
+    CalendarFeed:
+      type: object
+      additionalProperties: false
+      required:
+        - url
+      properties:
+        url:
+          type: string
+    TipShare:
+      type: object
+      additionalProperties: false
+      required:
+        - staff_id
+        - staff_name
+        - hours
+        - amount_cents
+      properties:
+        staff_id:
+          type: string
+        staff_name:
+          type: string
+        hours:
+          type: number
+          minimum: 0
+        amount_cents:
+          type: integer
+          minimum: 0
+    TipPool:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - period_start
+        - period_end
+        - total_cents
+        - rule
+        - closed_at
+        - closed_by_name
+        - shares
+      properties:
+        id: *a3
+        period_start: &a4
+          type: string
+          format: date
+        period_end: *a4
+        total_cents:
+          type: integer
+          minimum: 1
+        rule: &a5
+          type: string
+          enum:
+            - hours
+            - equal
+          description: hours splits by the hours clocked; equal gives the same to everyone who worked.
+        closed_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        closed_by_name:
+          type:
+            - string
+            - "null"
+        shares:
+          type: array
+          items:
+            $ref: "#/components/schemas/TipShare"
+    TipPoolInput:
+      type: object
+      additionalProperties: false
+      required:
+        - period_start
+        - period_end
+        - total_cents
+        - rule
+      properties:
+        period_start: *a4
+        period_end: *a4
+        total_cents:
+          type: integer
+          minimum: 1
+          maximum: 10000000
+        rule: *a5
+    TipPoolList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TipPool"
+    MyTips:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - period_start
+              - period_end
+              - hours
+              - amount_cents
+            properties:
+              period_start: *a4
+              period_end: *a4
+              hours:
+                type: number
+                minimum: 0
+              amount_cents:
+                type: integer
+                minimum: 0
     Health:
       type: object
       required:
@@ -497,7 +1009,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Staffing API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the staffing service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

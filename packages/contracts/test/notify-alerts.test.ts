@@ -38,10 +38,6 @@ describe("notify T214 alert rules", () => {
     expect(operation?.responses["403"]).toBeDefined();
   });
 
-  it("putAlertRules stays a skeleton, editing comes later", () => {
-    expect(notify.paths["/alert-rules"]?.["put"]?.["x-skeleton"]).toBe(true);
-  });
-
   it("AlertRule names the event, channel, threshold, roles and switch", () => {
     const rule = notify.components.schemas["AlertRule"];
     expect(rule?.required).toEqual([
@@ -56,11 +52,14 @@ describe("notify T214 alert rules", () => {
       "order.created",
       "order.late",
       "stock.low",
+      "print.failed",
+      "customer.erasure_requested",
     ]);
     expect(rule?.properties?.["channel"]?.enum).toEqual(["sound", "push"]);
     expect(rule?.additionalProperties).toBe(false);
     expect(notify.components.schemas["AlertRules"]?.required).toEqual([
       "rules",
+      "quiet_hours",
     ]);
   });
 });

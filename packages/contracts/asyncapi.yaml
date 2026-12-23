@@ -936,6 +936,11 @@ operations:
     channel:
       $ref: "#/channels/order.items_sent"
     summary: ordering publishes order.items_sent through its outbox.
+  hardwareConsumeOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: hardware consumes order.cancelled from its own queue and dedupes through its inbox.
   hardwareConsumeOrderItemsSent:
     action: receive
     channel:
@@ -2030,6 +2035,9 @@ components:
                         - qty
                         - note
                       properties:
+                        product_id:
+                          type: string
+                          description: The dish, for the routing to a station.
                         id:
                           type: string
                         name:
@@ -2314,6 +2322,8 @@ components:
                   - late_order
                   - low_stock
                   - low_rating
+                  - print_failed
+                  - data_request
               roles:
                 type: array
                 items:

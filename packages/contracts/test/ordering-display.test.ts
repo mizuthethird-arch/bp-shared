@@ -30,9 +30,9 @@ const display = ordering.paths["/display/ready"]?.["get"] as Operation;
 const schema = ordering.components.schemas["DisplayReady"];
 
 describe("ordering T233 TV board", () => {
-  it("releases contracts 0.74.0 with the versions of ordering and realtime", () => {
-    expect(pkg.version).toBe("0.74.0");
-    expect(ordering.info.version).toBe("0.13.0");
+  it("releases contracts 0.75.0 with the versions of ordering and realtime", () => {
+    expect(pkg.version).toBe("0.75.0");
+    expect(ordering.info.version).toBe("0.14.0");
     expect(realtime.info.version).toBe("0.2.0");
   });
 

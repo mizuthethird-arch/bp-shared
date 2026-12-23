@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Identity API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the identity service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -686,6 +686,13 @@ paths:
         - identity
       x-access: sys
       description: "For a service token with the staff.read scope only. Inactive and removed people are included with is_active false, so old records keep their names."
+      parameters:
+        - name: permission
+          in: query
+          description: Only the active people whose role has this permission.
+          schema:
+            type: string
+            pattern: ^[a-z]+\.[a-z]+$
       responses:
         "200":
           description: Everyone, by name.
@@ -1027,45 +1034,379 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /me/mfa:
+    get:
+      summary: The second factor and the passkeys of the signed-in staff member
+      operationId: getMeMfa
+      tags:
+        - identity
+      x-access: auth
+      responses:
+        "200":
+          description: The state. It never carries a secret.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MfaState"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /me/mfa/totp:
     post:
       summary: Enrol TOTP authenticator
+      description: Starts again on every call until a code is confirmed. Needs X-CSRF-Token.
       operationId: postMeMfaTotp
       tags:
         - identity
       x-access: auth
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The secret, shown only here. The factor works once a code is confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpEnrolment"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "pin_session_not_allowed: a PIN session cannot change how the account is protected. csrf."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_enabled: turn the active one off first."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/mfa/totp/confirm:
+    post:
+      summary: Confirm the authenticator with its first code
+      description: Needs X-CSRF-Token.
+      operationId: postMeMfaTotpConfirm
+      tags:
+        - identity
+      x-access: auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - code
+              properties:
+                code:
+                  type: string
+                  pattern: ^\d{6}$
+      responses:
+        "200":
+          description: The factor is on. The recovery codes are shown only here.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+        "400":
+          description: validation_error or invalid_code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "pin_session_not_allowed: a PIN session cannot change how the account is protected. csrf."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: not_enrolled or already_enabled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "rate_limited: too many wrong codes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/mfa/totp/disable:
+    post:
+      summary: Turn the authenticator off
+      description: Needs a code of the app or a recovery code. Needs X-CSRF-Token.
+      operationId: postMeMfaTotpDisable
+      tags:
+        - identity
+      x-access: auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactor"
+      responses:
+        "204":
+          description: The factor and its recovery codes are gone.
+        "400":
+          description: validation_error or invalid_code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "pin_session_not_allowed: a PIN session cannot change how the account is protected. csrf."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: not_enrolled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "rate_limited: too many wrong codes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/mfa/recovery-codes:
+    post:
+      summary: Replace the recovery codes
+      description: Needs X-CSRF-Token.
+      operationId: postMeMfaRecoveryCodes
+      tags:
+        - identity
+      x-access: auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactor"
+      responses:
+        "200":
+          description: Ten new codes. The old ones stop working.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecoveryCodes"
+        "400":
+          description: validation_error or invalid_code.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "pin_session_not_allowed: a PIN session cannot change how the account is protected. csrf."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: not_enrolled.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "rate_limited: too many wrong codes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/passkeys/options:
+    post:
+      summary: Options to create a passkey
+      description: Needs X-CSRF-Token.
+      operationId: postMePasskeysOptions
+      tags:
+        - identity
+      x-access: auth
+      responses:
+        "200":
+          description: The creation options. The challenge works once, for 5 minutes.
+          content:
+            application/json:
+              schema: &a1
+                type: object
+                additionalProperties: true
+                description: The JSON form of the WebAuthn object, as the browser takes or gives it.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "pin_session_not_allowed: a PIN session cannot change how the account is protected. csrf."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /me/passkeys:
     post:
       summary: Register a passkey (WebAuthn)
+      description: Needs X-CSRF-Token.
       operationId: postMePasskeys
       tags:
         - identity
       x-access: auth
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - label
+                - response
+              properties:
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                response: *a1
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The passkey.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Passkey"
+        "400":
+          description: validation_error or invalid_passkey.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
-  /auth/passkey:
-    post:
-      summary: Sign in with a passkey
-      operationId: postAuthPasskey
+        "403":
+          description: "pin_session_not_allowed: a PIN session cannot change how the account is protected. csrf."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "passkey_taken: this passkey is already registered."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/passkeys/{id}:
+    delete:
+      summary: Remove a passkey
+      description: Needs X-CSRF-Token.
+      operationId: deleteMePasskeysById
       tags:
         - identity
       x-access: auth
-      x-skeleton: true
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "204":
+          description: Removed.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: "pin_session_not_allowed: a PIN session cannot change how the account is protected. csrf."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/passkey/options:
+    post:
+      summary: Options to sign in with a passkey
+      description: Needs X-CSRF-Token.
+      operationId: postAuthPasskeyOptions
+      tags:
+        - identity
+      x-access: pub
+      responses:
+        "200":
+          description: The request options. The challenge works once, for 5 minutes. It names no account.
+          content:
+            application/json:
+              schema: *a1
+        "403":
+          description: csrf.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: rate_limited.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/passkey:
+    post:
+      summary: Sign in with a passkey
+      description: Creates a staff session like a password sign-in. Needs X-CSRF-Token.
+      operationId: postAuthPasskey
+      tags:
+        - identity
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - response
+              properties:
+                response: *a1
+      responses:
+        "200":
+          description: Signed in. Sets the access, refresh and CSRF cookies like a password sign-in.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffSessionResponse"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "invalid_passkey: unknown passkey, wrong signature, or a challenge that expired or was used."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: no_panel_access or csrf.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: rate_limited.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     staffAccessCookie:
@@ -1084,6 +1425,94 @@ components:
       name: X-CSRF-Token
       description: Must equal the bp_csrf cookie value on every mutating request.
   schemas:
+    SecondFactor:
+      description: One of the two.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - code
+          properties:
+            code:
+              type: string
+              pattern: ^\d{6}$
+        - type: object
+          additionalProperties: false
+          required:
+            - recovery_code
+          properties:
+            recovery_code:
+              type: string
+              minLength: 9
+              maxLength: 11
+    TotpEnrolment:
+      type: object
+      additionalProperties: false
+      required:
+        - secret
+        - otpauth_url
+      properties:
+        secret:
+          type: string
+          description: Base32, to type by hand.
+        otpauth_url:
+          type: string
+          description: For the QR code.
+    RecoveryCodes:
+      type: object
+      additionalProperties: false
+      required:
+        - recovery_codes
+      properties:
+        recovery_codes:
+          type: array
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+    Passkey:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - label
+        - created_at
+        - last_used_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+    MfaState:
+      type: object
+      additionalProperties: false
+      required:
+        - required
+        - totp_enabled
+        - recovery_codes_left
+        - passkeys
+      properties:
+        required:
+          type: boolean
+          description: True for the owner role, which should have a second factor.
+        totp_enabled:
+          type: boolean
+        recovery_codes_left:
+          type: integer
+          minimum: 0
+        passkeys:
+          type: array
+          items:
+            $ref: "#/components/schemas/Passkey"
     Health:
       type: object
       required:
@@ -1360,6 +1789,15 @@ components:
         - email
         - password
       properties:
+        code:
+          type: string
+          pattern: ^\d{6}$
+          description: Code of the authenticator app, once the answer was mfa_required.
+        recovery_code:
+          type: string
+          minLength: 9
+          maxLength: 11
+          description: A recovery code instead of code. It works once.
         email:
           type: string
           format: email
@@ -1574,7 +2012,7 @@ components:
               code: validation_error
               message: pin must be 4 to 8 digits
     InvalidCredentials:
-      description: Email or password is wrong.
+      description: "Email or password is wrong (invalid_credentials). With a right password: mfa_required when the account has an authenticator and no code came, invalid_code when the code is wrong or was used."
       content:
         application/json:
           schema:

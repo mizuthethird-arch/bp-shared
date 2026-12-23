@@ -88,8 +88,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
         /** Stations and product routing */
+        get: operations["getStations"];
+        /**
+         * Stations and product routing
+         * @description Replaces the stations and the routing. The client picks the id of a new station. A product without a route shows on every screen. Needs X-CSRF-Token.
+         */
         put: operations["putStations"];
         post?: never;
         delete?: never;
@@ -105,10 +109,53 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** KDS queue for one station */
+        /**
+         * KDS queue for one station
+         * @description Built from order.items_sent. A line of a product without a station shows on every screen. The id all shows every line.
+         */
         get: operations["getStationsByIdQueue"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/{id}/tickets/{ticketId}/bump": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark the lines of a ticket ready on this screen
+         * @description Needs X-CSRF-Token.
+         */
+        post: operations["postStationsByIdTicketsByTicketIdBump"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/{id}/tickets/{ticketId}/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring a ticket back to this screen
+         * @description Needs X-CSRF-Token.
+         */
+        post: operations["postStationsByIdTicketsByTicketIdRecall"];
         delete?: never;
         options?: never;
         head?: never;
@@ -119,6 +166,48 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Station: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "kitchen" | "bar";
+        };
+        Stations: {
+            stations: components["schemas"]["Station"][];
+            routes: {
+                /** Format: uuid */
+                product_id: string;
+                /** Format: uuid */
+                station_id: string;
+            }[];
+        };
+        StationTicket: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            /** @enum {string} */
+            channel: "bar" | "table" | "phone";
+            table_label: string | null;
+            /** Format: date-time */
+            sent_at: string;
+            /** Format: date-time */
+            ready_at: string | null;
+            ready_by: string | null;
+            lines: {
+                id: string;
+                name: string;
+                qty: number;
+                note: string | null;
+                modifiers: string[];
+                /** @description False when the product has no station. */
+                routed: boolean;
+            }[];
+        };
+        StationQueue: {
+            tickets: components["schemas"]["StationTicket"][];
+            recent: components["schemas"]["StationTicket"][];
+        };
         Printer: {
             id: string;
             name: string;
@@ -378,7 +467,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
-    putStations: {
+    getStations: {
         parameters: {
             query?: never;
             header?: never;
@@ -387,12 +476,49 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The stations by name and the routed products. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Stations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    putStations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Stations"];
+            };
+        };
+        responses: {
+            /** @description The stations after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stations"];
+                };
+            };
+            /** @description validation_error: a repeated id, name or product, or a route to a station that is not in the list. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
@@ -409,8 +535,42 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Oldest first. recent holds what was marked ready in the last 30 minutes, newest first. */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationQueue"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStationsByIdTicketsByTicketIdBump: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ready. Repeating it changes nothing. */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -418,6 +578,47 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postStationsByIdTicketsByTicketIdRecall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                ticketId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back on the screen. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }

@@ -1,5 +1,22 @@
 paths:
   /promotions:
+    get:
+      summary: The promo codes of the venue
+      operationId: getPromotions
+      tags:
+        - growth
+      x-access: admin:growth.manage
+      responses:
+        "200":
+          description: Newest first, at most 200.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PromotionList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       summary: Create promo code
       description: A percent or fixed discount in cents with an optional minimum basket, dates, total uses and uses per customer. The code is kept in upper case and is unique in the venue. Needs the CSRF header.
@@ -304,6 +321,16 @@ paths:
           $ref: "#/components/responses/Unauthorized"
 components:
   schemas:
+    PromotionList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Promotion"
     PromotionInput:
       type: object
       additionalProperties: false
@@ -627,7 +654,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Growth API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the growth service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
