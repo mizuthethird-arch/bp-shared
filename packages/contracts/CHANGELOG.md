@@ -1,5 +1,16 @@
 # @barpraza/contracts
 
+## 0.74.0
+
+### Minor Changes
+
+- T252: intel.yaml 0.2.0 specifies the weather and forecast jobs and the followed teams. New event forecast.updated from intel to reports. reports.yaml 0.4.0 specifies GET /reports/forecast and GET /internal/item-sales. content.yaml 0.5.0 adds POST /internal/event-drafts.
+- T253: intel.yaml 0.2.0 specifies POST /ai/drafts and POST /ai/drafts/{id}/accept. catalog.yaml 1.5.0 adds PUT /internal/products/{id}/description.
+- T244: procurement.yaml 0.2.0 specifies the supplier prices and the cost job. cost.snapshot_updated carries the name, the price and the VAT rate of the size, and a null cost without a recipe. New event recipe.updated from inventory. reports.yaml 0.4.0 specifies GET /reports/margins. inventory.yaml 0.8.0 adds GET /internal/recipes and GET /internal/stock-items.
+- T254: procurement.yaml 0.2.0 specifies the purchase orders. goods.received carries its lines as a list. notify.yaml 0.4.0 adds POST /internal/messages. The lines of the shopping list carry supplier_id.
+- T255: procurement.yaml 0.2.0 specifies the supplier invoices. inventory.yaml 0.8.0 specifies POST /stock/lookup-barcode and adds barcode to a stock item.
+- ops.yaml 0.2.0 adds GET /internal/feature-flags.
+
 ## 0.73.0
 
 ### Minor Changes

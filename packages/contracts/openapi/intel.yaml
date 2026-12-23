@@ -1,83 +1,270 @@
 paths:
   /ai/drafts:
     post:
-      summary: Draft description / translation / caption (owner approves)
+      summary: Draft a description, a translation, a caption or a prep note. Nothing changes until it is accepted
       operationId: postAiDrafts
       tags:
         - intel
       x-access: admin:catalog.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiDraftRequest"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: The draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiDraft"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such dish on the menu."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, or nothing_to_translate when the dish has no description."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "ai_daily_limit, the token limit of the day is reached."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "ai_unavailable, the provider did not answer. Write the text by hand."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /ai/drafts/{id}/accept:
     post:
-      summary: Accept a draft into the menu or post
+      summary: Accept a draft. A description or a translation is written to the menu
       operationId: postAiDraftsByIdAccept
       tags:
         - intel
       x-access: admin:catalog.manage
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiDraftAccept"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The accepted draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiDraft"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_accepted, or feature_disabled when the flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "catalog_unavailable, the menu was not changed and the draft can be accepted again."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /fixture-feeds:
+    get:
+      summary: The followed teams
+      operationId: getFixtureFeeds
+      tags:
+        - intel
+      x-access: admin:content.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FixtureFeeds"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     put:
-      summary: Teams to follow for agenda auto-events
+      summary: Replace the followed teams. Their matches become draft events of the agenda
       operationId: putFixtureFeeds
       tags:
         - intel
       x-access: admin:content.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FixtureFeeds"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FixtureFeeds"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /internal/jobs/weather-sync:
     post:
-      summary: Pull forecast for the venue
+      summary: Pull the weather forecast of the venue
+      description: "Needs a service token with the jobs.run scope. Served at the root of the service and not routed by the gateway. When the provider fails the answer says unavailable and the stored weather stays."
       operationId: postInternalJobsWeatherSync
       tags:
         - intel
       x-access: sys
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherSyncRun"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /internal/jobs/forecast:
     post:
-      summary: Nightly demand forecast
+      summary: Store the demand forecast of tomorrow and draft the matches of the followed teams
+      description: "Needs a service token with the jobs.run scope. Served at the root of the service and not routed by the gateway. Running it again replaces the forecast of the day."
       operationId: postInternalJobsForecast
       tags:
         - intel
       x-access: sys
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForecastRun"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "sales_unavailable, reports did not answer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    AiDraftKind:
+      type: string
+      enum: [description, translation, caption, prep_note]
+    AiDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [kind, product_id]
+      properties:
+        kind: { $ref: "#/components/schemas/AiDraftKind" }
+        product_id: { type: string, minLength: 1, maxLength: 36 }
+        locale: { type: string, enum: [gl, en, pt], description: Required for a translation and refused for the other kinds. }
+    AiDraftAccept:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 500, description: The draft as it is or as the owner edited it. }
+    AiDraft:
+      type: object
+      additionalProperties: false
+      required: [id, kind, product_id, product_name, locale, source_text, text, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/AiDraftKind" }
+        product_id: { type: string }
+        product_name: { type: string }
+        locale: { type: string, enum: [es, gl, en, pt] }
+        source_text: { type: [string, "null"] }
+        text: { type: string }
+        status: { type: string, enum: [draft, accepted] }
+        created_at: { type: string, format: date-time }
+    FixtureFeeds:
+      type: object
+      additionalProperties: false
+      required: [teams]
+      properties:
+        teams:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 2, maxLength: 60 }
+    WeatherSyncRun:
+      type: object
+      additionalProperties: false
+      required: [job, status, days]
+      properties:
+        job: { type: string, enum: [weather-sync] }
+        status: { type: string, enum: [ok, unavailable] }
+        days: { type: integer, description: Days stored. }
+    ForecastRun:
+      type: object
+      additionalProperties: false
+      required: [job, day, items, weather_used, matches, fixtures]
+      properties:
+        job: { type: string, enum: [forecast] }
+        day: { type: string, format: date }
+        items: { type: integer, description: Dishes on the prep list. }
+        weather_used: { type: boolean }
+        matches: { type: integer, description: Matches drafted in the agenda by this run. }
+        fixtures: { type: string, enum: [ok, unavailable] }
     Health:
       type: object
       required:
@@ -152,7 +339,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Intel API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the intel service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

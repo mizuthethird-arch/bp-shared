@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Reports API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the reports service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -257,36 +257,151 @@ paths:
           description: OK. Body not specified yet.
   /reports/margins:
     get:
-      summary: Margin per dish (escandallo)
+      summary: Margin of each dish of the menu
+      description: "Requires reports.view. Net price without VAT minus the cost of the recipe, with the units sold in the period. The worst margin first and the dishes without a cost at the end."
       operationId: getReportsMargins
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      parameters:
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Margins"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "from or to missing or not a date, or to before from (validation_error); more than 366 days (range_too_long)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /reports/forecast:
     get:
-      summary: Prep list for tomorrow
+      summary: Prep list of a day
+      description: "Requires reports.view. Without day it answers tomorrow in Madrid. generated_at is null when no forecast was made."
       operationId: getReportsForecast
       tags:
         - reports
       x-access: admin:reports.view
-      x-skeleton: true
+      parameters:
+        - name: day
+          in: query
+          required: false
+          description: The day to prepare.
+          schema:
+            type: string
+            format: date
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Forecast"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, day is not a date."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/item-sales:
+    get:
+      summary: Units sold of each dish by day
+      description: "Needs a service token with the sales.read scope. Served at the root of the service and not routed by the gateway."
+      operationId: getInternalItemSales
+      tags:
+        - reports
+      x-access: sys
+      parameters:
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemSales"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error or range_too_long."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    Margins:
+      type: object
+      additionalProperties: false
+      required: [from, to, items]
+      properties:
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        items: { type: array, items: { $ref: "#/components/schemas/DishMargin" } }
+    DishMargin:
+      type: object
+      additionalProperties: false
+      required: [variant_id, name, price_cents, net_price_cents, cost_cents, margin_cents, margin_bp, qty, total_margin_cents]
+      properties:
+        variant_id: { type: string }
+        name: { type: string }
+        price_cents: { type: integer, description: Price on the menu with VAT. }
+        net_price_cents: { type: integer }
+        cost_cents: { type: [integer, "null"], description: Null when the dish has no recipe or an ingredient has no price. }
+        margin_cents: { type: [integer, "null"] }
+        margin_bp: { type: [integer, "null"], description: Margin over the net price in hundredths of a percent. }
+        qty: { type: integer, description: Units sold in the period. }
+        total_margin_cents: { type: [integer, "null"] }
+    Forecast:
+      type: object
+      additionalProperties: false
+      required: [day, generated_at, weather, matches, items]
+      properties:
+        day: { type: string, format: date }
+        generated_at: { type: [string, "null"], format: date-time }
+        weather:
+          type: [object, "null"]
+          description: Null when the forecast was made without weather.
+          additionalProperties: false
+          required: [rain_probability, temp_min_c, temp_max_c]
+          properties:
+            rain_probability: { type: integer }
+            temp_min_c: { type: integer }
+            temp_max_c: { type: integer }
+        matches: { type: array, items: { type: string } }
+        items: { type: array, items: { $ref: "#/components/schemas/ProductSales" } }
+    ItemSales:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [day, variant_id, name, qty]
+            properties:
+              day: { type: string, format: date }
+              variant_id: { type: string }
+              name: { type: string }
+              qty: { type: integer }
     Health:
       type: object
       required:

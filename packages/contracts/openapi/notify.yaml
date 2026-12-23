@@ -135,8 +135,60 @@ paths:
       responses:
         "200":
           description: OK. Body not specified yet.
+  /internal/messages:
+    post:
+      summary: Send one message to a supplier by email or WhatsApp and wait for the provider
+      description: "Needs a service token with the messages.send scope. Served at the root of the service and not routed by the gateway. The body of the message is not kept."
+      operationId: postInternalMessages
+      tags:
+        - notify
+      x-access: sys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierMessage"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "send_failed, the provider refused the message or did not answer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    SupplierMessage:
+      type: object
+      additionalProperties: false
+      required: [channel, to, subject, text]
+      properties:
+        channel: { type: string, enum: [email, whatsapp] }
+        to: { type: string, minLength: 5, maxLength: 254, description: An email address or a phone number. }
+        subject: { type: string, minLength: 1, maxLength: 200 }
+        text: { type: string, minLength: 1, maxLength: 20000 }
+    MessageSent:
+      type: object
+      additionalProperties: false
+      required: [notification_id]
+      properties:
+        notification_id: { type: string, format: uuid }
     VapidKey:
       type: object
       additionalProperties: false
@@ -305,7 +357,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Notify API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the notify service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

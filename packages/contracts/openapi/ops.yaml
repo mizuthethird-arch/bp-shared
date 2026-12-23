@@ -341,8 +341,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+  /internal/feature-flags:
+    get:
+      summary: The flags of the venue for another service
+      description: "Needs a service token with the flags.read scope. Served at the root of the service and not routed by the gateway."
+      operationId: getInternalFeatureFlags
+      tags:
+        - ops
+      x-access: sys
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FeatureFlags"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    FeatureFlags:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/FeatureFlag" } }
     Health:
       type: object
       required:
@@ -591,7 +616,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Ops API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the ops service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
