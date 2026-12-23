@@ -726,15 +726,76 @@ paths:
           $ref: "#/components/responses/Forbidden"
   /price-rules:
     post:
-      summary: Create happy-hour rule
+      summary: Create a price by time, such as happy hour
       operationId: postPriceRules
       tags:
         - catalog
       x-access: admin:catalog.manage
-      x-skeleton: true
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceRuleWrite"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceRule"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /price-rules/{id}:
+    put:
+      summary: Replace a price rule, or pause it with is_active
+      operationId: putPriceRulesById
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceRuleWrite"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceRule"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /admin/price-rules:
+    get:
+      summary: Every price rule, the paused ones too
+      operationId: getAdminPriceRules
+      tags:
+        - catalog
+      x-access: admin:catalog.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminPriceRules"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -765,7 +826,7 @@ components:
             $ref: "#/components/schemas/MenuItem"
     MenuItem:
       type: object
-      required: [id, name, description, badge, photo_url, photo_thumb_url, variants, prices_cents, is_available, sold_out_reason, allergens, pairs_with, modifier_groups]
+      required: [id, name, description, badge, photo_url, photo_thumb_url, variants, prices_cents, is_available, sold_out_reason, allergens, allergens_confirmed, pairs_with, modifier_groups]
       properties:
         id: { type: string }
         name: { type: string, maxLength: 80 }
@@ -782,6 +843,10 @@ components:
               name: { type: string, maxLength: 40 }
               price_cents: { $ref: "#/components/schemas/Money" }
               vat_rate_bp: { $ref: "#/components/schemas/VatRate" }
+              offers:
+                type: array
+                description: The prices by time of the size. Empty without any.
+                items: { $ref: "#/components/schemas/PriceOffer" }
         badge: { type: [string, "null"] }
         prices_cents:
           type: array
@@ -792,6 +857,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MenuAllergen"
+        allergens_confirmed: { type: boolean, description: "False while nobody has confirmed the allergens. The list may then be incomplete." }
         pairs_with:
           type: array
           items: { type: string }
@@ -1405,7 +1471,7 @@ components:
                 items:
                   type: object
                   additionalProperties: false
-                  required: [id, variant_id, name, price_delta_cents, is_available, allergens]
+                  required: [id, variant_id, name, price_delta_cents, is_available, allergens, allergens_confirmed]
                   properties:
                     id: { type: string }
                     variant_id: { type: string, maxLength: 36 }
@@ -1416,6 +1482,92 @@ components:
                       type: array
                       items:
                         $ref: "#/components/schemas/MenuAllergen"
+                    allergens_confirmed: { type: boolean, description: "False while nobody has confirmed the allergens of the dish." }
+    PriceRuleWrite:
+      type: object
+      additionalProperties: false
+      required: [name, kind, value, scope, target_id, days, starts_at, ends_at, channels]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        kind: { type: string, enum: [percent, amount, fixed], description: "percent and amount take value off the price; fixed is the price itself." }
+        value: { type: integer, minimum: 1, maximum: 1000000, description: "A percentage up to 100 for percent, otherwise cents." }
+        scope: { type: string, enum: [all, category, product, variant] }
+        target_id: { type: [string, "null"], maxLength: 36, description: "The id of the category, dish or size. Null when scope is all." }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: ISO weekdays, 1 is Monday and 7 is Sunday.
+          items: { type: integer, minimum: 1, maximum: 7 }
+        starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, included." }
+        ends_at: { type: string, pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$', description: "Madrid time, later than starts_at and not included. 24:00 is the end of the day." }
+        channels:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items: { type: string, enum: [app, bar, table, phone] }
+        is_active: { type: boolean, default: true }
+    PriceRule:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind, value, scope, target_id, target_name, days, starts_at, ends_at, channels, is_active]
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        kind: { type: string, enum: [percent, amount, fixed], description: "percent and amount take value off the price; fixed is the price itself." }
+        value: { type: integer, minimum: 1, maximum: 1000000, description: "A percentage up to 100 for percent, otherwise cents." }
+        scope: { type: string, enum: [all, category, product, variant] }
+        target_id: { type: [string, "null"], maxLength: 36, description: "The id of the category, dish or size. Null when scope is all." }
+        target_name: { type: [string, "null"], description: "How the target is called now. Null when scope is all." }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: ISO weekdays, 1 is Monday and 7 is Sunday.
+          items: { type: integer, minimum: 1, maximum: 7 }
+        starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, included." }
+        ends_at: { type: string, pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$', description: "Madrid time, later than starts_at and not included. 24:00 is the end of the day." }
+        channels:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items: { type: string, enum: [app, bar, table, phone] }
+        is_active: { type: boolean }
+    AdminPriceRules:
+      type: object
+      additionalProperties: false
+      required: [price_rules]
+      properties:
+        price_rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceRule"
+    PriceOffer:
+      type: object
+      additionalProperties: false
+      description: The lower price of a size while a price rule runs. The lowest running offer is charged. Combos have none.
+      required: [price_cents, days, starts_at, ends_at, channels]
+      properties:
+        price_cents: { $ref: "#/components/schemas/Money" }
+        days:
+          type: array
+          minItems: 1
+          maxItems: 7
+          uniqueItems: true
+          description: ISO weekdays, 1 is Monday and 7 is Sunday.
+          items: { type: integer, minimum: 1, maximum: 7 }
+        starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, included." }
+        ends_at: { type: string, pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$', description: "Madrid time, later than starts_at and not included. 24:00 is the end of the day." }
+        channels:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items: { type: string, enum: [app, bar, table, phone] }
     AvailabilityUpdate:
       type: object
       properties:
@@ -1526,7 +1678,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 1.3.0
+  version: 1.4.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

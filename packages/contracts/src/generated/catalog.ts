@@ -418,8 +418,42 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create happy-hour rule */
+        /** Create a price by time, such as happy hour */
         post: operations["postPriceRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/price-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace a price rule, or pause it with is_active */
+        put: operations["putPriceRulesById"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/price-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every price rule, the paused ones too */
+        get: operations["getAdminPriceRules"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -453,12 +487,16 @@ export interface components {
                 name: string;
                 price_cents: components["schemas"]["Money"];
                 vat_rate_bp?: components["schemas"]["VatRate"];
+                /** @description The prices by time of the size. Empty without any. */
+                offers?: components["schemas"]["PriceOffer"][];
             }[];
             badge: string | null;
             prices_cents: components["schemas"]["Money"][];
             is_available: boolean;
             sold_out_reason: string | null;
             allergens: components["schemas"]["MenuAllergen"][];
+            /** @description False while nobody has confirmed the allergens. The list may then be incomplete. */
+            allergens_confirmed: boolean;
             pairs_with: string[];
             modifier_groups: components["schemas"]["ModifierGroup"][];
         };
@@ -830,8 +868,72 @@ export interface components {
                     price_delta_cents: number;
                     is_available: boolean;
                     allergens: components["schemas"]["MenuAllergen"][];
+                    /** @description False while nobody has confirmed the allergens of the dish. */
+                    allergens_confirmed: boolean;
                 }[];
             }[];
+        };
+        PriceRuleWrite: {
+            name: string;
+            /**
+             * @description percent and amount take value off the price; fixed is the price itself.
+             * @enum {string}
+             */
+            kind: "percent" | "amount" | "fixed";
+            /** @description A percentage up to 100 for percent, otherwise cents. */
+            value: number;
+            /** @enum {string} */
+            scope: "all" | "category" | "product" | "variant";
+            /** @description The id of the category, dish or size. Null when scope is all. */
+            target_id: string | null;
+            /** @description ISO weekdays, 1 is Monday and 7 is Sunday. */
+            days: number[];
+            /** @description Madrid time, included. */
+            starts_at: string;
+            /** @description Madrid time, later than starts_at and not included. 24:00 is the end of the day. */
+            ends_at: string;
+            channels: ("app" | "bar" | "table" | "phone")[];
+            /** @default true */
+            is_active: boolean;
+        };
+        PriceRule: {
+            id: string;
+            name: string;
+            /**
+             * @description percent and amount take value off the price; fixed is the price itself.
+             * @enum {string}
+             */
+            kind: "percent" | "amount" | "fixed";
+            /** @description A percentage up to 100 for percent, otherwise cents. */
+            value: number;
+            /** @enum {string} */
+            scope: "all" | "category" | "product" | "variant";
+            /** @description The id of the category, dish or size. Null when scope is all. */
+            target_id: string | null;
+            /** @description How the target is called now. Null when scope is all. */
+            target_name: string | null;
+            /** @description ISO weekdays, 1 is Monday and 7 is Sunday. */
+            days: number[];
+            /** @description Madrid time, included. */
+            starts_at: string;
+            /** @description Madrid time, later than starts_at and not included. 24:00 is the end of the day. */
+            ends_at: string;
+            channels: ("app" | "bar" | "table" | "phone")[];
+            is_active: boolean;
+        };
+        AdminPriceRules: {
+            price_rules: components["schemas"]["PriceRule"][];
+        };
+        /** @description The lower price of a size while a price rule runs. The lowest running offer is charged. Combos have none. */
+        PriceOffer: {
+            price_cents: components["schemas"]["Money"];
+            /** @description ISO weekdays, 1 is Monday and 7 is Sunday. */
+            days: number[];
+            /** @description Madrid time, included. */
+            starts_at: string;
+            /** @description Madrid time, later than starts_at and not included. 24:00 is the end of the day. */
+            ends_at: string;
+            channels: ("app" | "bar" | "table" | "phone")[];
         };
         AvailabilityUpdate: {
             is_available?: boolean;
@@ -1628,14 +1730,73 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PriceRuleWrite"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description OK. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PriceRule"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    putPriceRulesById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PriceRuleWrite"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceRule"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getAdminPriceRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPriceRules"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
