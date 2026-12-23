@@ -457,20 +457,113 @@ paths:
         "422":
           $ref: "#/components/responses/ValidationError"
   /social/posts:
-    post:
-      summary: Schedule Instagram post of plato del día
-      operationId: postSocialPosts
+    get:
+      summary: Instagram posts, newest first
+      operationId: getSocialPosts
       tags:
         - content
       x-access: admin:content.manage
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPostList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Schedule Instagram post of plato del día
+      description: Needs X-CSRF-Token.
+      operationId: postSocialPosts
+      tags:
+        - content
+      x-access: admin:content.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialPostInput"
+      responses:
+        "201":
+          description: The post, published at its time.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such image."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, a time in the past or a body that does not match."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /social/posts/{id}:
+    delete:
+      summary: Cancel a post that is not published yet
+      operationId: deleteSocialPostsById
+      tags:
+        - content
+      x-access: admin:content.manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: Cancelled.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, unknown or already published."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /social/posts/{id}/retry:
+    post:
+      summary: Try a failed post again now
+      operationId: postSocialPostsByIdRetry
+      tags:
+        - content
+      x-access: admin:content.manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: The post, scheduled for now.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SocialPost"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, unknown or not failed."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /events/{id}/rsvp:
     post:
       summary: RSVP to an event
@@ -523,6 +616,34 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   schemas:
+    SocialPostInput:
+      type: object
+      additionalProperties: false
+      required: [caption, image_id, scheduled_at]
+      properties:
+        caption: { type: string, minLength: 1, maxLength: 2200 }
+        image_id: { type: string, format: uuid }
+        scheduled_at: { type: string, format: date-time }
+    SocialPost:
+      type: object
+      additionalProperties: false
+      required: [id, provider, kind, caption, image_id, scheduled_at, published_at, status, last_error]
+      properties:
+        id: { type: string, format: uuid }
+        provider: { type: string, const: instagram }
+        kind: { type: string, const: daily_dish }
+        caption: { type: string }
+        image_id: { type: string, format: uuid }
+        scheduled_at: { type: string, format: date-time }
+        published_at: { type: [string, "null"], format: date-time }
+        status: { type: string, enum: [scheduled, published, failed] }
+        last_error: { type: [string, "null"] }
+    SocialPostList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/SocialPost" } }
     EventDraftInput:
       type: object
       additionalProperties: false
@@ -1036,7 +1157,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Content API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

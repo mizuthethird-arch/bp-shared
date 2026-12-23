@@ -2,20 +2,127 @@ paths:
   /webhooks/aggregators/{provider}:
     post:
       summary: Glovo / Uber Eats / Just Eat order ingest
+      description: "The provider signs the timestamp and the exact body with the integration key of the channel. A signature that is wrong or older than five minutes is refused. The same order sent twice is stored once."
       operationId: postWebhooksAggregatorsByProvider
       tags:
         - channels
       x-access: hook
-      x-skeleton: true
       parameters:
-        - name: provider
-          in: path
-          required: true
-          schema:
-            type: string
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [glovo, uber_eats, just_eat] } }
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Received"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "invalid_signature, also for an unknown channel or one that is not connected."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /channels:
+    get:
+      summary: The three delivery channels, connected or not
+      operationId: getChannels
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /channels/{id}:
+    put:
+      summary: Connect a delivery channel or change its settings
+      description: "The integration key is stored encrypted and never returned. Leave it out to keep the stored one. Needs X-CSRF-Token."
+      operationId: putChannelsById
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, enum: [glovo, uber_eats, just_eat] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelInput"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /channels/{id}/pause:
+    post:
+      summary: Stop or resume taking orders of a channel
+      operationId: postChannelsByIdPause
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, enum: [glovo, uber_eats, just_eat] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelPause"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Channel"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /channels/{id}/menu-sync:
     post:
       summary: Push menu & sold-out to an aggregator
@@ -23,16 +130,51 @@ paths:
       tags:
         - channels
       x-access: admin:integrations.manage
-      x-skeleton: true
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
+        - { name: id, in: path, required: true, schema: { type: string, enum: [glovo, uber_eats, just_eat] } }
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MenuSync"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "provider_unavailable or catalog_unavailable. The channel is marked with an error and tried again later."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /external-orders:
+    get:
+      summary: The latest orders of the delivery channels, newest first
+      operationId: getExternalOrders
+      tags:
+        - channels
+      x-access: admin:orders.view
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExternalOrderList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -44,61 +186,573 @@ paths:
       tags:
         - channels
       x-access: admin:integrations.manage
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /whatsapp/threads:
+    get:
+      summary: WhatsApp conversations with the order each one is linked to
+      operationId: getWhatsappThreads
+      tags:
+        - channels
+      x-access: admin:orders.view
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WhatsappThreadList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /whatsapp/threads/{id}/close:
+    post:
+      summary: Close a conversation until the customer writes again
+      operationId: postWhatsappThreadsByIdClose
+      tags:
+        - channels
+      x-access: admin:orders.view
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: OK.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /api-keys:
+    get:
+      summary: API keys without their secret
+      operationId: getApiKeys
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       summary: Create API key (scoped)
+      description: "The key is only in this answer; the service keeps its hash. Needs X-CSRF-Token."
       operationId: postApiKeys
       tags:
         - channels
       x-access: admin:integrations.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiKeyInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiKeyCreated"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /api-keys/{id}/revoke:
+    post:
+      summary: Revoke an API key for ever
+      operationId: postApiKeysByIdRevoke
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: OK.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /webhook-subscriptions:
+    get:
+      summary: Endpoints that receive events
+      operationId: getWebhookSubscriptions
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscriptionList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       summary: Subscribe a URL to events (order.*, menu.*)
+      description: "The signing secret is only in this answer. Every delivery carries X-BarPraza-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of t.body>. Needs X-CSRF-Token."
       operationId: postWebhookSubscriptions
       tags:
         - channels
       x-access: admin:integrations.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookSubscriptionInput"
       responses:
-        "200":
-          description: OK. Body not specified yet.
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscriptionCreated"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-  /public/orders:
-    get:
-      summary: Read orders for integrations
-      operationId: getPublicOrders
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "url_not_allowed, the address is not https on port 443 or is private."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /webhook-subscriptions/{id}:
+    patch:
+      summary: Pause or resume an endpoint
+      operationId: patchWebhookSubscriptionsById
       tags:
         - channels
       x-access: admin:integrations.manage
-      x-skeleton: true
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebhookSubscriptionPatch"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscription"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /webhook-subscriptions/{id}/rotate-secret:
+    post:
+      summary: Replace the signing secret of an endpoint
+      operationId: postWebhookSubscriptionsByIdRotateSecret
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookSubscriptionCreated"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /webhook-deliveries:
+    get:
+      summary: The latest deliveries, newest first
+      operationId: getWebhookDeliveries
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookDeliveryList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /webhook-deliveries/{id}/resend:
+    post:
+      summary: Send a delivery again
+      operationId: postWebhookDeliveriesByIdResend
+      tags:
+        - channels
+      x-access: admin:integrations.manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204":
+          description: OK.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /public/orders:
+    get:
+      summary: Read orders for integrations
+      description: "Needs an API key with the orders.read scope. Newest first, without personal data of the customers."
+      operationId: getPublicOrders
+      tags:
+        - channels
+      x-access: pub
+      parameters:
+        - { name: X-Api-Key, in: header, required: true, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicOrderPage"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "invalid_api_key, unknown, revoked or expired."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "forbidden, the key does not have the scope."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "rate_limited, with Retry-After. The limit is per key."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "unavailable, ordering did not answer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    Provider: { type: string, enum: [glovo, uber_eats, just_eat] }
+    Received:
+      type: object
+      additionalProperties: false
+      required: [received]
+      properties:
+        received: { type: boolean, const: true }
+    Channel:
+      type: object
+      additionalProperties: false
+      required: [id, status, accepting, store_id, commission_pct, markup_pct, menu_synced_at, last_error]
+      properties:
+        id: { $ref: "#/components/schemas/Provider" }
+        status: { type: string, enum: [disconnected, connected, error] }
+        accepting: { type: boolean, description: False while the channel is paused. }
+        store_id: { type: [string, "null"] }
+        commission_pct: { type: [number, "null"] }
+        markup_pct: { type: [number, "null"] }
+        menu_synced_at: { type: [string, "null"], format: date-time }
+        last_error: { type: [string, "null"], description: Why the last call to the provider failed. }
+    ChannelList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Channel" } }
+    ChannelInput:
+      type: object
+      additionalProperties: false
+      required: [store_id, commission_pct, markup_pct]
+      properties:
+        store_id: { type: string, minLength: 1, maxLength: 80, pattern: "^[A-Za-z0-9_-]+$" }
+        key: { type: string, minLength: 16, maxLength: 200, description: The integration key of the provider. Required the first time. }
+        commission_pct: { type: number, minimum: 0, maximum: 60 }
+        markup_pct: { type: number, minimum: 0, maximum: 100 }
+    ChannelPause:
+      type: object
+      additionalProperties: false
+      required: [paused]
+      properties:
+        paused: { type: boolean }
+    MenuSync:
+      type: object
+      additionalProperties: false
+      required: [sent, sold_out, skipped, synced_at]
+      properties:
+        sent: { type: integer, minimum: 0 }
+        sold_out: { type: integer, minimum: 0 }
+        skipped: { type: array, items: { type: string }, description: Names of the dishes the channel cannot sell because they need a choice. }
+        synced_at: { type: string, format: date-time }
+    ExternalOrder:
+      type: object
+      additionalProperties: false
+      required: [id, provider, external_order_id, order_id, order_number, total_cents, status, reason, received_at]
+      properties:
+        id: { type: string, format: uuid }
+        provider: { $ref: "#/components/schemas/Provider" }
+        external_order_id: { type: string }
+        order_id: { type: [string, "null"] }
+        order_number: { type: [string, "null"] }
+        total_cents: { $ref: "#/components/schemas/Money" }
+        status: { type: string, enum: [received, accepted, preparing, ready, collected, cancelled, rejected, failed], description: "received waits for the console; failed could not be created and needs a person." }
+        reason: { type: [string, "null"] }
+        received_at: { type: string, format: date-time }
+    ExternalOrderList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ExternalOrder" } }
+    Integration:
+      type: object
+      additionalProperties: false
+      required: [id, status, mode, detail]
+      properties:
+        id: { type: string, enum: [glovo, uber_eats, just_eat, whatsapp, sms, webhooks] }
+        status: { type: string, enum: [connected, error, disabled] }
+        mode: { type: string, enum: [mock, real] }
+        detail: { type: [string, "null"] }
+    IntegrationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Integration" } }
+    WhatsappThread:
+      type: object
+      additionalProperties: false
+      required: [id, phone_hint, last_message, last_message_at, order_id, order_number, status]
+      properties:
+        id: { type: string, format: uuid }
+        phone_hint: { type: string, pattern: "^[0-9]{2}$", description: The last two digits of the phone. }
+        last_message: { type: string }
+        last_message_at: { type: string, format: date-time }
+        order_id: { type: [string, "null"] }
+        order_number: { type: [string, "null"] }
+        status: { type: string, enum: [open, closed] }
+    WhatsappThreadList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/WhatsappThread" } }
+    ApiScope: { type: string, enum: [orders.read] }
+    ApiKeyInput:
+      type: object
+      additionalProperties: false
+      required: [name, scopes, expires_in_days]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        scopes: { type: array, minItems: 1, uniqueItems: true, items: { $ref: "#/components/schemas/ApiScope" } }
+        expires_in_days: { type: [integer, "null"], enum: [30, 90, 365, null] }
+    ApiKey:
+      type: object
+      additionalProperties: false
+      required: [id, name, prefix, scopes, created_at, expires_at, last_used_at, revoked_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        prefix: { type: string, pattern: "^bp_live_[0-9a-f]{8}$" }
+        scopes: { type: array, items: { $ref: "#/components/schemas/ApiScope" } }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: [string, "null"], format: date-time }
+        last_used_at: { type: [string, "null"], format: date-time }
+        revoked_at: { type: [string, "null"], format: date-time }
+    ApiKeyList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/ApiKey" } }
+    ApiKeyCreated:
+      type: object
+      additionalProperties: false
+      required: [api_key, secret]
+      properties:
+        api_key: { $ref: "#/components/schemas/ApiKey" }
+        secret: { type: string, description: The whole key. It is shown once. }
+    WebhookEvent: { type: string, enum: [order.*, menu.*] }
+    WebhookSubscriptionInput:
+      type: object
+      additionalProperties: false
+      required: [url, events]
+      properties:
+        url: { type: string, format: uri, maxLength: 500, pattern: "^https://" }
+        events: { type: array, minItems: 1, uniqueItems: true, items: { $ref: "#/components/schemas/WebhookEvent" } }
+    WebhookSubscriptionPatch:
+      type: object
+      additionalProperties: false
+      required: [active]
+      properties:
+        active: { type: boolean }
+    WebhookSubscription:
+      type: object
+      additionalProperties: false
+      required: [id, url, events, status, last_status_code, last_delivery_at, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        url: { type: string }
+        events: { type: array, items: { $ref: "#/components/schemas/WebhookEvent" } }
+        status: { type: string, enum: [active, failing, paused, disabled], description: disabled after repeated failures; a person can turn it on again. }
+        last_status_code: { type: [integer, "null"] }
+        last_delivery_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    WebhookSubscriptionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/WebhookSubscription" } }
+    WebhookSubscriptionCreated:
+      type: object
+      additionalProperties: false
+      required: [subscription, secret]
+      properties:
+        subscription: { $ref: "#/components/schemas/WebhookSubscription" }
+        secret: { type: string, pattern: "^whsec_", description: The signing secret. It is shown once. }
+    WebhookDelivery:
+      type: object
+      additionalProperties: false
+      required: [id, subscription_id, url, event_type, attempt, status, status_code, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        subscription_id: { type: string, format: uuid }
+        url: { type: string }
+        event_type: { type: string }
+        attempt: { type: integer, minimum: 0, maximum: 5 }
+        status: { type: string, enum: [pending, delivered, failed] }
+        status_code: { type: [integer, "null"] }
+        created_at: { type: string, format: date-time }
+    WebhookDeliveryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/WebhookDelivery" } }
+    PublicOrder:
+      type: object
+      additionalProperties: false
+      required: [id, number, channel, status, total_cents, placed_at, pickup_at, items]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        channel: { type: string }
+        status: { type: string }
+        total_cents: { $ref: "#/components/schemas/Money" }
+        placed_at: { type: string, format: date-time }
+        pickup_at: { type: [string, "null"], format: date-time }
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, qty, unit_price_cents]
+            properties:
+              name: { type: string }
+              qty: { type: integer, minimum: 1 }
+              unit_price_cents: { $ref: "#/components/schemas/Money" }
+    PublicOrderPage:
+      type: object
+      additionalProperties: false
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/PublicOrder" } }
+        next_cursor: { type: [string, "null"] }
     Health:
       type: object
       required:
@@ -173,7 +827,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Channels API
-  version: 0.1.0
+  version: 0.2.0
   description: "HTTP contract of the channels service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

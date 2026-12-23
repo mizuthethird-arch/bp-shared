@@ -124,33 +124,96 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
   /webhooks/whatsapp:
+    get:
+      summary: Answer the challenge WhatsApp sends when the webhook is set up
+      operationId: getWebhooksWhatsapp
+      tags:
+        - notify
+      x-access: hook
+      parameters:
+        - { name: hub.mode, in: query, required: true, schema: { type: string } }
+        - { name: hub.verify_token, in: query, required: true, schema: { type: string } }
+        - { name: hub.challenge, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The challenge as plain text.
+          content:
+            text/plain:
+              schema: { type: string }
+        "401":
+          description: "invalid_signature, another verify token."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     post:
       summary: WhatsApp Cloud API inbound messages & statuses
+      description: "X-Hub-Signature-256 signs the exact body. Messages and statuses older than a day are ignored, and a message id counts once."
       operationId: postWebhooksWhatsapp
       tags:
         - notify
       x-access: hook
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WhatsappWebhook"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Received.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Received"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "invalid_signature."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /webhooks/sms/{provider}:
     post:
       summary: SMS delivery receipts
+      description: "X-Twilio-Signature signs the address with its query and the fields of the form. The address names the notification; a receipt more than a day after it is refused, and a receipt never moves a notification back."
       operationId: postWebhooksSmsByProvider
       tags:
         - notify
       x-access: hook
-      x-skeleton: true
       parameters:
-        - name: provider
-          in: path
-          required: true
-          schema:
-            type: string
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [twilio] } }
+        - { name: n, in: query, required: true, schema: { type: string, format: uuid }, description: The notification the receipt is for. }
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/SmsReceipt"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Received.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Received"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "invalid_signature, also for another provider and for an unknown or old notification."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /internal/messages:
     post:
       summary: Send one message to a supplier by email or WhatsApp and wait for the provider
@@ -184,6 +247,49 @@ paths:
                 $ref: "#/components/schemas/Error"
         "502":
           description: "send_failed, the provider refused the message or did not answer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/review-messages:
+    post:
+      summary: Ask the customer of an order for a Google review by email
+      description: "Needs a service token with the messages.review scope. Sent only to a registered customer who gave the marketing consent. Served at the root of the service and not routed by the gateway."
+      operationId: postInternalReviewMessages
+      tags:
+        - notify
+      x-access: sys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewMessage"
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageSent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "no_consent, a guest, no address or no marketing consent."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "send_failed, the mail server refused the message or did not answer."
           content:
             application/json:
               schema:
@@ -258,6 +364,66 @@ components:
                 type: boolean
         quiet_hours:
           $ref: "#/components/schemas/QuietHours"
+    Received:
+      type: object
+      additionalProperties: false
+      required: [received]
+      properties:
+        received: { type: boolean, const: true }
+    WhatsappWebhook:
+      type: object
+      description: The notification of the WhatsApp Cloud API. Fields that are not listed are ignored.
+      required: [entry]
+      properties:
+        entry:
+          type: array
+          items:
+            type: object
+            required: [changes]
+            properties:
+              changes:
+                type: array
+                items:
+                  type: object
+                  required: [value]
+                  properties:
+                    value:
+                      type: object
+                      properties:
+                        messages:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, from, timestamp, type]
+                            properties:
+                              id: { type: string }
+                              from: { type: string }
+                              timestamp: { type: string }
+                              type: { type: string }
+                              text: { type: object, properties: { body: { type: string } } }
+                        statuses:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, status, timestamp]
+                            properties:
+                              id: { type: string }
+                              status: { type: string }
+                              timestamp: { type: string }
+    SmsReceipt:
+      type: object
+      required: [MessageSid, MessageStatus]
+      properties:
+        MessageSid: { type: string }
+        MessageStatus: { type: string, enum: [accepted, queued, sending, sent, delivered, undelivered, failed] }
+        ErrorCode: { type: string }
+    ReviewMessage:
+      type: object
+      additionalProperties: false
+      required: [order_id, review_url]
+      properties:
+        order_id: { type: string, format: uuid }
+        review_url: { type: string, format: uri, maxLength: 500, pattern: "^https?://" }
     SupplierMessage:
       type: object
       additionalProperties: false
@@ -432,7 +598,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Notify API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the notify service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

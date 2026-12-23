@@ -667,6 +667,20 @@ channels:
           type: topic
           durable: true
           vhost: /
+  whatsapp.message_received:
+    address: whatsapp.message_received
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      whatsapp.message_received:
+        $ref: "#/components/messages/whatsapp.message_received"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
   recipe.updated:
     address: recipe.updated
     description: Routing key on the topic exchange bp.events.
@@ -696,6 +710,41 @@ channels:
           durable: true
           vhost: /
 operations:
+  notifyPublishWhatsappMessageReceived:
+    action: send
+    channel:
+      $ref: "#/channels/whatsapp.message_received"
+    summary: notify publishes whatsapp.message_received through its outbox when a customer writes on WhatsApp.
+  channelsConsumeWhatsappMessageReceived:
+    action: receive
+    channel:
+      $ref: "#/channels/whatsapp.message_received"
+    summary: channels consumes whatsapp.message_received from its own queue and dedupes through its inbox.
+  channelsConsumeOrderCreated:
+    action: receive
+    channel:
+      $ref: "#/channels/order.created"
+    summary: channels consumes order.created from its own queue and dedupes through its inbox.
+  channelsConsumeOrderStatusChanged:
+    action: receive
+    channel:
+      $ref: "#/channels/order.status_changed"
+    summary: channels consumes order.status_changed from its own queue and dedupes through its inbox.
+  channelsConsumeOrderCancelled:
+    action: receive
+    channel:
+      $ref: "#/channels/order.cancelled"
+    summary: channels consumes order.cancelled from its own queue and dedupes through its inbox.
+  channelsConsumeOrderCollected:
+    action: receive
+    channel:
+      $ref: "#/channels/order.collected"
+    summary: channels consumes order.collected from its own queue and dedupes through its inbox.
+  channelsConsumeCustomerErasureRequested:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.erasure_requested"
+    summary: channels consumes customer.erasure_requested from its own queue and dedupes through its inbox.
   inventoryPublishRecipeUpdated:
     action: send
     channel:
@@ -3648,6 +3697,55 @@ components:
                     quantity_milli:
                       type: integer
                       minimum: 1
+    whatsapp.message_received:
+      name: whatsapp.message_received
+      summary: whatsapp.message_received, published by notify.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: whatsapp.message_received
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: notify
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - message_id
+              - phone
+              - text
+              - sent_at
+            properties:
+              message_id:
+                type: string
+                description: The id WhatsApp gave the message.
+              phone:
+                type: string
+                pattern: ^[0-9]{8,15}$
+                description: Digits with the country code.
+              text:
+                type: string
+                maxLength: 1000
+              sent_at:
+                type: string
+                format: date-time
     recipe.updated:
       name: recipe.updated
       summary: recipe.updated, published by inventory.

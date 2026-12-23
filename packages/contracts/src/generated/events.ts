@@ -767,6 +767,22 @@ export const goodsReceivedEvent = z.strictObject({
   data: goodsReceivedData,
 });
 
+export const whatsappMessageReceivedData = z.strictObject({
+  message_id: z.string(),
+  phone: z.string(),
+  text: z.string(),
+  sent_at: z.iso.datetime(),
+});
+
+export const whatsappMessageReceivedEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('whatsapp.message_received'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('notify'),
+  venue_id: z.string(),
+  data: whatsappMessageReceivedData,
+});
+
 export const recipeUpdatedData = z.strictObject({
   product_id: z.string(),
 });
@@ -852,6 +868,7 @@ export const eventDataSchemas = {
   'payment_method.removed': paymentMethodRemovedData,
   'cost.snapshot_updated': costSnapshotUpdatedData,
   'goods.received': goodsReceivedData,
+  'whatsapp.message_received': whatsappMessageReceivedData,
   'recipe.updated': recipeUpdatedData,
   'forecast.updated': forecastUpdatedData,
 };
@@ -904,6 +921,7 @@ export const eventSchemas = {
   'payment_method.removed': paymentMethodRemovedEvent,
   'cost.snapshot_updated': costSnapshotUpdatedEvent,
   'goods.received': goodsReceivedEvent,
+  'whatsapp.message_received': whatsappMessageReceivedEvent,
   'recipe.updated': recipeUpdatedEvent,
   'forecast.updated': forecastUpdatedEvent,
 };

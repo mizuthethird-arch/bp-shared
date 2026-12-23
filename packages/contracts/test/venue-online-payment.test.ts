@@ -15,6 +15,6 @@ describe("venue T225 online payment", () => {
 
   it("tells the public site whether checkout offers pay now", () => {
     expect(venue.components.schemas["PublicVenueStatus"]?.properties?.["online_payment_enabled"]?.type).toBe("boolean");
-    expect(venue.info.version).toBe("0.9.0");
+    expect(venue.info.version).toBe("0.10.0");
   });
 });

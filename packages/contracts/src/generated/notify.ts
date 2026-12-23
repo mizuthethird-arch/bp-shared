@@ -88,9 +88,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Answer the challenge WhatsApp sends when the webhook is set up */
+        get: operations["getWebhooksWhatsapp"];
         put?: never;
-        /** WhatsApp Cloud API inbound messages & statuses */
+        /**
+         * WhatsApp Cloud API inbound messages & statuses
+         * @description X-Hub-Signature-256 signs the exact body. Messages and statuses older than a day are ignored, and a message id counts once.
+         */
         post: operations["postWebhooksWhatsapp"];
         delete?: never;
         options?: never;
@@ -107,7 +111,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** SMS delivery receipts */
+        /**
+         * SMS delivery receipts
+         * @description X-Twilio-Signature signs the address with its query and the fields of the form. The address names the notification; a receipt more than a day after it is refused, and a receipt never moves a notification back.
+         */
         post: operations["postWebhooksSmsByProvider"];
         delete?: never;
         options?: never;
@@ -129,6 +136,26 @@ export interface paths {
          * @description Needs a service token with the messages.send scope. Served at the root of the service and not routed by the gateway. The body of the message is not kept.
          */
         post: operations["postInternalMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/review-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the customer of an order for a Google review by email
+         * @description Needs a service token with the messages.review scope. Sent only to a registered customer who gave the marketing consent. Served at the root of the service and not routed by the gateway.
+         */
+        post: operations["postInternalReviewMessages"];
         delete?: never;
         options?: never;
         head?: never;
@@ -158,6 +185,45 @@ export interface components {
                 enabled: boolean;
             }[];
             quiet_hours: components["schemas"]["QuietHours"];
+        };
+        Received: {
+            /** @constant */
+            received: true;
+        };
+        /** @description The notification of the WhatsApp Cloud API. Fields that are not listed are ignored. */
+        WhatsappWebhook: {
+            entry: {
+                changes: {
+                    value: {
+                        messages?: {
+                            id: string;
+                            from: string;
+                            timestamp: string;
+                            type: string;
+                            text?: {
+                                body?: string;
+                            };
+                        }[];
+                        statuses?: {
+                            id: string;
+                            status: string;
+                            timestamp: string;
+                        }[];
+                    };
+                }[];
+            }[];
+        };
+        SmsReceipt: {
+            MessageSid: string;
+            /** @enum {string} */
+            MessageStatus: "accepted" | "queued" | "sending" | "sent" | "delivered" | "undelivered" | "failed";
+            ErrorCode?: string;
+        };
+        ReviewMessage: {
+            /** Format: uuid */
+            order_id: string;
+            /** Format: uri */
+            review_url: string;
         };
         SupplierMessage: {
             /** @enum {string} */
@@ -419,6 +485,39 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getWebhooksWhatsapp: {
+        parameters: {
+            query: {
+                "hub.mode": string;
+                "hub.verify_token": string;
+                "hub.challenge": string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The challenge as plain text. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description invalid_signature, another verify token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     postWebhooksWhatsapp: {
         parameters: {
             query?: never;
@@ -426,34 +525,85 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhatsappWebhook"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Received. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Received"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_signature. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
     postWebhooksSmsByProvider: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description The notification the receipt is for. */
+                n: string;
+            };
             header?: never;
             path: {
-                provider: string;
+                provider: "twilio";
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["SmsReceipt"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description Received. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Received"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_signature, also for another provider and for an unknown or old notification. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
         };
     };
@@ -491,6 +641,59 @@ export interface operations {
                 };
             };
             /** @description send_failed, the provider refused the message or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalReviewMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewMessage"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSent"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description no_consent, a guest, no address or no marketing consent. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description send_failed, the mail server refused the message or did not answer. */
             502: {
                 headers: {
                     [name: string]: unknown;
