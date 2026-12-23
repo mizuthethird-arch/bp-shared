@@ -77,11 +77,11 @@ paths:
                 $ref: "#/components/schemas/Error"
   /alert-rules:
     get:
-      summary: Staff alert rules (sound, push)
+      summary: Staff alert rules (sound, push), which every console reads to know when to sound
       operationId: getAlertRules
       tags:
         - notify
-      x-access: admin:settings.manage
+      x-access: admin:orders.view
       responses:
         "200":
           description: The alert rules of the venue.
