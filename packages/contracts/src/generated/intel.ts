@@ -7,7 +7,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** The last 50 drafts, newest first */
+        get: operations["getAiDrafts"];
         put?: never;
         /** Draft a description, a translation, a caption or a prep note. Nothing changes until it is accepted */
         post: operations["postAiDrafts"];
@@ -28,6 +29,57 @@ export interface paths {
         put?: never;
         /** Accept a draft. A description or a translation is written to the menu */
         post: operations["postAiDraftsByIdAccept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/drafts/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject a draft. The menu does not change */
+        post: operations["postAiDraftsByIdReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The forecast of the week and the prep list of tomorrow with the stock of now */
+        get: operations["getForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/forecast/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the weather again and make the forecast again */
+        post: operations["postForecastRecalculate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -106,6 +158,18 @@ export interface components {
              * @enum {string}
              */
             locale?: "gl" | "en" | "pt";
+            tone?: components["schemas"]["AiDraftTone"];
+        };
+        /**
+         * @default friendly
+         * @enum {string}
+         */
+        AiDraftTone: "friendly" | "formal";
+        AiDraftReject: {
+            reason?: string;
+        };
+        AiDraftList: {
+            items: components["schemas"]["AiDraft"][];
         };
         AiDraftAccept: {
             /** @description The draft as it is or as the owner edited it. */
@@ -121,12 +185,76 @@ export interface components {
             locale: "es" | "gl" | "en" | "pt";
             source_text: string | null;
             text: string;
+            tone: components["schemas"]["AiDraftTone"];
             /** @enum {string} */
-            status: "draft" | "accepted";
+            status: "draft" | "accepted" | "rejected";
+            reject_reason: string | null;
+            /** @description Who accepted or rejected it. */
+            decided_by_name: string | null;
+            /** Format: date-time */
+            decided_at: string | null;
             /** Format: date-time */
             created_at: string;
         };
+        /**
+         * @description Null follows the teams in every competition.
+         * @enum {string|null}
+         */
+        Competition: "LaLiga EA Sports" | "LaLiga Hypermotion" | "Primera Federación" | null;
+        FixtureFeedsInput: {
+            teams: string[];
+            competition?: components["schemas"]["Competition"];
+            /** @default true */
+            draft_events: boolean;
+        };
+        DemandForecast: {
+            /**
+             * Format: date-time
+             * @description Null when no forecast was made for tomorrow.
+             */
+            generated_at: string | null;
+            /** @description Monday to Sunday of the week of tomorrow. Empty without a forecast. */
+            week: components["schemas"]["ForecastDay"][];
+            /**
+             * Format: date
+             * @description Tomorrow in Madrid.
+             */
+            day: string;
+            items: components["schemas"]["PrepItem"][];
+        };
+        ForecastDay: {
+            /** Format: date */
+            day: string;
+            /** @description Portions of every dish. */
+            qty: number;
+            weather: {
+                rain_probability: number;
+                temp_min_c: number;
+                temp_max_c: number;
+            } | null;
+            matches: string[];
+        };
+        PrepItem: {
+            variant_id: string;
+            name: string;
+            /** @description Expected portions. */
+            qty: number;
+            /** @description Portions of a busy day (90th percentile). */
+            high_qty: number;
+            /** @description Portions the stock is enough for. Null without a recipe, or when the stock cannot be read. */
+            stock_qty: number | null;
+            /** @description The ingredient that runs out first and how much more of it reaches high_qty. Null when there is enough. */
+            missing: {
+                name: string;
+                /** @enum {string} */
+                unit: "g" | "ml" | "unit";
+                quantity_milli: number;
+            } | null;
+        };
         FixtureFeeds: {
+            competition: components["schemas"]["Competition"];
+            /** @description True drafts each match in the agenda. */
+            draft_events: boolean;
             teams: string[];
         };
         WeatherSyncRun: {
@@ -202,6 +330,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAiDrafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiDraftList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     postAiDrafts: {
         parameters: {
             query?: never;
@@ -308,7 +458,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description already_accepted, or feature_disabled when the flag is off. */
+            /** @description already_accepted, already_rejected, or feature_disabled when the flag is off. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -327,6 +477,123 @@ export interface operations {
                 };
             };
             /** @description catalog_unavailable, the menu was not changed and the draft can be accepted again. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postAiDraftsByIdReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiDraftReject"];
+            };
+        };
+        responses: {
+            /** @description The rejected draft. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiDraft"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description already_accepted, already_rejected, or feature_disabled when the flag is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getForecast: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandForecast"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    postForecastRecalculate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandForecast"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description feature_disabled, the feature flag is off. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description sales_unavailable, reports did not answer. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -368,7 +635,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FixtureFeeds"];
+                "application/json": components["schemas"]["FixtureFeedsInput"];
             };
         };
         responses: {

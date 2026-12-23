@@ -155,6 +155,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/supplier-invoices/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject an invoice. No price changes */
+        post: operations["postSupplierInvoicesByIdReject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/jobs/cost-refresh": {
         parameters: {
             query?: never;
@@ -220,6 +237,11 @@ export interface components {
              * @enum {string}
              */
             channel: "email" | "whatsapp" | "manual";
+            /**
+             * Format: date
+             * @description The day the goods are expected.
+             */
+            delivery_date?: string;
         };
         PurchaseOrderReceipt: {
             lines: {
@@ -268,6 +290,11 @@ export interface components {
             sent_channel: "email" | "whatsapp" | "manual" | null;
             /** Format: date-time */
             sent_at: string | null;
+            /**
+             * Format: date
+             * @description The day the goods are expected, then the day of the last receipt.
+             */
+            delivery_date: string | null;
             /** @description The text the supplier gets. Copied by hand when sending fails. */
             message_text: string;
             created_by_name: string;
@@ -283,10 +310,12 @@ export interface components {
             content_type: "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
             /** @description Size of the file, at most 8 MB. */
             bytes: number;
+            file_name?: string;
         };
         SupplierInvoiceUpload: {
             /** Format: uuid */
             id: string;
+            /** @description Path on the same host as the panel. */
             upload_url: string;
             /** Format: date-time */
             expires_at: string;
@@ -311,9 +340,23 @@ export interface components {
             /** Format: date */
             issue_date: string;
             total_cents: number;
+            /**
+             * Format: uuid
+             * @description The order these goods came from.
+             */
+            purchase_order_id?: string | null;
             lines: components["schemas"]["SupplierInvoiceLineInput"][];
         };
+        /** @description How sure the reading is. Null when it is not known. */
+        Confidence: number | null;
+        SupplierInvoiceConfidence: {
+            supplier_name: components["schemas"]["Confidence"];
+            invoice_number: components["schemas"]["Confidence"];
+            issue_date: components["schemas"]["Confidence"];
+            total_cents: components["schemas"]["Confidence"];
+        };
         SupplierInvoiceLine: {
+            confidence: components["schemas"]["Confidence"];
             /** Format: uuid */
             id: string;
             description: string;
@@ -327,7 +370,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            status: "draft" | "confirmed";
+            status: "draft" | "confirmed" | "rejected";
             /** @enum {string} */
             ocr: "pending" | "done" | "failed";
             supplier_name: string | null;
@@ -335,7 +378,12 @@ export interface components {
             /** Format: date */
             issue_date: string | null;
             total_cents: number | null;
-            /** @description Signed link to the file for 10 minutes. Null before it is read and in the list. */
+            confidence: components["schemas"]["SupplierInvoiceConfidence"];
+            /** Format: uuid */
+            purchase_order_id: string | null;
+            file_name: string | null;
+            content_type: string;
+            /** @description Signed path to the file for 10 minutes on the same host as the panel. Null before it is read and in the list. */
             file_url: string | null;
             created_by_name: string;
             /** Format: date-time */
@@ -830,7 +878,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description already_confirmed, or feature_disabled when the flag is off. */
+            /** @description already_confirmed, already_rejected, or feature_disabled when the flag is off. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -885,7 +933,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description already_confirmed, not_read, or feature_disabled when the flag is off. */
+            /** @description already_confirmed, already_rejected, not_read, or feature_disabled when the flag is off. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -894,7 +942,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description validation_error, or unknown_item. */
+            /** @description validation_error, unknown_item, or unknown_order when the linked order does not exist. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -905,6 +953,48 @@ export interface operations {
             };
             /** @description inventory_unavailable. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postSupplierInvoicesByIdReject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierInvoice"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description already_confirmed, already_rejected, or feature_disabled when the flag is off. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

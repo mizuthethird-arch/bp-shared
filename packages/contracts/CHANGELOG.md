@@ -1,5 +1,14 @@
 # @barpraza/contracts
 
+## 0.77.0
+
+### Minor Changes
+
+- T252: intel.yaml 0.3.0 specifies GET /forecast (the week, the busy-day portions, the stock of each dish and the ingredient that runs out first) and POST /forecast/recalculate. The followed teams take a competition and a switch for the agenda drafts. inventory.yaml 0.9.0 adds on_hand_milli and tracking to GET /internal/stock-items.
+- T253: intel.yaml adds GET /ai/drafts and POST /ai/drafts/{id}/reject. A draft carries its tone, who decided and when.
+- T254, T255: procurement.yaml 0.3.0 adds delivery_date to the orders, and to the invoices the confidence of each field, the file name and type, the linked order and POST /supplier-invoices/{id}/reject. upload_url and file_url are paths on the host of the panel.
+- T244: inventory.yaml adds portions to the stock items: how much each dish takes.
+
 ## 0.75.0
 
 ### Minor Changes

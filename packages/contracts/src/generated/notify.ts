@@ -67,7 +67,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Staff alert rules (sound, push) */
+        /** Staff alert rules (sound, push), which every console reads to know when to sound */
         get: operations["getAlertRules"];
         /**
          * Edit staff alert rules

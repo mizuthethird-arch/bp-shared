@@ -77,6 +77,7 @@ describe('inventory T140 stock items and suppliers', () => {
       'supplier_id',
       'barcode',
       'used_in',
+      'portions',
       'archived_at',
       'updated_at',
     ]);
@@ -147,7 +148,7 @@ describe('inventory T143 recipes', () => {
 
 describe('inventory T144 shopping list', () => {
   it('raises the inventory contract to 0.7.0', () => {
-    expect(inventory.info.version).toBe('0.8.0');
+    expect(inventory.info.version).toBe('0.9.0');
   });
 
   it('reads and ticks the list with stock.adjust and shares it with stock.manage', () => {

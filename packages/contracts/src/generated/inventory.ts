@@ -361,6 +361,10 @@ export interface components {
                 id: string;
                 name: string;
                 unit: components["schemas"]["StockUnit"];
+                /** @description Can go below zero. */
+                on_hand_milli: number;
+                /** @description False for items that are never deducted or counted. */
+                tracking: boolean;
                 supplier: {
                     /** Format: uuid */
                     id: string;
@@ -525,6 +529,11 @@ export interface components {
             barcode: string | null;
             /** @description Names of the dishes whose recipe uses this item. */
             used_in: string[];
+            /** @description How much of this item each size of a dish takes. */
+            portions: {
+                dish: string;
+                quantities_milli: number[];
+            }[];
             /** Format: date-time */
             archived_at: string | null;
             /** Format: date-time */
