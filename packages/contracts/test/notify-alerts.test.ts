@@ -27,10 +27,10 @@ const notify = loadYaml("openapi/notify.yaml") as unknown as Spec;
 const asyncapi = loadYaml("asyncapi.yaml") as unknown as AsyncApi;
 
 describe("notify T214 alert rules", () => {
-  it("getAlertRules answers the AlertRules list to staff with settings.manage", () => {
+  it("getAlertRules answers the AlertRules list to staff with orders.view", () => {
     const operation = notify.paths["/alert-rules"]?.["get"];
     expect(operation?.["x-skeleton"]).toBeUndefined();
-    expect(operation?.["x-access"]).toBe("admin:settings.manage");
+    expect(operation?.["x-access"]).toBe("admin:orders.view");
     expect(
       operation?.responses["200"]?.content?.["application/json"]?.schema,
     ).toEqual({ $ref: "#/components/schemas/AlertRules" });

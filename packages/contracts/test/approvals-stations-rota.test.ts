@@ -43,7 +43,7 @@ describe('the routes of approvals, second factors, alerts, stations, rota and ti
     ['ops', 'post', '/approvals', take, '201', 'ApprovalRequested'],
     ['ops', 'post', '/approvals/{id}/decide', take, '200', 'Approval'],
     ['payments', 'post', '/internal/orders/{id}/comps', 'sys', '201', 'Comp'],
-    ['notify', 'get', '/alert-rules', 'admin:settings.manage', '200', 'AlertRules'],
+    ['notify', 'get', '/alert-rules', 'admin:orders.view', '200', 'AlertRules'],
     ['notify', 'put', '/alert-rules', 'admin:settings.manage', '200', 'AlertRules'],
     ['hardware', 'get', '/stations', view, '200', 'Stations'],
     ['hardware', 'put', '/stations', 'admin:hardware.manage', '200', 'Stations'],
