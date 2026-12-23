@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.12.1
+
+### Patch Changes
+
+- Stopping a consumer waits for the messages it is still handling. Before, the channel closed under them, and the failed acknowledgement ended the process with an unhandled error.
+
 ## 0.12.0
 
 ### Minor Changes
