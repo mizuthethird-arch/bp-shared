@@ -153,15 +153,20 @@ async function declareTopology(settings: ConsumerSettings, channel: ConfirmChann
 export async function consume(settings: ConsumerSettings): Promise<Consumer> {
   let stopped = false;
   let current: ConfirmChannel | undefined;
+  let consumerTag = '';
+  const handling = new Set<Promise<void>>();
 
   async function subscribe(): Promise<ConfirmChannel> {
     const channel = await settings.broker.confirmChannel();
     await declareTopology(settings, channel);
     for (const pattern of settings.bindings) await channel.bindQueue(settings.queue, EXCHANGE, pattern);
     await channel.prefetch(10);
-    await channel.consume(settings.queue, (raw) => {
-      if (raw !== null) void handleMessage(settings, channel, raw);
+    const consumer = await channel.consume(settings.queue, (raw) => {
+      if (raw === null) return;
+      const work = handleMessage(settings, channel, raw).finally(() => handling.delete(work));
+      handling.add(work);
     });
+    consumerTag = consumer.consumerTag;
     return channel;
   }
 
@@ -189,8 +194,11 @@ export async function consume(settings: ConsumerSettings): Promise<Consumer> {
   });
 
   return {
+    /** Takes no new messages and lets the ones in progress finish before it closes the channel. */
     async stop() {
       stopped = true;
+      await current?.cancel(consumerTag).catch(() => undefined);
+      await Promise.allSettled(handling);
       await current?.close().catch(() => undefined);
       await loop;
     },
