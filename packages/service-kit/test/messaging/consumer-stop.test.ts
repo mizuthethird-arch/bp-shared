@@ -71,8 +71,10 @@ async function start(handler: ConsumerSettings['handler']) {
 describe('stopping a consumer', () => {
   it('takes no new messages and acknowledges the one in progress before it closes', async () => {
     let finish = () => {};
-    const { consumer, calls, deliver } = await start(() => new Promise<void>((resolve) => (finish = resolve)));
+    const handler = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { consumer, calls, deliver } = await start(handler);
     deliver(message());
+    await vi.waitFor(() => expect(handler).toHaveBeenCalled());
     const stopping = consumer.stop();
     await vi.waitFor(() => expect(calls).toEqual(['cancel tag-1']));
     finish();
