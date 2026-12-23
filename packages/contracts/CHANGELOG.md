@@ -1,5 +1,15 @@
 # @barpraza/contracts
 
+## 0.78.0
+
+### Minor Changes
+
+- T243, T257: notify.yaml 0.6.0 specifies the webhooks of WhatsApp and of the SMS receipts. New event whatsapp.message_received from notify to channels. channels.yaml 0.2.0 adds the WhatsApp conversations.
+- T250: channels.yaml 0.2.0 specifies the delivery channels, their orders, the menu sync and the health of the integrations. ordering.yaml 0.15.0 adds POST /internal/channel-orders (scope orders.create).
+- T251: channels.yaml 0.2.0 specifies the API keys, GET /public/orders and the outgoing webhooks. ordering.yaml 0.15.0 adds GET /internal/orders (scope orders.read).
+- T241: venue.yaml 0.10.0 specifies the sync with the Google Business Profile.
+- T258: growth.yaml 0.6.0 specifies POST /review-requests/send for staff with growth.manage and adds review_request to a rating. notify.yaml 0.6.0 adds POST /internal/review-messages (scope messages.review). content.yaml 0.6.0 specifies the Instagram posts.
+
 ## 0.77.0
 
 ### Minor Changes

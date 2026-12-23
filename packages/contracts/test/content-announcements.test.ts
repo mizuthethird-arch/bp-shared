@@ -67,6 +67,6 @@ describe("content T216 announcements", () => {
   });
 
   it("raises the content contract to 0.4.0", () => {
-    expect(content.info.version).toBe("0.5.0");
+    expect(content.info.version).toBe("0.6.0");
   });
 });

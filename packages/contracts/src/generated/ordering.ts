@@ -424,6 +424,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The orders of the venue, newest first, without personal data
+         * @description For a service token with the orders.read scope only. Demo orders are left out.
+         */
+        get: operations["getInternalOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/channel-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Place an order that a delivery channel already charged
+         * @description For a service token with the orders.create scope only. The order takes no pickup slot, keeps the prices of the channel and is already paid. The same Idempotency-Key answers the same order.
+         */
+        post: operations["postInternalChannelOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/internal/orders/history": {
         parameters: {
             query?: never;
@@ -511,6 +551,43 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        InternalOrderPage: {
+            items: {
+                /** Format: uuid */
+                id: string;
+                number: string;
+                channel: string;
+                status: string;
+                total_cents: number;
+                /** Format: date-time */
+                placed_at: string;
+                /** Format: date-time */
+                pickup_at: string | null;
+                items: {
+                    name: string;
+                    qty: number;
+                    unit_price_cents: number;
+                }[];
+            }[];
+            next_cursor: string | null;
+        };
+        ChannelOrder: {
+            /** @enum {string} */
+            channel: "glovo" | "uber_eats" | "just_eat";
+            customer_name: string;
+            notes?: string;
+            items: {
+                variant_id: string;
+                qty: number;
+                unit_price_cents: number;
+                note?: string;
+            }[];
+        };
+        ChannelOrderPlaced: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+        };
         DisplayReady: {
             preparing: string[];
             ready: string[];
@@ -1934,6 +2011,111 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    getInternalOrders: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of orders. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InternalOrderPage"];
+                };
+            };
+            /** @description validation_error, an unknown cursor or a limit out of range. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without orders.read. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postInternalChannelOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChannelOrder"];
+            };
+        };
+        responses: {
+            /** @description The order placed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelOrderPlaced"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without orders.create. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description product_unavailable, modifiers_required or not_accepting_orders. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getInternalOrdersHistory: {

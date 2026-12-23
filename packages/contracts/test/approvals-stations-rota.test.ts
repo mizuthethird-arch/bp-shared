@@ -120,14 +120,14 @@ describe('the routes of approvals, second factors, alerts, stations, rota and ti
     expect(new RegExp(String(pattern)).test(value)).toBe(isValid);
   });
 
-  it('releases contracts 0.77.0 with every changed contract one minor version up', () => {
+  it('releases contracts 0.78.0 with every changed contract one minor version up', () => {
     const pkg = JSON.parse(readFileSync(join(contractsDir, 'package.json'), 'utf8')) as { version: string };
-    expect(pkg.version).toBe('0.77.0');
+    expect(pkg.version).toBe('0.78.0');
     expect(
       ['identity', 'ops', 'ordering', 'payments', 'notify', 'hardware', 'staffing', 'growth'].map(
         (service) => load(service).info.version,
       ),
-    ).toEqual(['0.6.0', '0.3.0', '0.14.0', '0.9.0', '0.5.0', '0.4.0', '0.3.0', '0.5.0']);
+    ).toEqual(['0.6.0', '0.3.0', '0.15.0', '0.9.0', '0.6.0', '0.4.0', '0.3.0', '0.6.0']);
   });
 });
 

@@ -309,18 +309,63 @@ paths:
   /review-requests/send:
     post:
       summary: Send review request after good rating
+      description: "Ratings of 5 ask on their own. Staff ask by hand for a 4 or 5, or again after a failure. Once per customer every 90 days, and only with the marketing consent. Needs X-CSRF-Token."
       operationId: postReviewRequestsSend
       tags:
         - growth
-      x-access: sys
-      x-skeleton: true
+      x-access: admin:growth.manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewRequestInput"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The request after the try.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewRequest"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found, no such rating."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "feature_disabled, rating_too_low, no_consent (a guest or no marketing consent) or already_requested (in the last 90 days)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    ReviewRequestInput:
+      type: object
+      additionalProperties: false
+      required: [feedback_id]
+      properties:
+        feedback_id: { type: string, format: uuid }
+    ReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [feedback_id, status, sent_at]
+      properties:
+        feedback_id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/ReviewRequestStatus" }
+        sent_at: { type: [string, "null"], format: date-time }
+    ReviewRequestStatus: { type: string, enum: [pending, sent, no_consent, failed] }
     PromotionList:
       type: object
       additionalProperties: false
@@ -564,6 +609,11 @@ components:
         created_at:
           type: string
           format: date-time
+        review_request:
+          oneOf:
+            - $ref: "#/components/schemas/ReviewRequestStatus"
+            - type: "null"
+          description: The Google review asked after this rating. Only in GET /feedback; null when nobody asked.
     FeedbackPage:
       type: object
       additionalProperties: false
@@ -654,7 +704,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Growth API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the growth service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

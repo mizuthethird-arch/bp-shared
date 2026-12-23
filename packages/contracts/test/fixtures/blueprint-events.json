@@ -611,5 +611,18 @@
    "matches",
    "items"
   ]
+ },
+ {
+  "name": "whatsapp.message_received",
+  "producer": "notify",
+  "consumers": [
+   "channels"
+  ],
+  "payloadKeys": [
+   "message_id",
+   "phone",
+   "text",
+   "sent_at"
+  ]
  }
 ]

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Venue API
-  version: 0.9.0
+  version: 0.10.0
   description: "HTTP contract of the venue service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -674,23 +674,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /integrations/google-business/sync:
-    post:
-      summary: Push hours & closures to Google Business Profile
-      operationId: postIntegrationsGoogleBusinessSync
+  /integrations/google-business:
+    get:
+      summary: State of the hours in the Google Business Profile
+      operationId: getIntegrationsGoogleBusiness
       tags:
         - venue
       x-access: admin:integrations.manage
-      x-skeleton: true
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleListing"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /integrations/google-business/sync:
+    post:
+      summary: Push hours & closures to Google Business Profile
+      description: "Sends them now. When Google refuses or asks to wait, the answer is pending and the service tries again later. Needs X-CSRF-Token."
+      operationId: postIntegrationsGoogleBusinessSync
+      tags:
+        - venue
+      x-access: admin:integrations.manage
+      responses:
+        "200":
+          description: The state after the try.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleListing"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    GoogleListing:
+      type: object
+      additionalProperties: false
+      required: [status, last_synced_at, last_error]
+      properties:
+        status: { type: string, enum: [never, synced, pending, disabled], description: "pending waits for the next try; disabled when the feature flag is off." }
+        last_synced_at: { type: [string, "null"], format: date-time }
+        last_error: { type: [string, "null"] }
     Shift:
       type: object
       additionalProperties: false

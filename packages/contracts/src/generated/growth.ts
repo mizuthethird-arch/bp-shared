@@ -170,7 +170,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Send review request after good rating */
+        /**
+         * Send review request after good rating
+         * @description Ratings of 5 ask on their own. Staff ask by hand for a 4 or 5, or again after a failure. Once per customer every 90 days, and only with the marketing consent. Needs X-CSRF-Token.
+         */
         post: operations["postReviewRequestsSend"];
         delete?: never;
         options?: never;
@@ -182,6 +185,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ReviewRequestInput: {
+            /** Format: uuid */
+            feedback_id: string;
+        };
+        ReviewRequest: {
+            /** Format: uuid */
+            feedback_id: string;
+            status: components["schemas"]["ReviewRequestStatus"];
+            /** Format: date-time */
+            sent_at: string | null;
+        };
+        /** @enum {string} */
+        ReviewRequestStatus: "pending" | "sent" | "no_consent" | "failed";
         PromotionList: {
             items: components["schemas"]["Promotion"][];
         };
@@ -260,6 +276,8 @@ export interface components {
             comment: string | null;
             /** Format: date-time */
             created_at: string;
+            /** @description The Google review asked after this rating. Only in GET /feedback; null when nobody asked. */
+            review_request?: components["schemas"]["ReviewRequestStatus"] | null;
         };
         FeedbackPage: {
             items: components["schemas"]["Feedback"][];
@@ -693,16 +711,50 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequestInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The request after the try. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ReviewRequest"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found, no such rating. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description feature_disabled, rating_too_low, no_consent (a guest or no marketing consent) or already_requested (in the last 90 days). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
 }
