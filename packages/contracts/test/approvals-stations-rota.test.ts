@@ -120,9 +120,9 @@ describe('the routes of approvals, second factors, alerts, stations, rota and ti
     expect(new RegExp(String(pattern)).test(value)).toBe(isValid);
   });
 
-  it('releases contracts 0.75.0 with every changed contract one minor version up', () => {
+  it('releases contracts 0.77.0 with every changed contract one minor version up', () => {
     const pkg = JSON.parse(readFileSync(join(contractsDir, 'package.json'), 'utf8')) as { version: string };
-    expect(pkg.version).toBe('0.75.0');
+    expect(pkg.version).toBe('0.77.0');
     expect(
       ['identity', 'ops', 'ordering', 'payments', 'notify', 'hardware', 'staffing', 'growth'].map(
         (service) => load(service).info.version,
