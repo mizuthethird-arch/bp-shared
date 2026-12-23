@@ -69,7 +69,10 @@ export interface paths {
         };
         /** Staff alert rules (sound, push) */
         get: operations["getAlertRules"];
-        /** Edit staff alert rules */
+        /**
+         * Edit staff alert rules
+         * @description Changes the rules it names; the others stay. The roles of a rule cannot change. Needs X-CSRF-Token.
+         */
         put: operations["putAlertRules"];
         post?: never;
         delete?: never;
@@ -136,6 +139,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description Hours in Europe/Madrid without push. It may cross midnight. null for none. */
+        QuietHours: {
+            from: string;
+            to: string;
+        } | null;
+        AlertRules: {
+            rules: components["schemas"]["AlertRule"][];
+            quiet_hours: components["schemas"]["QuietHours"];
+        };
+        AlertRulesInput: {
+            rules: {
+                /** @enum {string} */
+                event: "order.created" | "order.late" | "stock.low" | "print.failed" | "customer.erasure_requested";
+                /** @enum {string} */
+                channel: "sound" | "push";
+                threshold_min: number;
+                enabled: boolean;
+            }[];
+            quiet_hours: components["schemas"]["QuietHours"];
+        };
         SupplierMessage: {
             /** @enum {string} */
             channel: "email" | "whatsapp";
@@ -186,16 +209,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            event: "order.created" | "order.late" | "stock.low";
+            event: "order.created" | "order.late" | "stock.low" | "print.failed" | "customer.erasure_requested";
             /** @enum {string} */
             channel: "sound" | "push";
             /** @description Minutes an order may stay new before order.late fires. 0 for the other events. */
             threshold_min: number;
             roles: string[];
             enabled: boolean;
-        };
-        AlertRules: {
-            rules: components["schemas"]["AlertRule"][];
         };
         Health: {
             /** @enum {string} */
@@ -371,14 +391,29 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertRulesInput"];
+            };
+        };
         responses: {
-            /** @description OK. Body not specified yet. */
+            /** @description The rules after the change. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AlertRules"];
+                };
+            };
+            /** @description validation_error: an unknown event or channel, the same rule twice, order.late under 1 minute or a threshold on another event. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

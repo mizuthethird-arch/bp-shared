@@ -637,6 +637,87 @@ paths:
       responses:
         "200":
           description: OK. Body not specified yet.
+  /internal/orders/{id}/comps:
+    post:
+      summary: Comp an order after an approval
+      description: For a service token with the payments.comp scope only. staff_id is the person who approved.
+      operationId: postInternalOrdersByIdComps
+      tags:
+        - payments
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - venue_id
+                - staff_id
+                - staff_name
+                - comp
+              properties:
+                venue_id:
+                  type: string
+                  format: uuid
+                staff_id:
+                  type: string
+                  maxLength: 36
+                staff_name:
+                  type: string
+                  maxLength: 120
+                comp:
+                  $ref: "#/components/schemas/CompInput"
+      responses:
+        "201":
+          description: Recorded. The same Idempotency-Key and body answer the same comp again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comp"
+        "400":
+          description: validation_error or bad_request (no Idempotency-Key).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: No valid service token.
+        "403":
+          description: A token without the scope.
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: split_open.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: validation_error or idempotency_key_reused.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: order_total_unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
     Health:
@@ -1607,7 +1688,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.8.0
+  version: 0.9.0
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

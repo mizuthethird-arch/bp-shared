@@ -62,9 +62,9 @@ const expectExactFields = (schema: Schema | undefined, fields: string[]) => {
 };
 
 describe('T232 contract versions', () => {
-  it('releases contracts 0.74.0 with the version of hardware', () => {
-    expect(pkg.version).toBe('0.74.0');
-    expect(hardware.info.version).toBe('0.3.0');
+  it('releases contracts 0.75.0 with the version of hardware', () => {
+    expect(pkg.version).toBe('0.75.0');
+    expect(hardware.info.version).toBe('0.4.0');
   });
 });
 
@@ -87,13 +87,6 @@ describe('T232 every route', () => {
     ['ack', ack],
   ])('%s takes the id from the path', (_name, operation) => {
     expect(operation?.parameters).toContainEqual(expect.objectContaining({ name: 'id', in: 'path', required: true }));
-  });
-
-  it.each([
-    ['PUT /stations', hardware.paths['/stations']?.put],
-    ['GET /stations/{id}/queue', hardware.paths['/stations/{id}/queue']?.get],
-  ])('%s stays a skeleton', (_name, operation) => {
-    expect(operation?.['x-skeleton']).toBe(true);
   });
 });
 

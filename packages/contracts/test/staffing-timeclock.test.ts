@@ -66,8 +66,8 @@ const sorted = (names?: string[]) => [...(names ?? [])].sort();
 
 describe('T230 contract versions', () => {
   it('moves staffing and identity one minor version', () => {
-    expect(staffing.info.version).toBe('0.2.0');
-    expect(identity.info.version).toBe('0.5.0');
+    expect(staffing.info.version).toBe('0.3.0');
+    expect(identity.info.version).toBe('0.6.0');
   });
 });
 
@@ -90,14 +90,6 @@ describe('T230 every route', () => {
     ['pin check', pinCheck],
   ])('%s takes the id from the path', (_name, operation) => {
     expect(parameterOf(operation, 'id')).toMatchObject({ in: 'path', required: true });
-  });
-
-  it.each([
-    ['PUT /rota', staffing.paths['/rota']?.put],
-    ['GET /me/rota', staffing.paths['/me/rota']?.get],
-    ['POST /tips/pools/{id}/close', staffing.paths['/tips/pools/{id}/close']?.post],
-  ])('%s stays a skeleton', (_name, operation) => {
-    expect(operation?.['x-skeleton']).toBe(true);
   });
 });
 

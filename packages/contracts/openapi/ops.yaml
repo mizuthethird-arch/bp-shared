@@ -234,42 +234,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
-  /approvals:
-    post:
-      summary: Request owner approval (cancel / comp)
-      operationId: postApprovals
-      tags:
-        - ops
-      x-access: admin:orders.take
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-  /approvals/{id}/decide:
-    post:
-      summary: Approve / reject with owner PIN
-      operationId: postApprovalsByIdDecide
-      tags:
-        - ops
-      x-access: admin:orders.cancel
-      x-skeleton: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
   /internal/jobs/close-business-day:
     post:
       summary: "Nightly: close a Madrid business day once and publish business_day.closed"
@@ -360,8 +324,337 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+  /approvals:
+    get:
+      summary: Approvals that wait for a decision
+      operationId: getApprovals
+      tags:
+        - ops
+      x-access: admin:audit.view
+      responses:
+        "200":
+          description: Oldest first. Expired ones are left out.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      summary: Request owner approval (cancel / comp)
+      description: Needs X-CSRF-Token.
+      operationId: postApprovals
+      tags:
+        - ops
+      x-access: admin:orders.take
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalInput"
+      responses:
+        "201":
+          description: The request and who can approve it. It expires after 10 minutes.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalRequested"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found: unknown order, or an order of another venue."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_requested: the same action on this order already waits."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "service_unavailable: identity or ordering cannot be asked now. Nothing was written."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /approvals/{id}/decide:
+    post:
+      summary: Approve / reject with owner PIN
+      description: "The floor device sends it: the approver types their own PIN there. A wrong PIN counts towards the lock of identity. Needs X-CSRF-Token."
+      operationId: postApprovalsByIdDecide
+      tags:
+        - ops
+      x-access: admin:orders.take
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecision"
+      responses:
+        "200":
+          description: Decided. An approved action already ran.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Approval"
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: No valid session, or wrong_pin with attempts_left inside the error object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "csrf, or not_allowed_to_approve: this person cannot do the action."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_decided, pin_not_set, or action_refused: ordering or payments refused the action, with its code in details."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: approval_expired.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "423":
+          description: locked, with locked_until inside the error object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "service_unavailable: the action did not run and the approval still waits."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    ApprovalInput:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - action
+            - order_id
+            - reason
+          properties:
+            action:
+              const: cancel
+            order_id: &a1
+              type: string
+              format: uuid
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 200
+        - type: object
+          additionalProperties: false
+          required:
+            - action
+            - order_id
+            - comp
+          properties:
+            action:
+              const: comp
+            order_id: *a1
+            comp:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - kind
+                    - lines
+                    - reason
+                  properties:
+                    kind:
+                      const: lines
+                    lines:
+                      type: array
+                      minItems: 1
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required:
+                          - line_id
+                          - qty
+                        properties:
+                          line_id: *a1
+                          qty:
+                            type: integer
+                            minimum: 1
+                    reason: &a2
+                      type: string
+                      enum:
+                        - regular_customer
+                        - long_wait
+                        - bar_error
+                        - staff
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - kind
+                    - percent
+                    - reason
+                  properties:
+                    kind:
+                      const: percent
+                    percent:
+                      type: integer
+                      minimum: 1
+                      maximum: 100
+                    reason: *a2
+                - type: object
+                  additionalProperties: false
+                  required:
+                    - kind
+                    - amount_cents
+                    - reason
+                  properties:
+                    kind:
+                      const: amount
+                    amount_cents:
+                      type: integer
+                      minimum: 1
+                    reason: *a2
+    ApprovalDecision:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - decision
+            - approver_id
+            - pin
+          properties:
+            decision:
+              const: approve
+            approver_id:
+              type: string
+              maxLength: 36
+            pin:
+              type: string
+              pattern: ^\d{4,8}$
+        - type: object
+          additionalProperties: false
+          required:
+            - decision
+          properties:
+            decision:
+              const: reject
+    Approval:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - action
+        - order_id
+        - order_number
+        - detail
+        - status
+        - requested_by_name
+        - decided_by_name
+        - created_at
+        - expires_at
+      properties:
+        id: *a1
+        action:
+          type: string
+          enum:
+            - cancel
+            - comp
+        order_id: *a1
+        order_number:
+          type: string
+        detail:
+          type: string
+          description: What is asked, in Spanish, for the person who approves.
+        status:
+          type: string
+          enum:
+            - pending
+            - approved
+            - rejected
+            - failed
+        requested_by_name:
+          type: string
+        decided_by_name:
+          type:
+            - string
+            - "null"
+        created_at: &a3
+          type: string
+          format: date-time
+        expires_at: *a3
+    ApprovalList:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Approval"
+    ApprovalRequested:
+      type: object
+      additionalProperties: false
+      required:
+        - approval
+        - approvers
+      properties:
+        approval:
+          $ref: "#/components/schemas/Approval"
+        approvers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+            properties:
+              id:
+                type: string
+              name:
+                type: string
     FeatureFlags:
       type: object
       additionalProperties: false
@@ -616,7 +909,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Ops API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the ops service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

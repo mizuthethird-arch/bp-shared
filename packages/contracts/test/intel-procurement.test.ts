@@ -102,7 +102,7 @@ describe('the routes of forecasts, drafts, margins and purchasing', () => {
     const versions = ['intel', 'procurement', 'reports', 'inventory', 'content', 'catalog', 'notify', 'ops'].map(
       (service) => load(service).info.version,
     );
-    expect(versions).toEqual(['0.2.0', '0.2.0', '0.4.0', '0.8.0', '0.5.0', '1.5.0', '0.4.0', '0.2.0']);
+    expect(versions).toEqual(['0.2.0', '0.2.0', '0.4.0', '0.8.0', '0.5.0', '1.5.0', '0.5.0', '0.3.0']);
   });
 });
 

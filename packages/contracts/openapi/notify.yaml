@@ -77,11 +77,11 @@ paths:
                 $ref: "#/components/schemas/Error"
   /alert-rules:
     get:
-      summary: Staff alert rules (sound, push)
+      summary: Staff alert rules (sound, push), which every console reads to know when to sound
       operationId: getAlertRules
       tags:
         - notify
-      x-access: admin:settings.manage
+      x-access: admin:orders.view
       responses:
         "200":
           description: The alert rules of the venue.
@@ -95,14 +95,30 @@ paths:
           $ref: "#/components/responses/Forbidden"
     put:
       summary: Edit staff alert rules
+      description: Changes the rules it names; the others stay. The roles of a rule cannot change. Needs X-CSRF-Token.
       operationId: putAlertRules
       tags:
         - notify
       x-access: admin:settings.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertRulesInput"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The rules after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertRules"
+        "400":
+          description: "validation_error: an unknown event or channel, the same rule twice, order.late under 1 minute or a threshold on another event."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -174,6 +190,74 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   schemas:
+    QuietHours:
+      type:
+        - object
+        - "null"
+      additionalProperties: false
+      required:
+        - from
+        - to
+      properties:
+        from: &a1
+          type: string
+          pattern: ^([01]\d|2[0-3]):[0-5]\d$
+        to: *a1
+      description: Hours in Europe/Madrid without push. It may cross midnight. null for none.
+    AlertRules:
+      type: object
+      additionalProperties: false
+      required:
+        - rules
+        - quiet_hours
+      properties:
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/AlertRule"
+        quiet_hours:
+          $ref: "#/components/schemas/QuietHours"
+    AlertRulesInput:
+      type: object
+      additionalProperties: false
+      required:
+        - rules
+        - quiet_hours
+      properties:
+        rules:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - event
+              - channel
+              - threshold_min
+              - enabled
+            properties:
+              event:
+                type: string
+                enum:
+                  - order.created
+                  - order.late
+                  - stock.low
+                  - print.failed
+                  - customer.erasure_requested
+              channel:
+                type: string
+                enum:
+                  - sound
+                  - push
+              threshold_min:
+                type: integer
+                minimum: 0
+                maximum: 120
+              enabled:
+                type: boolean
+        quiet_hours:
+          $ref: "#/components/schemas/QuietHours"
     SupplierMessage:
       type: object
       additionalProperties: false
@@ -260,7 +344,7 @@ components:
           format: uuid
         event:
           type: string
-          enum: [order.created, order.late, stock.low]
+          enum: [order.created, order.late, stock.low, print.failed, customer.erasure_requested]
         channel:
           type: string
           enum: [sound, push]
@@ -274,15 +358,6 @@ components:
             type: string
         enabled:
           type: boolean
-    AlertRules:
-      type: object
-      additionalProperties: false
-      required: [rules]
-      properties:
-        rules:
-          type: array
-          items:
-            $ref: "#/components/schemas/AlertRule"
     Health:
       type: object
       required:
@@ -357,7 +432,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Notify API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the notify service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

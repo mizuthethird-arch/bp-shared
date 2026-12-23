@@ -30,7 +30,7 @@ describe('T224 saved cards contract', () => {
     expect(Object.keys(operation?.responses ?? {})).toEqual(['201', '401', '503']);
     expect(payments.components.schemas.CardSetup?.required).toEqual(['setup_id', 'redirect_url']);
     
-    expect(payments.info.version).toBe('0.8.0');
+    expect(payments.info.version).toBe('0.9.0');
   });
 
   it('the setup webhook carries only the provider reference, brand and last 4', () => {

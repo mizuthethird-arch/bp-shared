@@ -27,19 +27,15 @@ const notify = loadYaml("openapi/notify.yaml") as unknown as Spec;
 const asyncapi = loadYaml("asyncapi.yaml") as unknown as AsyncApi;
 
 describe("notify T214 alert rules", () => {
-  it("getAlertRules answers the AlertRules list to staff with settings.manage", () => {
+  it("getAlertRules answers the AlertRules list to staff with orders.view", () => {
     const operation = notify.paths["/alert-rules"]?.["get"];
     expect(operation?.["x-skeleton"]).toBeUndefined();
-    expect(operation?.["x-access"]).toBe("admin:settings.manage");
+    expect(operation?.["x-access"]).toBe("admin:orders.view");
     expect(
       operation?.responses["200"]?.content?.["application/json"]?.schema,
     ).toEqual({ $ref: "#/components/schemas/AlertRules" });
     expect(operation?.responses["401"]).toBeDefined();
     expect(operation?.responses["403"]).toBeDefined();
-  });
-
-  it("putAlertRules stays a skeleton, editing comes later", () => {
-    expect(notify.paths["/alert-rules"]?.["put"]?.["x-skeleton"]).toBe(true);
   });
 
   it("AlertRule names the event, channel, threshold, roles and switch", () => {
@@ -56,11 +52,14 @@ describe("notify T214 alert rules", () => {
       "order.created",
       "order.late",
       "stock.low",
+      "print.failed",
+      "customer.erasure_requested",
     ]);
     expect(rule?.properties?.["channel"]?.enum).toEqual(["sound", "push"]);
     expect(rule?.additionalProperties).toBe(false);
     expect(notify.components.schemas["AlertRules"]?.required).toEqual([
       "rules",
+      "quiet_hours",
     ]);
   });
 });

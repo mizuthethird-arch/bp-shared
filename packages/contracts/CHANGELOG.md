@@ -1,5 +1,16 @@
 # @barpraza/contracts
 
+## 0.75.0
+
+### Minor Changes
+
+- T236: identity.yaml 0.6.0 specifies the authenticator, its recovery codes and the passkeys of the staff, and POST /auth/passkey. The password sign-in takes code or recovery_code and answers 401 mfa_required or invalid_code. GET /internal/staff takes permission.
+- T237: ops.yaml 0.3.0 specifies GET and POST /approvals and POST /approvals/{id}/decide. ordering.yaml 0.14.0 adds POST /internal/orders/{id}/cancel (scope orders.cancel), and number and status to the order total. payments.yaml 0.9.0 adds POST /internal/orders/{id}/comps (scope payments.comp).
+- T238: notify.yaml 0.5.0 specifies PUT /alert-rules with quiet hours, and rules for print.failed and customer.erasure_requested. alert.raised takes the kinds print_failed and data_request: realtime needs this version before notify sends them.
+- T256: hardware.yaml 0.4.0 specifies the stations, their routing, the queue of a screen, bump and recall. The ticket lines of order.items_sent take an optional product_id: every consumer needs this version before ordering sends it.
+- T261: staffing.yaml 0.3.0 specifies the rota, the calendar feed and the tip pools.
+- growth.yaml 0.5.0 adds GET /promotions.
+
 ## 0.74.0
 
 ### Minor Changes

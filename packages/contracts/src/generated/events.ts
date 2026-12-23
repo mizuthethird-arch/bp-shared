@@ -197,6 +197,7 @@ export const orderItemsSentData = z.strictObject({
     channel: z.enum(['bar', 'table', 'phone']),
     table_label: z.string().nullable(),
     items: z.array(z.strictObject({
+      product_id: z.string().optional(),
       id: z.string(),
       name: z.string(),
       qty: z.number().int().min(1),
@@ -297,7 +298,7 @@ export const stockLowEvent = z.strictObject({
 });
 
 export const alertRaisedData = z.strictObject({
-  kind: z.enum(['late_order', 'low_stock', 'low_rating']),
+  kind: z.enum(['late_order', 'low_stock', 'low_rating', 'print_failed', 'data_request']),
   roles: z.array(z.string()),
   order_id: z.string().optional(),
   number: z.number().int().optional(),

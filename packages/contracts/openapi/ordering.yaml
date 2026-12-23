@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.13.0
+  version: 0.14.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -1032,6 +1032,72 @@ paths:
           description: A staff cookie, or a token without orders.total.
         "404":
           description: not_found (unknown order or id that is not a UUID).
+  /internal/orders/{id}/cancel:
+    post:
+      summary: Cancel an order after an approval
+      description: For a service token with the orders.cancel scope only. staff_id is the person who approved.
+      operationId: postInternalOrdersByIdCancel
+      tags:
+        - ordering
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - venue_id
+                - staff_id
+                - staff_name
+                - reason
+              properties:
+                venue_id:
+                  type: string
+                  format: uuid
+                staff_id:
+                  type: string
+                  maxLength: 36
+                staff_name:
+                  type: string
+                  maxLength: 120
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+      responses:
+        "204":
+          description: Cancelled. Repeating it changes nothing.
+        "400":
+          description: validation_error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: No valid service token.
+        "403":
+          description: A token without the scope.
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: invalid_transition.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
     DisplayReady:
@@ -1057,7 +1123,13 @@ components:
         - venue_id
         - total_cents
         - items
+        - number
+        - status
       properties:
+        number:
+          type: string
+        status:
+          type: string
         order_id:
           type: string
           format: uuid

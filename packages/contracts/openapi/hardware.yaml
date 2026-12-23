@@ -135,16 +135,49 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
   /stations:
+    get:
+      summary: Stations and product routing
+      operationId: getStations
+      tags:
+        - hardware
+      x-access: admin:orders.view
+      responses:
+        "200":
+          description: The stations by name and the routed products.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stations"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     put:
       summary: Stations and product routing
+      description: Replaces the stations and the routing. The client picks the id of a new station. A product without a route shows on every screen. Needs X-CSRF-Token.
       operationId: putStations
       tags:
         - hardware
       x-access: admin:hardware.manage
-      x-skeleton: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Stations"
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: The stations after the change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stations"
+        "400":
+          description: "validation_error: a repeated id, name or product, or a route to a station that is not in the list."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -152,26 +185,233 @@ paths:
   /stations/{id}/queue:
     get:
       summary: KDS queue for one station
+      description: Built from order.items_sent. A line of a product without a station shows on every screen. The id all shows every line.
       operationId: getStationsByIdQueue
       tags:
         - hardware
       x-access: admin:orders.view
-      x-skeleton: true
       parameters:
         - name: id
           in: path
           required: true
           schema:
             type: string
+            maxLength: 60
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: Oldest first. recent holds what was marked ready in the last 30 minutes, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StationQueue"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /stations/{id}/tickets/{ticketId}/bump:
+    post:
+      summary: Mark the lines of a ticket ready on this screen
+      description: Needs X-CSRF-Token.
+      operationId: postStationsByIdTicketsByTicketIdBump
+      tags:
+        - hardware
+      x-access: admin:console.status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+      responses:
+        "204":
+          description: Ready. Repeating it changes nothing.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /stations/{id}/tickets/{ticketId}/recall:
+    post:
+      summary: Bring a ticket back to this screen
+      description: Needs X-CSRF-Token.
+      operationId: postStationsByIdTicketsByTicketIdRecall
+      tags:
+        - hardware
+      x-access: admin:console.status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 60
+      responses:
+        "204":
+          description: Back on the screen.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    Station:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - kind
+      properties:
+        id: &a1
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        kind:
+          type: string
+          enum:
+            - kitchen
+            - bar
+    Stations:
+      type: object
+      additionalProperties: false
+      required:
+        - stations
+        - routes
+      properties:
+        stations:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/Station"
+        routes:
+          type: array
+          maxItems: 2000
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - product_id
+              - station_id
+            properties:
+              product_id: *a1
+              station_id: *a1
+    StationTicket:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - number
+        - channel
+        - table_label
+        - sent_at
+        - ready_at
+        - ready_by
+        - lines
+      properties:
+        id: *a1
+        number:
+          type: string
+        channel:
+          type: string
+          enum:
+            - bar
+            - table
+            - phone
+        table_label:
+          type:
+            - string
+            - "null"
+        sent_at:
+          type: string
+          format: date-time
+        ready_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        ready_by:
+          type:
+            - string
+            - "null"
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - qty
+              - note
+              - modifiers
+              - routed
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              qty:
+                type: integer
+                minimum: 1
+              note:
+                type:
+                  - string
+                  - "null"
+              modifiers:
+                type: array
+                items:
+                  type: string
+              routed:
+                type: boolean
+                description: False when the product has no station.
+    StationQueue:
+      type: object
+      additionalProperties: false
+      required:
+        - tickets
+        - recent
+      properties:
+        tickets:
+          type: array
+          items:
+            $ref: "#/components/schemas/StationTicket"
+        recent:
+          type: array
+          items:
+            $ref: "#/components/schemas/StationTicket"
     Printer:
       type: object
       additionalProperties: false
@@ -326,7 +566,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Hardware API
-  version: 0.3.0
+  version: 0.4.0
   description: "HTTP contract of the hardware service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
