@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { eventSchemas } from '../src/generated/events.js';
-import { loadYaml } from './specs.js';
+import { contractsDir, loadYaml } from './specs.js';
 
 type Schema = {
   required?: string[];
