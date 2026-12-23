@@ -34,6 +34,10 @@ describe('the routes of forecasts, drafts, margins and purchasing', () => {
   it.each([
     ['intel', 'post', '/ai/drafts', catalogManage, 'AiDraft'],
     ['intel', 'post', '/ai/drafts/{id}/accept', catalogManage, 'AiDraft'],
+    ['intel', 'get', '/ai/drafts', catalogManage, 'AiDraftList'],
+    ['intel', 'post', '/ai/drafts/{id}/reject', catalogManage, 'AiDraft'],
+    ['intel', 'get', '/forecast', reportsView, 'DemandForecast'],
+    ['intel', 'post', '/forecast/recalculate', reportsView, 'DemandForecast'],
     ['intel', 'get', '/fixture-feeds', contentManage, 'FixtureFeeds'],
     ['intel', 'put', '/fixture-feeds', contentManage, 'FixtureFeeds'],
     ['intel', 'post', '/internal/jobs/weather-sync', 'sys', 'WeatherSyncRun'],
@@ -49,6 +53,7 @@ describe('the routes of forecasts, drafts, margins and purchasing', () => {
     ['procurement', 'get', '/supplier-invoices/{id}', procurementManage, 'SupplierInvoice'],
     ['procurement', 'post', '/supplier-invoices/{id}/read', procurementManage, 'SupplierInvoice'],
     ['procurement', 'post', '/supplier-invoices/{id}/confirm', procurementManage, 'SupplierInvoice'],
+    ['procurement', 'post', '/supplier-invoices/{id}/reject', procurementManage, 'SupplierInvoice'],
     ['procurement', 'post', '/internal/jobs/cost-refresh', 'sys', 'CostRefreshRun'],
     ['reports', 'get', '/reports/margins', reportsView, 'Margins'],
     ['reports', 'get', '/reports/forecast', reportsView, 'Forecast'],
@@ -98,11 +103,24 @@ describe('the routes of forecasts, drafts, margins and purchasing', () => {
     expect(new RegExp(String(pattern)).test(barcode)).toBe(isValid);
   });
 
+  it.each([
+    ['intel', 'AiDraft', 'status', ['draft', 'accepted', 'rejected']],
+    ['intel', 'AiDraftTone', '', ['friendly', 'formal']],
+    ['procurement', 'SupplierInvoice', 'status', ['draft', 'confirmed', 'rejected']],
+  ])('%s: %s %s can be %j', (service, name, property, values) => {
+    const schema = schemasOf(service)[name] as { enum?: unknown[] } & Schema;
+    expect((property ? schema.properties?.[property] : schema)?.enum).toEqual(values);
+  });
+
+  it('keeps the old body of the followed teams valid', () => {
+    expect(schemasOf('intel')['FixtureFeedsInput']?.required).toEqual(['teams']);
+  });
+
   it('releases every changed contract one minor version up', () => {
     const versions = ['intel', 'procurement', 'reports', 'inventory', 'content', 'catalog', 'notify', 'ops'].map(
       (service) => load(service).info.version,
     );
-    expect(versions).toEqual(['0.2.0', '0.2.0', '0.4.0', '0.8.0', '0.5.0', '1.5.0', '0.5.0', '0.3.0']);
+    expect(versions).toEqual(['0.3.0', '0.3.0', '0.4.0', '0.9.0', '0.5.0', '1.5.0', '0.5.0', '0.3.0']);
   });
 });
 

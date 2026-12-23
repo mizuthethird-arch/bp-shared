@@ -1,5 +1,22 @@
 paths:
   /ai/drafts:
+    get:
+      summary: The last 50 drafts, newest first
+      operationId: getAiDrafts
+      tags:
+        - intel
+      x-access: admin:catalog.manage
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiDraftList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       summary: Draft a description, a translation, a caption or a prep note. Nothing changes until it is accepted
       operationId: postAiDrafts
@@ -90,7 +107,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: "already_accepted, or feature_disabled when the flag is off."
+          description: "already_accepted, already_rejected, or feature_disabled when the flag is off."
           content:
             application/json:
               schema:
@@ -103,6 +120,102 @@ paths:
                 $ref: "#/components/schemas/Error"
         "502":
           description: "catalog_unavailable, the menu was not changed and the draft can be accepted again."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /ai/drafts/{id}/reject:
+    post:
+      summary: Reject a draft. The menu does not change
+      operationId: postAiDraftsByIdReject
+      tags:
+        - intel
+      x-access: admin:catalog.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiDraftReject"
+      responses:
+        "200":
+          description: The rejected draft.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiDraft"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_accepted, already_rejected, or feature_disabled when the flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /forecast:
+    get:
+      summary: The forecast of the week and the prep list of tomorrow with the stock of now
+      operationId: getForecast
+      tags:
+        - intel
+      x-access: admin:reports.view
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemandForecast"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /forecast/recalculate:
+    post:
+      summary: Read the weather again and make the forecast again
+      operationId: postForecastRecalculate
+      tags:
+        - intel
+      x-access: admin:reports.view
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemandForecast"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "feature_disabled, the feature flag is off."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "sales_unavailable, reports did not answer."
           content:
             application/json:
               schema:
@@ -136,7 +249,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FixtureFeeds"
+              $ref: "#/components/schemas/FixtureFeedsInput"
       responses:
         "200":
           description: OK.
@@ -217,6 +330,22 @@ components:
         kind: { $ref: "#/components/schemas/AiDraftKind" }
         product_id: { type: string, minLength: 1, maxLength: 36 }
         locale: { type: string, enum: [gl, en, pt], description: Required for a translation and refused for the other kinds. }
+        tone: { $ref: "#/components/schemas/AiDraftTone" }
+    AiDraftTone:
+      type: string
+      enum: [friendly, formal]
+      default: friendly
+    AiDraftReject:
+      type: object
+      additionalProperties: false
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 200 }
+    AiDraftList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/AiDraft" } }
     AiDraftAccept:
       type: object
       additionalProperties: false
@@ -226,7 +355,7 @@ components:
     AiDraft:
       type: object
       additionalProperties: false
-      required: [id, kind, product_id, product_name, locale, source_text, text, status, created_at]
+      required: [id, kind, product_id, product_name, locale, tone, source_text, text, status, reject_reason, decided_by_name, decided_at, created_at]
       properties:
         id: { type: string, format: uuid }
         kind: { $ref: "#/components/schemas/AiDraftKind" }
@@ -235,13 +364,78 @@ components:
         locale: { type: string, enum: [es, gl, en, pt] }
         source_text: { type: [string, "null"] }
         text: { type: string }
-        status: { type: string, enum: [draft, accepted] }
+        tone: { $ref: "#/components/schemas/AiDraftTone" }
+        status: { type: string, enum: [draft, accepted, rejected] }
+        reject_reason: { type: [string, "null"] }
+        decided_by_name: { type: [string, "null"], description: Who accepted or rejected it. }
+        decided_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
-    FixtureFeeds:
+    Competition:
+      type: [string, "null"]
+      enum: [LaLiga EA Sports, LaLiga Hypermotion, Primera Federación, null]
+      description: Null follows the teams in every competition.
+    FixtureFeedsInput:
       type: object
       additionalProperties: false
       required: [teams]
       properties:
+        teams:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 2, maxLength: 60 }
+        competition: { $ref: "#/components/schemas/Competition" }
+        draft_events: { type: boolean, default: true }
+    DemandForecast:
+      type: object
+      additionalProperties: false
+      required: [generated_at, week, day, items]
+      properties:
+        generated_at: { type: [string, "null"], format: date-time, description: Null when no forecast was made for tomorrow. }
+        week: { type: array, maxItems: 7, description: "Monday to Sunday of the week of tomorrow. Empty without a forecast.", items: { $ref: "#/components/schemas/ForecastDay" } }
+        day: { type: string, format: date, description: Tomorrow in Madrid. }
+        items: { type: array, items: { $ref: "#/components/schemas/PrepItem" } }
+    ForecastDay:
+      type: object
+      additionalProperties: false
+      required: [day, qty, weather, matches]
+      properties:
+        day: { type: string, format: date }
+        qty: { type: integer, minimum: 0, description: Portions of every dish. }
+        weather:
+          type: [object, "null"]
+          additionalProperties: false
+          required: [rain_probability, temp_min_c, temp_max_c]
+          properties:
+            rain_probability: { type: integer }
+            temp_min_c: { type: integer }
+            temp_max_c: { type: integer }
+        matches: { type: array, items: { type: string } }
+    PrepItem:
+      type: object
+      additionalProperties: false
+      required: [variant_id, name, qty, high_qty, stock_qty, missing]
+      properties:
+        variant_id: { type: string }
+        name: { type: string }
+        qty: { type: integer, description: Expected portions. }
+        high_qty: { type: integer, description: Portions of a busy day (90th percentile). }
+        stock_qty: { type: [integer, "null"], description: "Portions the stock is enough for. Null without a recipe, or when the stock cannot be read." }
+        missing:
+          type: [object, "null"]
+          description: The ingredient that runs out first and how much more of it reaches high_qty. Null when there is enough.
+          additionalProperties: false
+          required: [name, unit, quantity_milli]
+          properties:
+            name: { type: string }
+            unit: { type: string, enum: [g, ml, unit] }
+            quantity_milli: { type: integer }
+    FixtureFeeds:
+      type: object
+      additionalProperties: false
+      required: [teams, competition, draft_events]
+      properties:
+        competition: { $ref: "#/components/schemas/Competition" }
+        draft_events: { type: boolean, description: True drafts each match in the agenda. }
         teams:
           type: array
           maxItems: 20
@@ -339,7 +533,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Intel API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the intel service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

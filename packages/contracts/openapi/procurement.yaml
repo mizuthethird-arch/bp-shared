@@ -355,7 +355,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: "already_confirmed, or feature_disabled when the flag is off."
+          description: "already_confirmed, already_rejected, or feature_disabled when the flag is off."
           content:
             application/json:
               schema:
@@ -403,19 +403,55 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: "already_confirmed, not_read, or feature_disabled when the flag is off."
+          description: "already_confirmed, already_rejected, not_read, or feature_disabled when the flag is off."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "422":
-          description: "validation_error, or unknown_item."
+          description: "validation_error, unknown_item, or unknown_order when the linked order does not exist."
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "502":
           description: "inventory_unavailable."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /supplier-invoices/{id}/reject:
+    post:
+      summary: Reject an invoice. No price changes
+      operationId: postSupplierInvoicesByIdReject
+      tags:
+        - procurement
+      x-access: admin:procurement.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierInvoice"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_confirmed, already_rejected, or feature_disabled when the flag is off."
           content:
             application/json:
               schema:
@@ -506,6 +542,7 @@ components:
       required: [channel]
       properties:
         channel: { type: string, enum: [email, whatsapp, manual], description: manual only marks the order as sent. }
+        delivery_date: { type: string, format: date, description: The day the goods are expected. }
     PurchaseOrderReceipt:
       type: object
       additionalProperties: false
@@ -543,7 +580,7 @@ components:
     PurchaseOrder:
       type: object
       additionalProperties: false
-      required: [id, number, status, supplier_id, supplier_name, supplier_email, supplier_phone, sent_channel, sent_at, message_text, created_by_name, created_at, lines]
+      required: [id, number, status, supplier_id, supplier_name, supplier_email, supplier_phone, sent_channel, sent_at, delivery_date, message_text, created_by_name, created_at, lines]
       properties:
         id: { type: string, format: uuid }
         number: { type: integer }
@@ -554,6 +591,7 @@ components:
         supplier_phone: { type: [string, "null"] }
         sent_channel: { type: [string, "null"], enum: [email, whatsapp, manual, null] }
         sent_at: { type: [string, "null"], format: date-time }
+        delivery_date: { type: [string, "null"], format: date, description: "The day the goods are expected, then the day of the last receipt." }
         message_text: { type: string, description: The text the supplier gets. Copied by hand when sending fails. }
         created_by_name: { type: string }
         created_at: { type: string, format: date-time }
@@ -571,13 +609,14 @@ components:
       properties:
         content_type: { type: string, enum: [image/jpeg, image/png, image/webp, application/pdf] }
         bytes: { type: integer, minimum: 1, maximum: 8388608, description: "Size of the file, at most 8 MB." }
+        file_name: { type: string, minLength: 1, maxLength: 120 }
     SupplierInvoiceUpload:
       type: object
       additionalProperties: false
       required: [id, upload_url, expires_at]
       properties:
         id: { type: string, format: uuid }
-        upload_url: { type: string }
+        upload_url: { type: string, description: Path on the same host as the panel. }
         expires_at: { type: string, format: date-time }
     SupplierInvoiceLineInput:
       type: object
@@ -598,16 +637,32 @@ components:
         invoice_number: { type: string, minLength: 1, maxLength: 60 }
         issue_date: { type: string, format: date }
         total_cents: { type: integer, minimum: 0, maximum: 1000000000 }
+        purchase_order_id: { type: [string, "null"], format: uuid, description: The order these goods came from. }
         lines:
           type: array
           minItems: 1
           maxItems: 200
           items: { $ref: "#/components/schemas/SupplierInvoiceLineInput" }
+    Confidence:
+      type: [integer, "null"]
+      minimum: 0
+      maximum: 100
+      description: How sure the reading is. Null when it is not known.
+    SupplierInvoiceConfidence:
+      type: object
+      additionalProperties: false
+      required: [supplier_name, invoice_number, issue_date, total_cents]
+      properties:
+        supplier_name: { $ref: "#/components/schemas/Confidence" }
+        invoice_number: { $ref: "#/components/schemas/Confidence" }
+        issue_date: { $ref: "#/components/schemas/Confidence" }
+        total_cents: { $ref: "#/components/schemas/Confidence" }
     SupplierInvoiceLine:
       type: object
       additionalProperties: false
-      required: [id, description, stock_item_id, quantity_milli, unit_price_cents, pack_quantity_milli]
+      required: [id, description, stock_item_id, quantity_milli, unit_price_cents, pack_quantity_milli, confidence]
       properties:
+        confidence: { $ref: "#/components/schemas/Confidence" }
         id: { type: string, format: uuid }
         description: { type: string }
         stock_item_id: { type: [string, "null"], format: uuid }
@@ -617,16 +672,20 @@ components:
     SupplierInvoice:
       type: object
       additionalProperties: false
-      required: [id, status, ocr, supplier_name, invoice_number, issue_date, total_cents, file_url, created_by_name, created_at, confirmed_at, lines]
+      required: [id, status, ocr, supplier_name, invoice_number, issue_date, total_cents, confidence, purchase_order_id, file_name, content_type, file_url, created_by_name, created_at, confirmed_at, lines]
       properties:
         id: { type: string, format: uuid }
-        status: { type: string, enum: [draft, confirmed] }
+        status: { type: string, enum: [draft, confirmed, rejected] }
         ocr: { type: string, enum: [pending, done, failed] }
         supplier_name: { type: [string, "null"] }
         invoice_number: { type: [string, "null"] }
         issue_date: { type: [string, "null"], format: date }
         total_cents: { type: [integer, "null"] }
-        file_url: { type: [string, "null"], description: Signed link to the file for 10 minutes. Null before it is read and in the list. }
+        confidence: { $ref: "#/components/schemas/SupplierInvoiceConfidence" }
+        purchase_order_id: { type: [string, "null"], format: uuid }
+        file_name: { type: [string, "null"] }
+        content_type: { type: string }
+        file_url: { type: [string, "null"], description: Signed path to the file for 10 minutes on the same host as the panel. Null before it is read and in the list. }
         created_by_name: { type: string }
         created_at: { type: string, format: date-time }
         confirmed_at: { type: [string, "null"], format: date-time }
@@ -719,7 +778,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Procurement API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the procurement service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
