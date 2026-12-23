@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.72.0
+
+### Minor Changes
+
+- T235: catalog.yaml 1.3.0 adds allergens_confirmed to every dish of the public menu and to every option of a combo. It is false while nobody has confirmed the allergens, so a reader must not show that dish as free of them.
+
 ## 0.71.0
 
 ### Minor Changes

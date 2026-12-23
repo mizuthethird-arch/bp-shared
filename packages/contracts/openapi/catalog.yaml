@@ -765,7 +765,7 @@ components:
             $ref: "#/components/schemas/MenuItem"
     MenuItem:
       type: object
-      required: [id, name, description, badge, photo_url, photo_thumb_url, variants, prices_cents, is_available, sold_out_reason, allergens, pairs_with, modifier_groups]
+      required: [id, name, description, badge, photo_url, photo_thumb_url, variants, prices_cents, is_available, sold_out_reason, allergens, allergens_confirmed, pairs_with, modifier_groups]
       properties:
         id: { type: string }
         name: { type: string, maxLength: 80 }
@@ -791,6 +791,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/MenuAllergen"
+        allergens_confirmed: { type: boolean, description: "False while nobody has confirmed the allergens. The list may then be incomplete." }
         pairs_with:
           type: array
           items: { type: string }
@@ -1397,7 +1398,7 @@ components:
                 items:
                   type: object
                   additionalProperties: false
-                  required: [id, variant_id, name, price_delta_cents, is_available, allergens]
+                  required: [id, variant_id, name, price_delta_cents, is_available, allergens, allergens_confirmed]
                   properties:
                     id: { type: string }
                     variant_id: { type: string, maxLength: 36 }
@@ -1408,6 +1409,7 @@ components:
                       type: array
                       items:
                         $ref: "#/components/schemas/MenuAllergen"
+                    allergens_confirmed: { type: boolean, description: "False while nobody has confirmed the allergens of the dish." }
     AvailabilityUpdate:
       type: object
       properties:
@@ -1518,7 +1520,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 1.2.0
+  version: 1.3.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

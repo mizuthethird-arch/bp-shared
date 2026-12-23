@@ -79,9 +79,9 @@ const sorted = (names: string[] = []) => [...names].sort();
 const jsonOf = (content?: Content) => content?.content?.['application/json']?.schema;
 
 describe('T234 versions', () => {
-  it('releases contracts 0.71.0 with catalog, ordering and hardware one minor version up', () => {
-    expect(pkg.version).toBe('0.71.0');
-    expect(catalog.info.version).toBe('1.2.0');
+  it('releases contracts 0.72.0 with catalog, ordering and hardware one minor version up', () => {
+    expect(pkg.version).toBe('0.72.0');
+    expect(catalog.info.version).toBe('1.3.0');
     expect(ordering.info.version).toBe('0.13.0');
     expect(hardware.info.version).toBe('0.3.0');
   });
@@ -141,7 +141,7 @@ describe('T234 catalog schemas', () => {
     ['Bundle.courses.options', ['id', 'name', 'price_delta_cents', 'variant_id']],
     ['AdminBundles', ['bundles']],
     ['MenuBundle', ['courses', 'days', 'description', 'ends_at', 'id', 'name', 'price_cents', 'starts_at']],
-    ['MenuBundle.courses.options', ['allergens', 'id', 'is_available', 'name', 'price_delta_cents', 'variant_id']],
+    ['MenuBundle.courses.options', ['allergens', 'allergens_confirmed', 'id', 'is_available', 'name', 'price_delta_cents', 'variant_id']],
   ])('%s requires %j', (path, required) => {
     expect(sorted(itemAt(catalog, path).required)).toEqual(required);
   });

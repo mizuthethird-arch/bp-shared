@@ -458,6 +458,8 @@ export interface components {
             is_available: boolean;
             sold_out_reason: string | null;
             allergens: components["schemas"]["MenuAllergen"][];
+            /** @description False while nobody has confirmed the allergens. The list may then be incomplete. */
+            allergens_confirmed: boolean;
             pairs_with: string[];
             modifier_groups: components["schemas"]["ModifierGroup"][];
         };
@@ -821,6 +823,8 @@ export interface components {
                     price_delta_cents: number;
                     is_available: boolean;
                     allergens: components["schemas"]["MenuAllergen"][];
+                    /** @description False while nobody has confirmed the allergens of the dish. */
+                    allergens_confirmed: boolean;
                 }[];
             }[];
         };
