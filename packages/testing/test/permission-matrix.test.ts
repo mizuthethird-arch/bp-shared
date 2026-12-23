@@ -24,6 +24,10 @@ function opsApp(options: { leakAuditLog?: boolean } = {}): Express {
       app.get('/api/v1/ops/exports/:id', auth.requireStaff('reports.view'), ok);
       app.post('/api/v1/share-links', auth.requireStaff('stock.manage'), ok);
       app.post('/internal/jobs/close-business-day', auth.requireService('jobs.run'), ok);
+      app.get('/internal/feature-flags', auth.requireService('flags.read'), ok);
+      app.get('/api/v1/approvals', auth.requireStaff('audit.view'), ok);
+      app.post('/api/v1/approvals', auth.requireStaff('orders.take'), ok);
+      app.post('/api/v1/approvals/:id/decide', auth.requireStaff('orders.take'), ok);
     },
   });
 }
@@ -48,6 +52,18 @@ describe('permissionCases', () => {
       'POST /internal/jobs/close-business-day anonymous 401',
       'POST /internal/jobs/close-business-day staff 401|403',
       'POST /internal/jobs/close-business-day service-without-scope 403',
+      'GET /internal/feature-flags anonymous 401',
+      'GET /internal/feature-flags staff 401|403',
+      'GET /internal/feature-flags service-without-scope 403',
+      'GET /api/v1/approvals anonymous 401',
+      'GET /api/v1/approvals customer 401',
+      'GET /api/v1/approvals staff-without-permission 403',
+      'POST /api/v1/approvals anonymous 401',
+      'POST /api/v1/approvals customer 401',
+      'POST /api/v1/approvals staff-without-permission 403',
+      'POST /api/v1/approvals/x/decide anonymous 401',
+      'POST /api/v1/approvals/x/decide customer 401',
+      'POST /api/v1/approvals/x/decide staff-without-permission 403',
     ]);
   });
 
