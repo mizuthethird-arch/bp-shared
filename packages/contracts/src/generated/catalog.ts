@@ -452,6 +452,7 @@ export interface components {
                 id: string;
                 name: string;
                 price_cents: components["schemas"]["Money"];
+                vat_rate_bp?: components["schemas"]["VatRate"];
             }[];
             badge: string | null;
             prices_cents: components["schemas"]["Money"][];
@@ -627,10 +628,16 @@ export interface components {
             /** @constant */
             archived: true;
         };
+        /**
+         * @description VAT included in the price, in basis points. 1000 is 10%, 2100 is 21%. A write without it keeps the rate of the variant, and a new variant starts at 1000.
+         * @enum {integer}
+         */
+        VatRate: 1000 | 2100;
         VariantsWrite: {
             variants: {
                 name: string;
                 price_cents: components["schemas"]["Money"];
+                vat_rate_bp?: components["schemas"]["VatRate"];
             }[];
         };
         Variants: {
@@ -638,6 +645,7 @@ export interface components {
             variants: {
                 name: string;
                 price_cents: components["schemas"]["Money"];
+                vat_rate_bp?: components["schemas"]["VatRate"];
             }[];
         };
         AllergensWrite: {
@@ -673,6 +681,7 @@ export interface components {
                 id: string;
                 name: string;
                 price_cents: components["schemas"]["Money"];
+                vat_rate_bp?: components["schemas"]["VatRate"];
                 translations: components["schemas"]["TranslationsByLocale"];
             }[];
             allergens: {

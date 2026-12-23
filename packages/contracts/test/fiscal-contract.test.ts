@@ -26,6 +26,19 @@ const json = (operation: Operation | undefined, status: string) =>
   operation?.responses[status]?.content?.["application/json"]?.schema;
 
 describe("fiscal T220 contract", () => {
+  it("getInternalChainVerify answers a service token with the state of the chain", () => {
+    const operation = fiscal.paths["/internal/chain/verify"]?.["get"];
+    expect(operation?.["x-access"]).toBe("sys");
+    expect(json(operation, "200")).toEqual({ $ref: "#/components/schemas/ChainCheck" });
+    expect(Object.keys(operation?.responses ?? {})).toEqual(["200", "401", "403"]);
+  });
+
+  it("an accounting export carries the link to its file", () => {
+    const schema = fiscal.components.schemas["AccountingExport"];
+    expect(schema?.required).toContain("download_url");
+    expect(schema?.properties?.["download_url"]?.type).toEqual(["string", "null"]);
+  });
+
   it("postOrdersByIdInvoice issues the invoice for staff who collect payments", () => {
     const operation = fiscal.paths["/orders/{id}/invoice"]?.["post"];
     expect(operation?.["x-skeleton"]).toBeUndefined();
@@ -98,12 +111,12 @@ describe("fiscal T220 contract", () => {
 
   it("the new schemas are closed and name their enums", () => {
     const schemas = fiscal.components.schemas;
-    for (const name of ["VeriFactuRecord", "GenerateZReport", "ZReport", "ZVatLine", "CreateAccountingExport", "AccountingExport"]) {
+    for (const name of ["VeriFactuRecord", "GenerateZReport", "ZReport", "VatLine", "ChainCheck", "CreateAccountingExport", "AccountingExport"]) {
       expect(schemas[name]?.additionalProperties).toBe(false);
     }
     expect(schemas["VeriFactuRecord"]?.properties?.["kind"]?.enum).toEqual(["alta", "anulacion"]);
     expect(schemas["GenerateZReport"]?.properties?.["scope"]?.enum).toEqual(["shift", "day"]);
-    expect(schemas["CreateAccountingExport"]?.properties?.["target"]?.enum).toEqual(["holded", "a3", "quickbooks"]);
+    expect(schemas["CreateAccountingExport"]?.properties?.["target"]?.enum).toEqual(["csv", "holded", "a3", "quickbooks"]);
     expect(schemas["AccountingExport"]?.properties?.["status"]?.enum).toEqual(["sent", "failed"]);
     expect(schemas["ZReport"]?.required).toContain("vat_lines");
   });
@@ -122,6 +135,7 @@ describe("fiscal T220 contract", () => {
       "base_cents",
       "vat_cents",
       "total_cents",
+      "vat_lines",
       "hash",
       "previous_hash",
       "qr_url",

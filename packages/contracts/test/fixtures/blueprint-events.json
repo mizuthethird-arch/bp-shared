@@ -162,7 +162,8 @@
   "payloadKeys": [
    "order_id",
    "customer_id",
-   "total_cents"
+   "total_cents",
+   "vat_lines"
   ]
  },
  {

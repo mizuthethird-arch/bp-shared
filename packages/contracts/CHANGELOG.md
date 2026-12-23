@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.72.0
+
+### Minor Changes
+
+- T220, T221: fiscal.yaml 0.4.0 specifies GET /internal/chain/verify, vat_lines on an invoice, and the csv target and download_url of an accounting export. catalog.yaml 1.3.0 adds vat_rate_bp to the variants. order.collected takes an optional vat_lines, the total by VAT rate. Every consumer of order.collected needs this version before ordering sends it.
+
 ## 0.71.0
 
 ### Minor Changes
