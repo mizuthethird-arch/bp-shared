@@ -20,6 +20,7 @@ function opsApp(options: { leakAuditLog?: boolean } = {}): Express {
       const ok = (_req: unknown, res: { json: (body: unknown) => void }) => res.json({});
       app.get('/api/v1/audit-log', ...(options.leakAuditLog ? [] : [auth.requireStaff('audit.view')]), ok);
       app.get('/api/v1/feature-flags', auth.requireStaff(), ok);
+      app.patch('/api/v1/feature-flags/:key', auth.requireStaff('settings.manage'), ok);
       app.post('/api/v1/ops/exports', auth.requireService('exports.write'), ok);
       app.get('/api/v1/ops/exports/:id', auth.requireStaff('reports.view'), ok);
       app.post('/api/v1/share-links', auth.requireStaff('stock.manage'), ok);
@@ -41,6 +42,9 @@ describe('permissionCases', () => {
       'GET /api/v1/audit-log customer 401',
       'GET /api/v1/audit-log staff-without-permission 403',
       'GET /api/v1/feature-flags anonymous 401',
+      'PATCH /api/v1/feature-flags/x anonymous 401',
+      'PATCH /api/v1/feature-flags/x customer 401',
+      'PATCH /api/v1/feature-flags/x staff-without-permission 403',
       'POST /api/v1/ops/exports anonymous 401',
       'POST /api/v1/ops/exports staff 401|403',
       'POST /api/v1/ops/exports service-without-scope 403',
