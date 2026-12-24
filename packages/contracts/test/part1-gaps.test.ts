@@ -46,7 +46,7 @@ const expectFields = (schema: Schema | undefined, fields: string[]) => {
 
 describe('part 1 gaps', () => {
   it('moves ops and booking one minor version up', () => {
-    expect(ops.info.version).toBe('0.5.0');
+    expect(ops.info.version).toBe('0.6.0');
     expect(booking.info.version).toBe('0.5.0');
   });
 

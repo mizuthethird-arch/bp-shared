@@ -54,6 +54,46 @@ export interface paths {
         patch: operations["patchFeatureFlagsByKey"];
         trace?: never;
     };
+    "/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The nightly jobs and how their last run went
+         * @description Always every job of the schedule, also one that never ran. The reason of a failure is only in the logs.
+         */
+        get: operations["getJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/jobs/close-business-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close the last business day by hand
+         * @description Closes the last day whose nightly close at 06:00 Europe/Madrid has passed and writes it in the audit log. A closed day changes nothing. Needs X-CSRF-Token.
+         */
+        post: operations["postJobsCloseBusinessDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ops/exports": {
         parameters: {
             query?: never;
@@ -153,6 +193,26 @@ export interface paths {
          * @description Needs a service token with the jobs.run scope. Not routed by the gateway. Without business_date it closes the day before today in Europe/Madrid. Running it again for a closed day changes nothing.
          */
         post: operations["postInternalJobsCloseBusinessDay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/job-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * How a nightly job of another service went
+         * @description Needs a service token with the jobs.run scope. Not routed by the gateway. A second report of the same job and Madrid day replaces the first.
+         */
+        post: operations["postInternalJobRuns"];
         delete?: never;
         options?: never;
         head?: never;
@@ -449,6 +509,36 @@ export interface components {
              */
             business_date?: string;
         };
+        /** @enum {string} */
+        JobName: "close-business-day" | "forecast" | "weather-sync" | "cost-refresh" | "cleanup-unconfirmed-photos";
+        ScheduledJob: {
+            name: components["schemas"]["JobName"];
+            /** @description Time of the day in Europe/Madrid. */
+            runs_at: string;
+            /**
+             * @description How the last run went. Null when the job never ran.
+             * @enum {string|null}
+             */
+            status: "running" | "done" | "failed" | null;
+            /**
+             * Format: date-time
+             * @description When the last run ended, or started while it runs.
+             */
+            last_run_at: string | null;
+        };
+        JobList: {
+            items: components["schemas"]["ScheduledJob"][];
+        };
+        JobRunReport: {
+            /** @enum {string} */
+            name: "forecast" | "weather-sync" | "cost-refresh" | "cleanup-unconfirmed-photos";
+            /** @enum {string} */
+            status: "done" | "failed";
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string;
+        };
         JobRun: {
             name: string;
             run_key: string;
@@ -613,6 +703,59 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             /** @description not_found, the venue has no flag with this key. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The jobs, never cached. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    postJobsCloseBusinessDay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job run, new or already done. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobRun"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Another runner is closing the same day (code job_running). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -809,6 +952,39 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+        };
+    };
+    postInternalJobRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobRunReport"];
+            };
+        };
+        responses: {
+            /** @description Saved. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The body does not match the contract, or the end is before the start (code validation_error). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getReadyz: {
