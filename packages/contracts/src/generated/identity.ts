@@ -908,10 +908,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/auth/second-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The second step the sign-in waits for
+         * @description Needs the bp_s_2fa cookie that the first step sets.
+         */
+        get: operations["staffSecondFactorState"];
+        put?: never;
+        /**
+         * Finish the sign-in with a code
+         * @description Takes a code of the app or a recovery code. A passkey finishes it with POST /auth/passkey. Needs X-CSRF-Token.
+         */
+        post: operations["staffSecondFactorVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/auth/second-factor/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start the authenticator during the sign-in
+         * @description Starts again on every call until a code is confirmed. Needs X-CSRF-Token.
+         */
+        post: operations["staffSecondFactorTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/auth/second-factor/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the authenticator and finish the sign-in
+         * @description Needs X-CSRF-Token.
+         */
+        post: operations["staffSecondFactorTotpConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/auth/second-factor/passkey/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Options to create a passkey during the sign-in
+         * @description Needs X-CSRF-Token.
+         */
+        post: operations["staffSecondFactorPasskeyOptions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/auth/second-factor/passkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a passkey and finish the sign-in
+         * @description Needs X-CSRF-Token.
+         */
+        post: operations["staffSecondFactorPasskey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SecondFactorStep: {
+            /**
+             * @description setup when the account has no second factor yet, verify when it has one.
+             * @enum {string}
+             */
+            step: "setup" | "verify";
+            methods: ("totp" | "passkey" | "recovery_code")[];
+        };
+        SecondFactorRequiredError: {
+            error: {
+                /** @constant */
+                code: "second_factor_required";
+                message: string;
+                /**
+                 * @description setup when the account has no second factor yet, verify when it has one.
+                 * @enum {string}
+                 */
+                step: "setup" | "verify";
+                methods: ("totp" | "passkey" | "recovery_code")[];
+            };
+        };
         /** @description One of the two. */
         SecondFactor: {
             code: string;
@@ -935,9 +1060,11 @@ export interface components {
             created_at: string;
             /** Format: date-time */
             last_used_at: string | null;
+            /** @description Only in the answer that registers the first factor of an owner. */
+            recovery_codes?: string[];
         };
         MfaState: {
-            /** @description True for the owner role, which should have a second factor. */
+            /** @description True for an owner who must have a second factor. */
             required: boolean;
             totp_enabled: boolean;
             recovery_codes_left: number;
@@ -1196,6 +1323,15 @@ export interface components {
                 "application/json": components["schemas"]["ErrorEnvelope"];
             };
         };
+        /** @description no_panel_access: the role does not open the panel. second_factor_required: the owner still owes the second step. It sets bp_s_2fa for 10 minutes and opens no session. */
+        NoAccessOrSecondFactor: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorEnvelope"] | components["schemas"]["SecondFactorRequiredError"];
+            };
+        };
         /** @description Access token is missing, expired or its session was revoked. */
         SessionExpired: {
             headers: {
@@ -1339,7 +1475,7 @@ export interface operations {
             };
             400: components["responses"]["ValidationError"];
             401: components["responses"]["InvalidCredentials"];
-            403: components["responses"]["NoPanelAccess"];
+            403: components["responses"]["NoAccessOrSecondFactor"];
             423: components["responses"]["Locked"];
             429: components["responses"]["RateLimited"];
         };
@@ -1427,7 +1563,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            403: components["responses"]["NoPanelAccess"];
+            403: components["responses"]["NoAccessOrSecondFactor"];
             /** @description Link or code expired, used, or locked after five wrong codes (code link_expired). */
             410: {
                 headers: {
@@ -1784,6 +1920,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["NoAccessOrSecondFactor"];
         };
     };
     postAuthRefresh: {
@@ -2637,7 +2774,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The factor and its recovery codes are gone. */
+            /** @description The factor is gone. Its recovery codes go too, unless a passkey of the owner stays. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -2663,7 +2800,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not_enrolled. */
+            /** @description not_enrolled. last_factor: the owner cannot remove the only one. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2795,7 +2932,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description The passkey. */
+            /** @description The passkey. For the owner, the first factor also brings the recovery codes, shown only here. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -2864,6 +3001,15 @@ export interface operations {
             };
             /** @description not_found. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description last_factor: the owner cannot remove the only one. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2969,6 +3115,341 @@ export interface operations {
             };
             /** @description rate_limited. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    staffSecondFactorState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What is missing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondFactorStep"];
+                };
+            };
+            /** @description session_expired: the first step is missing or older than 10 minutes. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    staffSecondFactorVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondFactor"];
+            };
+        };
+        responses: {
+            /** @description Signed in. Sets the session cookies and clears bp_s_2fa. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSessionResponse"];
+                };
+            };
+            /** @description validation_error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_code, or session_expired when the first step is missing or older than 10 minutes. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description csrf or no_panel_access. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_enrolled: the account has no second factor yet. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description rate_limited: too many wrong codes. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    staffSecondFactorTotp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The secret, shown only here. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpEnrolment"];
+                };
+            };
+            /** @description session_expired: the first step is missing or older than 10 minutes. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description csrf or no_panel_access. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description already_enabled: the account has a second factor. Use it to sign in. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    staffSecondFactorTotpConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. The recovery codes are shown only here. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSessionResponse"] & {
+                        recovery_codes: components["schemas"]["RecoveryCodes"]["recovery_codes"];
+                    };
+                };
+            };
+            /** @description validation_error or invalid_code. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description session_expired: the first step is missing or older than 10 minutes. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description csrf or no_panel_access. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not_enrolled or already_enabled. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description rate_limited: too many wrong codes. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    staffSecondFactorPasskeyOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The creation options. The challenge works once, for 5 minutes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description session_expired: the first step is missing or older than 10 minutes. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description csrf or no_panel_access. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description already_enabled: the account has a second factor. Use it to sign in. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    staffSecondFactorPasskey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    label: string;
+                    /** @description The JSON form of the WebAuthn object, as the browser takes or gives it. */
+                    response: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in. The recovery codes are shown only here. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffSessionResponse"] & {
+                        recovery_codes: components["schemas"]["RecoveryCodes"]["recovery_codes"];
+                    };
+                };
+            };
+            /** @description validation_error or invalid_passkey. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description session_expired: the first step is missing or older than 10 minutes. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description csrf or no_panel_access. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description passkey_taken or already_enabled. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.82.0
+
+### Minor Changes
+
+- T236: identity.yaml 0.7.0 requires the second factor for the owner. The password, the mail link and Google answer 403 second_factor_required with the step and the methods, and /staff/auth/second-factor sets the factor up or checks it. The owner cannot remove the last factor (409 last_factor). The first passkey of the owner brings recovery codes.
+
 ## 0.81.0
 
 ### Minor Changes
