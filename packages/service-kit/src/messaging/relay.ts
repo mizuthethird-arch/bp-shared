@@ -28,6 +28,7 @@ export interface Relay {
  * Publishes the outbox rows to bp.events. Each poll locks a batch with FOR UPDATE SKIP LOCKED, publishes
  * it with publisher confirms and sets published_at only after the broker confirmed, so a crash or a
  * broker restart repeats a row instead of losing it. Published rows are purged after the retention days.
+ * The batch is read with READ COMMITTED: the gap locks of the default level make the writers of the service wait and deadlock.
  */
 export function createRelay(settings: RelaySettings): Relay {
   const { pool, broker, intervalMs = 250, batchSize = 100, retentionDays = 7, onError } = settings;
@@ -40,6 +41,7 @@ export function createRelay(settings: RelaySettings): Relay {
     const conn = await pool.getConnection();
     let ids: string[] = [];
     try {
+      await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
       await conn.beginTransaction();
       const [rows] = await conn.query<RowDataPacket[]>(
         'SELECT id, type, payload FROM outbox WHERE published_at IS NULL ORDER BY occurred_at, id LIMIT ? FOR UPDATE SKIP LOCKED',
