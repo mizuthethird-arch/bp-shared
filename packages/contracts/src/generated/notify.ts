@@ -188,7 +188,7 @@ export interface components {
     schemas: {
         NotificationRequest: {
             /** @enum {string} */
-            template: "staff_magic_link" | "staff_invitation" | "staff_password_reset" | "staff_password_changed" | "customer_password_reset" | "customer_email_change" | "customer_account_exists" | "order_receipt" | "invoice_copy" | "data_export" | "gift_card" | "reservation_received" | "reservation_confirmed" | "reservation_cancelled" | "waitlist_reopened";
+            template: "staff_magic_link" | "staff_invitation" | "staff_password_reset" | "staff_password_changed" | "customer_password_reset" | "customer_email_change" | "customer_account_exists" | "order_receipt" | "invoice_copy" | "data_export" | "gift_card" | "reservation_confirmed" | "reservation_cancelled" | "waitlist_reopened";
             /** @enum {string} */
             channel: "email" | "sms" | "push";
             /** @description An email address, a phone number or, for a push, the id of the customer. */

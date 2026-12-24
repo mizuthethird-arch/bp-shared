@@ -344,7 +344,7 @@ components:
       additionalProperties: false
       required: [template, channel, to, locale, variables]
       properties:
-        template: { type: string, enum: [staff_magic_link, staff_invitation, staff_password_reset, staff_password_changed, customer_password_reset, customer_email_change, customer_account_exists, order_receipt, invoice_copy, data_export, gift_card, reservation_received, reservation_confirmed, reservation_cancelled, waitlist_reopened] }
+        template: { type: string, enum: [staff_magic_link, staff_invitation, staff_password_reset, staff_password_changed, customer_password_reset, customer_email_change, customer_account_exists, order_receipt, invoice_copy, data_export, gift_card, reservation_confirmed, reservation_cancelled, waitlist_reopened] }
         channel: { type: string, enum: [email, sms, push] }
         to: { type: string, minLength: 5, maxLength: 254, description: "An email address, a phone number or, for a push, the id of the customer." }
         locale: { type: string, enum: [es, gl] }
