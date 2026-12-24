@@ -39,7 +39,7 @@ describe('T226 loyalty stamp card contract', () => {
     const operation = growth.paths['/loyalty/cards/{id}/redeem']?.post;
     expect(operation?.['x-access']).toBe('admin:payments.comp');
     expect(Object.keys(operation?.responses ?? {})).toEqual(['200', '401', '403', '404', '409']);
-    expect(growth.info.version).toBe('0.7.0');
+    expect(growth.info.version).toBe('0.8.0');
   });
 
   it('loyalty.stamp_added counts stamps and rewards as numbers', () => {

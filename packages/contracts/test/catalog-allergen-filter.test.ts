@@ -19,8 +19,8 @@ const { MenuItem, MenuBundle } = catalog.components.schemas;
 const bundleOption = MenuBundle?.properties?.['courses']?.items?.properties?.['options']?.items;
 
 describe('T235 versions', () => {
-  it('releases contracts 0.79.0 with catalog 1.5.0', () => {
-    expect(pkg.version).toBe('0.79.0');
+  it('releases contracts 0.80.0 with catalog 1.5.0', () => {
+    expect(pkg.version).toBe('0.80.0');
     expect(catalog.info.version).toBe('1.5.0');
   });
 });

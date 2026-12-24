@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.80.0
+
+### Minor Changes
+
+- T275: `GET /internal/customers/{id}/data` (scope customers.data) in growth, booking, channels, payments and notify, for the data export. The export link lasts 7 days. `erasure.done` is also sent by notify, growth, booking and channels: customers needs this version before they send it.
+
 ## 0.79.0
 
 ### Minor Changes

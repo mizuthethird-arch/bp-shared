@@ -54,8 +54,8 @@ describe("customers T152 data requests", () => {
     expect(Object.keys(responses)).toEqual(expect.arrayContaining(["200", "400", "401", "403", "404", "409"]));
   });
 
-  it("is 2.0.0 since removing /orders/{id}/feedback (moved to growth) is a breaking change", () => {
-    expect(customers.info.version).toBe("2.0.0");
+  it("is 2.x since removing /orders/{id}/feedback (moved to growth) is a breaking change", () => {
+    expect(customers.info.version).toMatch(/^2\.\d+\.0$/);
   });
 });
 
@@ -76,9 +76,9 @@ describe("ordering T152 customer orders", () => {
 });
 
 describe("erasure events", () => {
-  it("erasure.done is sent by ordering or payments, never by customers", () => {
+  it("erasure.done is sent by every service that keeps data of a customer, never by customers", () => {
     const producer = asyncapi.components.messages["erasure.done"]?.payload.properties.producer;
-    expect(producer?.enum).toEqual(["ordering", "payments"]);
+    expect(producer?.enum).toEqual(["ordering", "payments", "notify", "growth", "booking", "channels"]);
   });
 });
 
@@ -100,5 +100,13 @@ describe("identity T152 internal profile", () => {
     const operation = op(identity, "/internal/customers/{id}", "get");
     expect(operation["x-access"]).toBe("sys");
     expect(Object.keys(operation.responses)).toEqual(expect.arrayContaining(["200", "401", "403", "404"]));
+  });
+});
+
+describe("T275 what each service keeps about a customer", () => {
+  it.each(["growth", "booking", "channels", "payments", "notify"])("%s answers it to services only", (service) => {
+    const operation = op(loadYaml(`openapi/${service}.yaml`) as unknown as Spec, "/internal/customers/{id}/data", "get");
+    expect(operation["x-access"]).toBe("sys");
+    expect(Object.keys(operation.responses)).toEqual(["200", "401", "403"]);
   });
 });

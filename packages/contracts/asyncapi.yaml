@@ -1154,11 +1154,16 @@ operations:
     channel:
       $ref: "#/channels/customer.erasure_requested"
     summary: notify consumes customer.erasure_requested from its own queue and dedupes through its inbox.
-  opsConsumeCustomerErasureRequested:
+  growthConsumeCustomerErasureRequested:
     action: receive
     channel:
       $ref: "#/channels/customer.erasure_requested"
-    summary: ops consumes customer.erasure_requested from its own queue and dedupes through its inbox.
+    summary: growth consumes customer.erasure_requested from its own queue and dedupes through its inbox.
+  bookingConsumeCustomerErasureRequested:
+    action: receive
+    channel:
+      $ref: "#/channels/customer.erasure_requested"
+    summary: booking consumes customer.erasure_requested from its own queue and dedupes through its inbox.
   customersPublishConsentChanged:
     action: send
     channel:
@@ -1394,16 +1399,41 @@ operations:
     channel:
       $ref: "#/channels/stock.reserved"
     summary: ordering consumes stock.reserved from its own queue and dedupes through its inbox.
-  customersPublishErasureDone:
+  orderingPublishErasureDone:
     action: send
     channel:
       $ref: "#/channels/erasure.done"
-    summary: customers publishes erasure.done through its outbox.
-  opsConsumeErasureDone:
+    summary: ordering publishes erasure.done through its outbox when it has erased a customer.
+  paymentsPublishErasureDone:
+    action: send
+    channel:
+      $ref: "#/channels/erasure.done"
+    summary: payments publishes erasure.done through its outbox when it has erased a customer.
+  notifyPublishErasureDone:
+    action: send
+    channel:
+      $ref: "#/channels/erasure.done"
+    summary: notify publishes erasure.done through its outbox when it has erased a customer.
+  growthPublishErasureDone:
+    action: send
+    channel:
+      $ref: "#/channels/erasure.done"
+    summary: growth publishes erasure.done through its outbox when it has erased a customer.
+  bookingPublishErasureDone:
+    action: send
+    channel:
+      $ref: "#/channels/erasure.done"
+    summary: booking publishes erasure.done through its outbox when it has erased a customer.
+  channelsPublishErasureDone:
+    action: send
+    channel:
+      $ref: "#/channels/erasure.done"
+    summary: channels publishes erasure.done through its outbox when it has erased a customer.
+  customersConsumeErasureDone:
     action: receive
     channel:
       $ref: "#/channels/erasure.done"
-    summary: ops consumes erasure.done from its own queue and dedupes through its inbox.
+    summary: customers consumes erasure.done from its own queue and dedupes through its inbox.
   paymentsPublishPaymentFailed:
     action: send
     channel:
@@ -3392,7 +3422,7 @@ components:
                   type: string
     erasure.done:
       name: erasure.done
-      summary: erasure.done, published by ordering or payments when they have anonymised a customer.
+      summary: erasure.done, published by each service that keeps data of a customer when it has erased it.
       payload:
         type: object
         additionalProperties: false
@@ -3417,6 +3447,10 @@ components:
             enum:
               - ordering
               - payments
+              - notify
+              - growth
+              - booking
+              - channels
           venue_id:
             type: string
           data:
