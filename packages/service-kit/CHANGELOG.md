@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.12.5
+
+### Patch Changes
+
+- The outbox relay reads its batch with READ COMMITTED. Before, its gap locks made a write of the service wait, and the two could deadlock: MySQL stopped the write and the API answered 500.
+
 ## 0.12.4
 
 ### Patch Changes
