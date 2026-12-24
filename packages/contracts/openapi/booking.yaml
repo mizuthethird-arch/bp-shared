@@ -256,6 +256,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /reservations/week:
+    get:
+      summary: "Reservations of a week"
+      description: "Monday to Sunday of the week that holds the date. A day goes from 05:00 to 05:00 in Madrid. Without phones and notes."
+      operationId: getReservationsWeek
+      tags:
+        - booking
+      x-access: admin:reservations.manage
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: "The seven days with their totals."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationWeek"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, a date that is not a day."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /reservations/availability:
     get:
       summary: "Free times of a day"
@@ -556,6 +586,9 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
       responses:
         "200":
           description: "The people."
@@ -563,10 +596,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/RsvpList"
+            text/csv:
+              schema: { type: string }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, a format that is not json or csv."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /waitlist:
     post:
       summary: "Notify me when orders reopen"
@@ -733,6 +774,35 @@ components:
         no_show_pct: { type: integer, minimum: 0, maximum: 100, description: Of the last 30 days. }
         waiting: { type: integer, minimum: 0, description: People on the waitlist. }
         items: { type: array, items: { $ref: "#/components/schemas/Reservation" } }
+    ReservationWeek:
+      type: object
+      additionalProperties: false
+      required: [from, to, capacity, days]
+      properties:
+        from: { type: string, format: date, description: The Monday. }
+        to: { type: string, format: date, description: The Sunday. }
+        capacity: { type: integer, minimum: 0 }
+        days: { type: array, minItems: 7, maxItems: 7, items: { $ref: "#/components/schemas/ReservationWeekDay" } }
+    ReservationWeekDay:
+      type: object
+      additionalProperties: false
+      required: [date, count, pending, people, items]
+      properties:
+        date: { type: string, format: date }
+        count: { type: integer, minimum: 0, description: Without the cancelled and the no-shows. }
+        pending: { type: integer, minimum: 0 }
+        people: { type: integer, minimum: 0, description: Without the cancelled and the no-shows. }
+        items: { type: array, items: { $ref: "#/components/schemas/ReservationWeekItem" } }
+    ReservationWeekItem:
+      type: object
+      additionalProperties: false
+      required: [id, status, name, party_size, starts_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, confirmed, seated, no_show, cancelled] }
+        name: { type: string }
+        party_size: { type: integer }
+        starts_at: { type: string, format: date-time }
     Availability:
       type: object
       additionalProperties: false
@@ -917,7 +987,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Booking API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the booking service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.81.0
+
+### Minor Changes
+
+- ops.yaml 0.5.0 specifies `PATCH /feature-flags/{key}` for staff with settings.manage. booking.yaml 0.5.0 specifies `GET /reservations/week` and gives `GET /events/{id}/rsvps` as CSV too (`format=csv`).
+
 ## 0.80.0
 
 ### Minor Changes

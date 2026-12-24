@@ -105,6 +105,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservations/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reservations of a week
+         * @description Monday to Sunday of the week that holds the date. A day goes from 05:00 to 05:00 in Madrid. Without phones and notes.
+         */
+        get: operations["getReservationsWeek"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reservations/availability": {
         parameters: {
             query?: never;
@@ -370,6 +390,40 @@ export interface components {
             /** @description People on the waitlist. */
             waiting: number;
             items: components["schemas"]["Reservation"][];
+        };
+        ReservationWeek: {
+            /**
+             * Format: date
+             * @description The Monday.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description The Sunday.
+             */
+            to: string;
+            capacity: number;
+            days: components["schemas"]["ReservationWeekDay"][];
+        };
+        ReservationWeekDay: {
+            /** Format: date */
+            date: string;
+            /** @description Without the cancelled and the no-shows. */
+            count: number;
+            pending: number;
+            /** @description Without the cancelled and the no-shows. */
+            people: number;
+            items: components["schemas"]["ReservationWeekItem"][];
+        };
+        ReservationWeekItem: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "confirmed" | "seated" | "no_show" | "cancelled";
+            name: string;
+            party_size: number;
+            /** Format: date-time */
+            starts_at: string;
         };
         Availability: {
             /** Format: date */
@@ -823,6 +877,39 @@ export interface operations {
             };
         };
     };
+    getReservationsWeek: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The seven days with their totals. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationWeek"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description validation_error, a date that is not a day. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
     getReservationsAvailability: {
         parameters: {
             query: {
@@ -1155,7 +1242,9 @@ export interface operations {
     };
     getEventsByIdRsvps: {
         parameters: {
-            query?: never;
+            query?: {
+                format?: "json" | "csv";
+            };
             header?: never;
             path: {
                 id: string;
@@ -1171,10 +1260,20 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RsvpList"];
+                    "text/csv": string;
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, a format that is not json or csv. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getWaitlist: {
