@@ -1,4 +1,41 @@
 paths:
+  /internal/customers/{id}/data:
+    get:
+      summary: What payments keeps about one customer account, for the data export
+      description: "For a service token with the customers.data scope only. The id is the identity user id. Answers the payments and refunds of the orders of the customer and the saved cards, by brand and last four digits. Lists are empty for a customer payments does not know."
+      operationId: getInternalCustomersByIdData
+      tags:
+        - payments
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+        - name: order_ids
+          in: query
+          required: false
+          description: The orders of the customer, separated by commas.
+          schema:
+            type: string
+            maxLength: 20000
+      responses:
+        "200":
+          description: The data of the customer.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: object
+        "401":
+          description: No valid service token.
+        "403":
+          description: A staff cookie, or a token without customers.data.
   /orders/{id}/payment-intent:
     post:
       summary: The online payment session of an order (card, Bizum or wallet)
@@ -1854,7 +1891,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.10.0
+  version: 0.11.0
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

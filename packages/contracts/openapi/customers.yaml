@@ -175,7 +175,7 @@ paths:
       tags:
         - customers
       x-access: auth
-      description: "Opens an access request that is due in 30 days, builds a zip with the profile, preferences, consents and orders, and mails a link that works once for 24 hours. Needs the CSRF header."
+      description: "Opens an access request that is due in 30 days, builds a zip with what every service keeps about the customer, and mails a link that works once during 7 days. Needs the CSRF header."
       responses:
         "202":
           description: The request that was opened.
@@ -198,7 +198,7 @@ paths:
       tags:
         - customers
       x-access: pub
-      description: "The zip comes once. The link expires after 24 hours."
+      description: "The zip comes once. The link expires after 7 days."
       parameters:
         - name: token
           in: path
@@ -732,7 +732,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Customers API
-  version: 2.0.0
+  version: 2.1.0
   description: "HTTP contract of the customers service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

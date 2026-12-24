@@ -1,4 +1,34 @@
 paths:
+  /internal/customers/{id}/data:
+    get:
+      summary: What channels keeps about one customer account, for the data export
+      description: "For a service token with the customers.data scope only. The id is the identity user id. Answers the WhatsApp conversations. Lists are empty for a customer channels does not know."
+      operationId: getInternalCustomersByIdData
+      tags:
+        - channels
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        "200":
+          description: The data of the customer.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: object
+        "401":
+          description: No valid service token.
+        "403":
+          description: A staff cookie, or a token without customers.data.
   /webhooks/aggregators/{provider}:
     post:
       summary: Glovo / Uber Eats / Just Eat order ingest
@@ -827,7 +857,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Channels API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the channels service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

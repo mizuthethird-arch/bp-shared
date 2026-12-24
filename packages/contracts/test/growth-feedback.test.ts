@@ -42,12 +42,12 @@ describe('T228 order rating contract', () => {
     expect(Object.keys(rate?.responses ?? {})).toEqual(['201', '400', '404', '409', '429']);
     expect(bodyOf(rate?.requestBody)).toBe('#/components/schemas/FeedbackInput');
     expect(bodyOf(rate?.responses['201'])).toBe('#/components/schemas/Feedback');
-    expect(growth.info.version).toBe('0.7.0');
+    expect(growth.info.version).toBe('0.8.0');
   });
 
   it('customers no longer has the rating route, a breaking change', () => {
     expect(customers.paths['/orders/{id}/feedback']).toBeUndefined();
-    expect(customers.info.version).toBe('2.0.0');
+    expect(customers.info.version).toBe('2.1.0');
   });
 
   it('a rating is 1 to 5 with an optional short comment', () => {

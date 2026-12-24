@@ -87,7 +87,7 @@ export interface paths {
         put?: never;
         /**
          * Request my data (GDPR access)
-         * @description Opens an access request that is due in 30 days, builds a zip with the profile, preferences, consents and orders, and mails a link that works once for 24 hours. Needs the CSRF header.
+         * @description Opens an access request that is due in 30 days, builds a zip with what every service keeps about the customer, and mails a link that works once during 7 days. Needs the CSRF header.
          */
         post: operations["postMeDataExport"];
         delete?: never;
@@ -105,7 +105,7 @@ export interface paths {
         };
         /**
          * Download an export with the link from the mail
-         * @description The zip comes once. The link expires after 24 hours.
+         * @description The zip comes once. The link expires after 7 days.
          */
         get: operations["getDataExportsByToken"];
         put?: never;
