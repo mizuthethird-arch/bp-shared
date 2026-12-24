@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.83.0
+
+### Minor Changes
+
+- ops.yaml 0.6.0 specifies `GET /jobs` and `POST /jobs/close-business-day` for staff with settings.manage, and `POST /internal/job-runs` (scope jobs.run) for the scheduler.
+
 ## 0.82.0
 
 ### Minor Changes

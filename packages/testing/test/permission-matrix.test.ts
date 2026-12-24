@@ -21,10 +21,13 @@ function opsApp(options: { leakAuditLog?: boolean } = {}): Express {
       app.get('/api/v1/audit-log', ...(options.leakAuditLog ? [] : [auth.requireStaff('audit.view')]), ok);
       app.get('/api/v1/feature-flags', auth.requireStaff(), ok);
       app.patch('/api/v1/feature-flags/:key', auth.requireStaff('settings.manage'), ok);
+      app.get('/api/v1/jobs', auth.requireStaff('settings.manage'), ok);
+      app.post('/api/v1/jobs/close-business-day', auth.requireStaff('settings.manage'), ok);
       app.post('/api/v1/ops/exports', auth.requireService('exports.write'), ok);
       app.get('/api/v1/ops/exports/:id', auth.requireStaff('reports.view'), ok);
       app.post('/api/v1/share-links', auth.requireStaff('stock.manage'), ok);
       app.post('/internal/jobs/close-business-day', auth.requireService('jobs.run'), ok);
+      app.post('/internal/job-runs', auth.requireService('jobs.run'), ok);
       app.get('/internal/feature-flags', auth.requireService('flags.read'), ok);
       app.get('/api/v1/approvals', auth.requireStaff('audit.view'), ok);
       app.post('/api/v1/approvals', auth.requireStaff('orders.take'), ok);
@@ -45,6 +48,12 @@ describe('permissionCases', () => {
       'PATCH /api/v1/feature-flags/x anonymous 401',
       'PATCH /api/v1/feature-flags/x customer 401',
       'PATCH /api/v1/feature-flags/x staff-without-permission 403',
+      'GET /api/v1/jobs anonymous 401',
+      'GET /api/v1/jobs customer 401',
+      'GET /api/v1/jobs staff-without-permission 403',
+      'POST /api/v1/jobs/close-business-day anonymous 401',
+      'POST /api/v1/jobs/close-business-day customer 401',
+      'POST /api/v1/jobs/close-business-day staff-without-permission 403',
       'POST /api/v1/ops/exports anonymous 401',
       'POST /api/v1/ops/exports staff 401|403',
       'POST /api/v1/ops/exports service-without-scope 403',
@@ -57,6 +66,9 @@ describe('permissionCases', () => {
       'POST /internal/jobs/close-business-day anonymous 401',
       'POST /internal/jobs/close-business-day staff 401|403',
       'POST /internal/jobs/close-business-day service-without-scope 403',
+      'POST /internal/job-runs anonymous 401',
+      'POST /internal/job-runs staff 401|403',
+      'POST /internal/job-runs service-without-scope 403',
       'GET /internal/feature-flags anonymous 401',
       'GET /internal/feature-flags staff 401|403',
       'GET /internal/feature-flags service-without-scope 403',

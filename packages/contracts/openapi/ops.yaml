@@ -152,6 +152,50 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /jobs:
+    get:
+      summary: The nightly jobs and how their last run went
+      description: Always every job of the schedule, also one that never ran. The reason of a failure is only in the logs.
+      operationId: getJobs
+      tags:
+        - ops
+      x-access: admin:settings.manage
+      responses:
+        "200":
+          description: The jobs, never cached.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /jobs/close-business-day:
+    post:
+      summary: Close the last business day by hand
+      description: Closes the last day whose nightly close at 06:00 Europe/Madrid has passed and writes it in the audit log. A closed day changes nothing. Needs X-CSRF-Token.
+      operationId: postJobsCloseBusinessDay
+      tags:
+        - ops
+      x-access: admin:settings.manage
+      responses:
+        "200":
+          description: The job run, new or already done.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobRun"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: Another runner is closing the same day (code job_running).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /ops/exports:
     post:
       summary: Store a CSV another service built and get a signed download URL (15 min)
@@ -313,6 +357,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /internal/job-runs:
+    post:
+      summary: How a nightly job of another service went
+      description: Needs a service token with the jobs.run scope. Not routed by the gateway. A second report of the same job and Madrid day replaces the first.
+      operationId: postInternalJobRuns
+      tags:
+        - ops
+      x-access: sys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobRunReport"
+      responses:
+        "204":
+          description: Saved.
+        "400":
+          description: The body does not match the contract, or the end is before the start (code validation_error).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /readyz:
     get:
       summary: "Readiness: MySQL and RabbitMQ answer"
@@ -937,6 +1008,49 @@ components:
           type: string
           format: date
           description: Business date to close, for example 2026-11-19.
+    JobName:
+      type: string
+      enum: [close-business-day, forecast, weather-sync, cost-refresh, cleanup-unconfirmed-photos]
+    ScheduledJob:
+      type: object
+      additionalProperties: false
+      required: [name, runs_at, status, last_run_at]
+      properties:
+        name:
+          $ref: "#/components/schemas/JobName"
+        runs_at:
+          description: Time of the day in Europe/Madrid.
+          type: string
+          pattern: "^([01]\\d|2[0-3]):[0-5]\\d$"
+        status:
+          description: How the last run went. Null when the job never ran.
+          type: [string, "null"]
+          enum: [running, done, failed, null]
+        last_run_at:
+          description: When the last run ended, or started while it runs.
+          type: [string, "null"]
+          format: date-time
+    JobList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ScheduledJob"
+    JobRunReport:
+      type: object
+      additionalProperties: false
+      required: [name, status, started_at, finished_at]
+      properties:
+        name:
+          type: string
+          enum: [forecast, weather-sync, cost-refresh, cleanup-unconfirmed-photos]
+        status:
+          type: string
+          enum: [done, failed]
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
     JobRun:
       type: object
       required:
@@ -1018,7 +1132,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Ops API
-  version: 0.5.0
+  version: 0.6.0
   description: "HTTP contract of the ops service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
