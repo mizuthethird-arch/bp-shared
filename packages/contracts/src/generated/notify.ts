@@ -162,10 +162,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Render a template and send it to one person
+         * @description Needs a service token with the notifications.send scope. Served at the root of the service and not routed by the gateway. The variables, such as the token or the code of a link, are used once and never stored or logged.
+         */
+        post: operations["postInternalNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        NotificationRequest: {
+            /** @enum {string} */
+            template: "staff_magic_link" | "staff_invitation" | "staff_password_reset" | "staff_password_changed" | "customer_password_reset" | "customer_email_change" | "customer_account_exists" | "order_receipt" | "invoice_copy" | "data_export" | "gift_card" | "reservation_received" | "reservation_confirmed" | "reservation_cancelled" | "waitlist_reopened";
+            /** @enum {string} */
+            channel: "email" | "sms" | "push";
+            /** @description An email address, a phone number or, for a push, the id of the customer. */
+            to: string;
+            /** @enum {string} */
+            locale: "es" | "gl";
+            variables: {
+                [key: string]: string;
+            };
+        };
         /** @description Hours in Europe/Madrid without push. It may cross midnight. null for none. */
         QuietHours: {
             from: string;
@@ -275,7 +308,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            event: "order.created" | "order.late" | "stock.low" | "print.failed" | "customer.erasure_requested";
+            event: "order.created" | "order.late" | "stock.low" | "print.failed" | "customer.erasure_requested" | "reservation.created";
             /** @enum {string} */
             channel: "sound" | "push";
             /** @description Minutes an order may stay new before order.late fires. 0 for the other events. */
@@ -694,6 +727,71 @@ export interface operations {
                 };
             };
             /** @description send_failed, the mail server refused the message or did not answer. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationRequest"];
+            };
+        };
+        responses: {
+            /** @description The provider took it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageSent"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without the scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description no_device: a push for a customer without devices. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error: the body does not match, or a variable of the template is missing. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description send_failed, the provider refused the message or did not answer. */
             502: {
                 headers: {
                     [name: string]: unknown;

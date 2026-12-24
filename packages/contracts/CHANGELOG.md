@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.79.0
+
+### Minor Changes
+
+- Part 1 group 5 (T239, T240, T242, T259, T260): reservations, event sign-up and the waitlist in booking; gift cards in growth, with their payments and `gift_card.paid` in payments; `POST /sync` in ops and `POST /internal/orders/{id}/status` in ordering; `POST /analytics/events` and `POST /analytics/errors` in reports; `POST /internal/notifications` in notify. The empty routes `/gift-cards*` of payments, `/events/{id}/rsvp` of content and `/sync` of ordering move to those services. `party_size` of `reservation.created` is an integer. `POST /approvals` lists `action_refused`.
+
 ## 0.78.0
 
 ### Minor Changes

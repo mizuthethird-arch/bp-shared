@@ -57,7 +57,7 @@ describe('T222 online payments contract', () => {
 
   it('stores online methods on payments and refunds but takes only counter methods by hand', () => {
     expect(schemas.PaymentMethod?.enum).toEqual(['cash', 'card_terminal']);
-    expect(schemas.StoredPaymentMethod?.enum).toEqual(['cash', 'card_terminal', 'card_online', 'bizum', 'wallet']);
+    expect(schemas.StoredPaymentMethod?.enum).toEqual(['cash', 'card_terminal', 'card_online', 'bizum', 'wallet', 'gift_card']);
   });
 
   it('refunds online payments through the provider and answers its failure', () => {
@@ -70,7 +70,7 @@ describe('T222 online payments contract', () => {
     const place = ordering.components.schemas.PlaceOrder?.allOf?.[1];
     expect(place?.properties?.payment_mode?.enum).toEqual(['at_pickup', 'online']);
     expect(place?.properties?.payment_mode?.default).toBe('at_pickup');
-    expect(ordering.info.version).toBe('0.15.0');
+    expect(ordering.info.version).toBe('0.16.0');
   });
 
   it('payment.requested asks payments for a session of whole cents', () => {

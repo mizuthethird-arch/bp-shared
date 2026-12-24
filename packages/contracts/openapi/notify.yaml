@@ -294,8 +294,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /internal/notifications:
+    post:
+      summary: "Render a template and send it to one person"
+      description: "Needs a service token with the notifications.send scope. Served at the root of the service and not routed by the gateway. The variables, such as the token or the code of a link, are used once and never stored or logged."
+      operationId: postInternalNotifications
+      tags:
+        - notify
+      x-access: sys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationRequest"
+      responses:
+        "200":
+          description: "The provider took it."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageSent"
+        "401":
+          description: "No valid service token."
+        "403":
+          description: "A staff cookie, or a token without the scope."
+        "409":
+          description: "no_device: a push for a customer without devices."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error: the body does not match, or a variable of the template is missing."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "send_failed, the provider refused the message or did not answer."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    NotificationRequest:
+      type: object
+      additionalProperties: false
+      required: [template, channel, to, locale, variables]
+      properties:
+        template: { type: string, enum: [staff_magic_link, staff_invitation, staff_password_reset, staff_password_changed, customer_password_reset, customer_email_change, customer_account_exists, order_receipt, invoice_copy, data_export, gift_card, reservation_received, reservation_confirmed, reservation_cancelled, waitlist_reopened] }
+        channel: { type: string, enum: [email, sms, push] }
+        to: { type: string, minLength: 5, maxLength: 254, description: "An email address, a phone number or, for a push, the id of the customer." }
+        locale: { type: string, enum: [es, gl] }
+        variables: { type: object, maxProperties: 12, additionalProperties: { type: string, maxLength: 1000 } }
     QuietHours:
       type:
         - object
@@ -510,7 +563,7 @@ components:
           format: uuid
         event:
           type: string
-          enum: [order.created, order.late, stock.low, print.failed, customer.erasure_requested]
+          enum: [order.created, order.late, stock.low, print.failed, customer.erasure_requested, reservation.created]
         channel:
           type: string
           enum: [sound, push]
@@ -598,7 +651,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Notify API
-  version: 0.6.0
+  version: 0.7.0
   description: "HTTP contract of the notify service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

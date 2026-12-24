@@ -484,9 +484,24 @@ export const feedbackReceivedEvent = z.strictObject({
   data: feedbackReceivedData,
 });
 
+export const giftCardPaidData = z.strictObject({
+  gift_card_id: z.string(),
+  payment_id: z.string(),
+  amount_cents: z.number().int(),
+});
+
+export const giftCardPaidEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('gift_card.paid'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('payments'),
+  venue_id: z.string(),
+  data: giftCardPaidData,
+});
+
 export const reservationCreatedData = z.strictObject({
   reservation_id: z.string(),
-  party_size: z.string(),
+  party_size: z.number().int(),
   starts_at: z.iso.datetime(),
 });
 
@@ -850,6 +865,7 @@ export const eventDataSchemas = {
   'fiscal.record_created': fiscalRecordCreatedData,
   'loyalty.stamp_added': loyaltyStampAddedData,
   'feedback.received': feedbackReceivedData,
+  'gift_card.paid': giftCardPaidData,
   'reservation.created': reservationCreatedData,
   'timeclock.punched': timeclockPunchedData,
   'print.failed': printFailedData,
@@ -903,6 +919,7 @@ export const eventSchemas = {
   'fiscal.record_created': fiscalRecordCreatedEvent,
   'loyalty.stamp_added': loyaltyStampAddedEvent,
   'feedback.received': feedbackReceivedEvent,
+  'gift_card.paid': giftCardPaidEvent,
   'reservation.created': reservationCreatedEvent,
   'timeclock.punched': timeclockPunchedEvent,
   'print.failed': printFailedEvent,

@@ -349,8 +349,410 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /gift-cards:
+    post:
+      summary: "Buy a gift card"
+      description: "Public and limited per client address. Opens the payment page. The card is active, and its code is mailed to the recipient, only after payment.succeeded of the provider."
+      operationId: postGiftCards
+      tags:
+        - growth
+      x-access: pub
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftCardOrder"
+      responses:
+        "201":
+          description: "The card, waiting for its payment."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardPurchase"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "online_payments_off or payments_unavailable."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: "The gift cards of the venue"
+      description: "Newest 200 first, without the unpaid ones, with the totals and the last 20 redemptions."
+      operationId: getGiftCards
+      tags:
+        - growth
+      x-access: admin:growth.manage
+      responses:
+        "200":
+          description: "The cards."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardBoard"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /gift-cards/{id}:
+    get:
+      summary: "Whether a bought gift card is paid"
+      description: "For the page the buyer comes back to. The id is random and comes only from the purchase. Never answers the code."
+      operationId: getGiftCardsById
+      tags:
+        - growth
+      x-access: pub
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: "The state of the card."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardState"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /gift-cards/{id}/movements:
+    get:
+      summary: "The ledger of a gift card"
+      description: "Oldest first."
+      operationId: getGiftCardsByIdMovements
+      tags:
+        - growth
+      x-access: admin:growth.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: "The movements."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardMovements"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /gift-cards/issue:
+    post:
+      summary: "Issue a gift card at the bar"
+      description: "Paid in cash or on the card terminal, so it needs an open shift. The code is only in this answer and in the mail to the recipient. Needs X-CSRF-Token."
+      operationId: postGiftCardsIssue
+      tags:
+        - growth
+      x-access: admin:growth.manage
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftCardIssue"
+      responses:
+        "201":
+          description: "The active card with its code."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardIssued"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "no_open_shift."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "payments_unavailable: the sale cannot be recorded now. No card was issued."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /gift-cards/balance:
+    post:
+      summary: "The balance of a gift card"
+      description: "Limited per client address together with redeeming, so codes cannot be guessed."
+      operationId: postGiftCardsBalance
+      tags:
+        - growth
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftCardCode"
+      responses:
+        "200":
+          description: "The balance."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardBalance"
+        "404":
+          description: "gift_card_invalid: unknown, unpaid or expired."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /gift-cards/redeem:
+    post:
+      summary: "Apply gift card to an order"
+      description: "Takes the smaller of the balance and what is left to pay, and records it as a payment of the order. The order id is random and paying an order harms nobody, so holding it is enough. A card pays an order once: repeating the call answers the same redemption. Limited per client address."
+      operationId: postGiftCardsRedeem
+      tags:
+        - growth
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftCardRedeem"
+      responses:
+        "200":
+          description: "What the card paid."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardRedemption"
+        "404":
+          description: "gift_card_invalid (unknown, unpaid or expired) or not_found (the order)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "gift_card_spent, nothing_to_pay, order_cancelled or split_open."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "payments_unavailable: nothing was taken from the card."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    GiftCardOrder:
+      type: object
+      additionalProperties: false
+      required: [amount_cents, recipient_email]
+      properties:
+        amount_cents: { type: integer, minimum: 500, maximum: 30000, description: Euro cents. }
+        recipient_email: { type: string, format: email, maxLength: 254 }
+        message: { type: string, minLength: 0, maxLength: 200 }
+        locale: { type: string, enum: [es, gl], default: es }
+    GiftCardPurchase:
+      type: object
+      additionalProperties: false
+      required: [id, redirect_url]
+      properties:
+        id: { type: string, format: uuid }
+        redirect_url: { type: string, format: uri }
+    GiftCardState:
+      type: object
+      additionalProperties: false
+      required: [id, status, amount_cents]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, active, spent, expired] }
+        amount_cents: { type: integer, minimum: 0 }
+    GiftCardIssue:
+      type: object
+      additionalProperties: false
+      required: [amount_cents, paid_with]
+      properties:
+        amount_cents: { type: integer, minimum: 500, maximum: 30000, description: Euro cents. }
+        paid_with: { type: string, enum: [cash, card_terminal] }
+        recipient_email: { type: string, format: email, maxLength: 254 }
+        message: { type: string, minLength: 0, maxLength: 200 }
+        locale: { type: string, enum: [es, gl], default: es }
+    GiftCardIssued:
+      type: object
+      additionalProperties: false
+      required: [id, code, amount_cents, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        amount_cents: { type: integer, minimum: 0 }
+        expires_at: { type: string, format: date-time }
+    GiftCardCode:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, minLength: 16, maxLength: 40, description: "BPRZ and 16 characters. Spaces, dashes and case do not matter." }
+    GiftCardBalance:
+      type: object
+      additionalProperties: false
+      required: [last4, balance_cents, expires_at]
+      properties:
+        last4: { type: string }
+        balance_cents: { type: integer, minimum: 0 }
+        expires_at: { type: string, format: date-time }
+    GiftCardRedeem:
+      type: object
+      additionalProperties: false
+      required: [code, order_id]
+      properties:
+        code: { type: string, minLength: 16, maxLength: 40, description: "BPRZ and 16 characters. Spaces, dashes and case do not matter." }
+        order_id: { type: string, format: uuid }
+    GiftCardRedemption:
+      type: object
+      additionalProperties: false
+      required: [payment_id, amount_cents, balance_cents, left_to_pay_cents]
+      properties:
+        payment_id: { type: string, format: uuid }
+        amount_cents: { type: integer, minimum: 0 }
+        balance_cents: { type: integer, minimum: 0 }
+        left_to_pay_cents: { type: integer, minimum: 0 }
+    GiftCardBoard:
+      type: object
+      additionalProperties: false
+      required: [live_balance_cents, sold_month, redeemed_month, items, redemptions]
+      properties:
+        live_balance_cents: { type: integer, minimum: 0 }
+        sold_month: { $ref: "#/components/schemas/GiftCardTotal" }
+        redeemed_month: { $ref: "#/components/schemas/GiftCardTotal" }
+        items: { type: array, items: { $ref: "#/components/schemas/GiftCard" } }
+        redemptions: { type: array, items: { $ref: "#/components/schemas/GiftCardUse" } }
+    GiftCardTotal:
+      type: object
+      additionalProperties: false
+      required: [count, amount_cents]
+      properties:
+        count: { type: integer, minimum: 0 }
+        amount_cents: { type: integer, minimum: 0 }
+    GiftCard:
+      type: object
+      additionalProperties: false
+      required: [id, last4, amount_cents, balance_cents, recipient_email, expires_at, status]
+      properties:
+        id: { type: string, format: uuid }
+        last4: { type: string }
+        amount_cents: { type: integer, minimum: 0 }
+        balance_cents: { type: integer, minimum: 0 }
+        recipient_email: { type: [string, "null"] }
+        expires_at: { type: string, format: date-time }
+        status: { type: string, enum: [pending, active, spent, expired] }
+    GiftCardUse:
+      type: object
+      additionalProperties: false
+      required: [id, last4, order_id, amount_cents, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        last4: { type: string }
+        order_id: { type: string, format: uuid }
+        amount_cents: { type: integer, minimum: 0 }
+        created_at: { type: string, format: date-time }
+    GiftCardMovements:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/GiftCardMovement" } }
+    GiftCardMovement:
+      type: object
+      additionalProperties: false
+      required: [id, kind, amount_cents, order_id, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [issue, redeem, refund] }
+        amount_cents: { type: integer, description: Negative when the card pays. }
+        order_id: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
     ReviewRequestInput:
       type: object
       additionalProperties: false
@@ -704,7 +1106,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Growth API
-  version: 0.6.0
+  version: 0.7.0
   description: "HTTP contract of the growth service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

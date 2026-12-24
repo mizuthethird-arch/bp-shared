@@ -415,6 +415,20 @@ channels:
           type: topic
           durable: true
           vhost: /
+  gift_card.paid:
+    address: gift_card.paid
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      gift_card.paid:
+        $ref: "#/components/messages/gift_card.paid"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
   reservation.created:
     address: reservation.created
     description: Routing key on the topic exchange bp.events.
@@ -1230,6 +1244,16 @@ operations:
     channel:
       $ref: "#/channels/feedback.received"
     summary: notify consumes feedback.received from its own queue and dedupes through its inbox.
+  paymentsPublishGiftCardPaid:
+    action: send
+    channel:
+      $ref: "#/channels/gift_card.paid"
+    summary: payments publishes gift_card.paid through its outbox.
+  growthConsumeGiftCardPaid:
+    action: receive
+    channel:
+      $ref: "#/channels/gift_card.paid"
+    summary: growth consumes gift_card.paid from its own queue and dedupes through its inbox.
   bookingPublishReservationCreated:
     action: send
     channel:
@@ -2873,6 +2897,47 @@ components:
                 type: integer
               rating:
                 type: integer
+    gift_card.paid:
+      name: gift_card.paid
+      summary: gift_card.paid, published by payments when the provider confirms the payment of a gift card.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: gift_card.paid
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: payments
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - gift_card_id
+              - payment_id
+              - amount_cents
+            properties:
+              gift_card_id:
+                type: string
+              payment_id:
+                type: string
+              amount_cents:
+                type: integer
     reservation.created:
       name: reservation.created
       summary: reservation.created, published by booking.
@@ -2911,7 +2976,7 @@ components:
               reservation_id:
                 type: string
               party_size:
-                type: string
+                type: integer
               starts_at:
                 type: string
                 format: date-time

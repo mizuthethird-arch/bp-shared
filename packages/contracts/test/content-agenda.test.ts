@@ -100,8 +100,4 @@ describe("content T200 agenda and pages", () => {
     expect(schemas["Image"]?.required).toEqual(["id", "url", "content_type"]);
     expect(schemas["ImageUploadRequest"]?.required).toEqual(["content_type", "bytes"]);
   });
-
-  it("keeps T260 as a skeleton", () => {
-    expect(op("/events/{id}/rsvp", "post")["x-skeleton"]).toBe(true);
-  });
 });

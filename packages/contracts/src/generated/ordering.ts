@@ -407,23 +407,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Replay offline console operations */
-        post: operations["postSync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/internal/orders": {
         parameters: {
             query?: never;
@@ -547,10 +530,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an order for a console that was offline
+         * @description For a service token with the orders.status scope only. staff_id is the person who tapped. Moving an order to the status it already has changes nothing.
+         */
+        post: operations["postInternalOrdersByIdStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        OfflineMove: {
+            /** Format: uuid */
+            venue_id: string;
+            staff_id: string;
+            staff_name: string;
+            /** @enum {string} */
+            to: "preparing" | "ready" | "collected";
+        };
+        OfflineMoveResult: {
+            status: string;
+        };
         InternalOrderPage: {
             items: {
                 /** Format: uuid */
@@ -1994,25 +2008,6 @@ export interface operations {
             };
         };
     };
-    postSync: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-        };
-    };
     getInternalOrders: {
         parameters: {
             query?: {
@@ -2296,6 +2291,73 @@ export interface operations {
             };
             /** @description invalid_transition. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalOrdersByIdStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflineMove"];
+            };
+        };
+        responses: {
+            /** @description The status after the move. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflineMoveResult"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without the scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description invalid_transition: details.status is the status the order keeps. lines_pending. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

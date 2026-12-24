@@ -54,6 +54,7 @@ describe("notify T214 alert rules", () => {
       "stock.low",
       "print.failed",
       "customer.erasure_requested",
+      "reservation.created",
     ]);
     expect(rule?.properties?.["channel"]?.enum).toEqual(["sound", "push"]);
     expect(rule?.additionalProperties).toBe(false);

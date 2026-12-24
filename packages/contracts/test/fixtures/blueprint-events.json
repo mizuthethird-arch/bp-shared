@@ -624,5 +624,17 @@
    "text",
    "sent_at"
   ]
+ },
+ {
+  "name": "gift_card.paid",
+  "producer": "payments",
+  "consumers": [
+   "growth"
+  ],
+  "payloadKeys": [
+   "gift_card_id",
+   "payment_id",
+   "amount_cents"
+  ]
  }
 ]

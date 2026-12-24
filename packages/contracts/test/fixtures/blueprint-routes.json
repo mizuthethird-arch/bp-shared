@@ -812,7 +812,7 @@
   "summary": "Order from a table QR"
  },
  {
-  "service": "ordering",
+  "service": "ops",
   "method": "POST",
   "path": "/sync",
   "access": "dev",
@@ -903,14 +903,14 @@
   "summary": "Remove saved card"
  },
  {
-  "service": "payments",
+  "service": "growth",
   "method": "POST",
   "path": "/gift-cards",
   "access": "pub",
   "summary": "Buy a gift card"
  },
  {
-  "service": "payments",
+  "service": "growth",
   "method": "POST",
   "path": "/gift-cards/redeem",
   "access": "guest · order token",
@@ -1064,7 +1064,7 @@
   "summary": "Schedule Instagram post of plato del día"
  },
  {
-  "service": "content",
+  "service": "booking",
   "method": "POST",
   "path": "/events/{id}/rsvp",
   "access": "auth",
