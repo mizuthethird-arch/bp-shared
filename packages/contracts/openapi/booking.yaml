@@ -1,50 +1,4 @@
 paths:
-  /reservations:
-    post:
-      summary: Request a table (groups, match days)
-      operationId: postReservations
-      tags:
-        - booking
-      x-access: pub
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-    get:
-      summary: Reservations for a day
-      operationId: getReservations
-      tags:
-        - booking
-      x-access: admin:reservations.manage
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-  /reservations/{id}:
-    patch:
-      summary: Confirm / seat / no-show
-      operationId: patchReservationsById
-      tags:
-        - booking
-      x-access: admin:reservations.manage
-      x-skeleton: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
   /tables/{id}/qr:
     post:
       summary: Generate / rotate table QR
@@ -188,21 +142,660 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /reservations:
+    post:
+      summary: "Request a table (groups, match days)"
+      description: "Public and limited per client address. The bar confirms it later by SMS. Between 1 and 8 people; larger groups call the bar."
+      operationId: postReservations
+      tags:
+        - booking
+      x-access: pub
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationInput"
+      responses:
+        "201":
+          description: "The request, waiting for the bar."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationReceipt"
+        "409":
+          description: "closed_hours (the bar is closed then or the time has passed) or full (no room at that time)."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the opening hours cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: "Reservations for a day"
+      description: "The day in Madrid, by time."
+      operationId: getReservations
+      tags:
+        - booking
+      x-access: admin:reservations.manage
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: "The day with its totals."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationDay"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, a date that is not a day."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /reservations/availability:
+    get:
+      summary: "Free times of a day"
+      description: "Every half hour inside the opening hours of the day."
+      operationId: getReservationsAvailability
+      tags:
+        - booking
+      x-access: pub
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: party_size
+          in: query
+          required: true
+          schema: { type: integer, minimum: 1, maximum: 8 }
+      responses:
+        "200":
+          description: "The times of the day. Empty when the bar is closed."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Availability"
+        "422":
+          description: "validation_error, a wrong day or party size."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the opening hours cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /reservations/manual:
+    post:
+      summary: "Write down a reservation taken by the staff"
+      description: "Already confirmed. The staff may go over the capacity, but not outside the opening hours. Needs X-CSRF-Token."
+      operationId: postReservationsManual
+      tags:
+        - booking
+      x-access: admin:reservations.manage
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualReservationInput"
+      responses:
+        "201":
+          description: "The reservation."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "closed_hours."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the opening hours cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /reservations/{id}:
+    patch:
+      summary: "Confirm / seat / no-show"
+      description: "pending can be confirmed or cancelled; confirmed can be seated, no_show or cancelled. Confirming or cancelling a request of the web sends an SMS to the customer. Needs X-CSRF-Token."
+      operationId: patchReservationsById
+      tags:
+        - booking
+      x-access: admin:reservations.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationPatch"
+      responses:
+        "200":
+          description: "The reservation after the change."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "invalid_transition or closed_hours."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the opening hours cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /events/{id}/rsvp:
+    get:
+      summary: "How many people are going to an event"
+      description: "Public count, without names."
+      operationId: getEventsByIdRsvp
+      tags:
+        - booking
+      x-access: pub
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: "The count."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RsvpCount"
+        "404":
+          description: "not_found: no published event, or one without sign-up."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "content_unavailable: the event cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: "RSVP to an event"
+      description: "Public and limited per client address. The id of the answer is the only way to take it back."
+      operationId: postEventsByIdRsvp
+      tags:
+        - booking
+      x-access: pub
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RsvpInput"
+      responses:
+        "201":
+          description: "Signed up."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Rsvp"
+        "404":
+          description: "not_found: no published event, or one without sign-up."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "event_full (over the capacity) or event_over."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "content_unavailable: the event cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /events/{id}/rsvp/{rsvp_id}:
+    delete:
+      summary: "Take back an RSVP"
+      description: "The id comes only from the sign-up answer, so holding it is the proof. Repeating it changes nothing."
+      operationId: deleteEventsByIdRsvpById
+      tags:
+        - booking
+      x-access: pub
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: rsvp_id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: "Taken back."
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /events/{id}/rsvps:
+    get:
+      summary: "Who signed up to an event"
+      description: "Newest first."
+      operationId: getEventsByIdRsvps
+      tags:
+        - booking
+      x-access: admin:reservations.manage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: "The people."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RsvpList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /waitlist:
     post:
-      summary: Notify me when orders reopen
+      summary: "Notify me when orders reopen"
+      description: "Limited per client address. A signed-in customer gets a push on their devices and may leave out the contact. Anyone else gives a phone (SMS) or an email. One notice only, then the entry is closed. Adding the same contact twice keeps one entry."
       operationId: postWaitlist
       tags:
         - booking
-      x-access: auth
-      x-skeleton: true
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WaitlistInput"
+      responses:
+        "201":
+          description: "On the list."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistReceipt"
+        "409":
+          description: "orders_open: orders are already open."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error: no consent, or no usable contact for a guest."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "venue_unavailable: the venue cannot be asked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      summary: "The waitlist"
+      description: "Those who wait first, then the last 50 notified. Contacts are masked."
+      operationId: getWaitlist
+      tags:
+        - booking
+      x-access: admin:reservations.manage
       responses:
         "200":
-          description: OK. Body not specified yet.
+          description: "The list."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Waitlist"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /waitlist/notify:
+    post:
+      summary: "Notify everyone on the waitlist now"
+      description: "Sends the notice even if the orders are still paused. Needs X-CSRF-Token."
+      operationId: postWaitlistNotify
+      tags:
+        - booking
+      x-access: admin:reservations.manage
+      responses:
+        "200":
+          description: "How many were notified."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistNotified"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
   schemas:
+    ReservationInput:
+      type: object
+      additionalProperties: false
+      required: [name, phone, party_size, starts_at, privacy_accepted]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        phone: { type: string, pattern: "^\\+?[0-9 ]{9,20}$" }
+        party_size: { type: integer, minimum: 1, maximum: 8 }
+        starts_at: { type: string, format: date-time }
+        zone: { type: string, enum: [inside, terrace, any], default: any }
+        note: { type: string, minLength: 0, maxLength: 300 }
+        locale: { type: string, enum: [es, gl], default: es }
+        privacy_accepted: { type: boolean, const: true }
+    ManualReservationInput:
+      type: object
+      additionalProperties: false
+      required: [name, party_size, starts_at, source]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        phone: { type: string, pattern: "^\\+?[0-9 ]{9,20}$" }
+        party_size: { type: integer, minimum: 1, maximum: 60 }
+        starts_at: { type: string, format: date-time }
+        zone: { type: string, enum: [inside, terrace, any], default: any }
+        table_label: { type: string, minLength: 1, maxLength: 40 }
+        note: { type: string, minLength: 0, maxLength: 300 }
+        source: { type: string, enum: [phone, whatsapp, walk_in] }
+        notify: { type: boolean, default: false, description: Sends the confirmation by SMS when there is a phone. }
+    ReservationReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, status, party_size, starts_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, confirmed, seated, no_show, cancelled] }
+        party_size: { type: integer }
+        starts_at: { type: string, format: date-time }
+    Reservation:
+      type: object
+      additionalProperties: false
+      required: [id, status, name, phone, party_size, starts_at, zone, table_label, note, source, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [pending, confirmed, seated, no_show, cancelled] }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        phone: { type: [string, "null"] }
+        party_size: { type: integer }
+        starts_at: { type: string, format: date-time }
+        zone: { type: string, enum: [inside, terrace, any], default: any }
+        table_label: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        source: { type: string, enum: [web, phone, whatsapp, walk_in] }
+        created_at: { type: string, format: date-time }
+    ReservationPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        status: { type: string, enum: [confirmed, seated, no_show, cancelled] }
+        starts_at: { type: string, format: date-time }
+        party_size: { type: integer, minimum: 1, maximum: 60 }
+        table_label: { type: [string, "null"], maxLength: 40 }
+    ReservationDay:
+      type: object
+      additionalProperties: false
+      required: [date, count, pending, people, capacity, no_show_pct, waiting, items]
+      properties:
+        date: { type: string, format: date }
+        count: { type: integer, minimum: 0 }
+        pending: { type: integer, minimum: 0 }
+        people: { type: integer, minimum: 0, description: Without the cancelled and the no-shows. }
+        capacity: { type: integer, minimum: 0 }
+        no_show_pct: { type: integer, minimum: 0, maximum: 100, description: Of the last 30 days. }
+        waiting: { type: integer, minimum: 0, description: People on the waitlist. }
+        items: { type: array, items: { $ref: "#/components/schemas/Reservation" } }
+    Availability:
+      type: object
+      additionalProperties: false
+      required: [date, slots]
+      properties:
+        date: { type: string, format: date }
+        slots: { type: array, items: { $ref: "#/components/schemas/AvailabilitySlot" } }
+    AvailabilitySlot:
+      type: object
+      additionalProperties: false
+      required: [time, starts_at, available]
+      properties:
+        time: { type: string, pattern: "^[0-2][0-9]:[0-5][0-9]$", description: Madrid time. }
+        starts_at: { type: string, format: date-time }
+        available: { type: boolean }
+    RsvpInput:
+      type: object
+      additionalProperties: false
+      required: [name, party_size]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        party_size: { type: integer, minimum: 1, maximum: 8 }
+    Rsvp:
+      type: object
+      additionalProperties: false
+      required: [id, party_size, going, places_left]
+      properties:
+        id: { type: string, format: uuid }
+        party_size: { type: integer }
+        going: { type: integer, minimum: 0 }
+        places_left: { type: [integer, "null"], description: null without a capacity. }
+    RsvpCount:
+      type: object
+      additionalProperties: false
+      required: [going, places_left]
+      properties:
+        going: { type: integer, minimum: 0 }
+        places_left: { type: [integer, "null"], description: null without a capacity. }
+    RsvpList:
+      type: object
+      additionalProperties: false
+      required: [going, items]
+      properties:
+        going: { type: integer, minimum: 0 }
+        items: { type: array, items: { $ref: "#/components/schemas/RsvpPerson" } }
+    RsvpPerson:
+      type: object
+      additionalProperties: false
+      required: [id, name, party_size, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        party_size: { type: integer }
+        created_at: { type: string, format: date-time }
+    WaitlistInput:
+      type: object
+      additionalProperties: false
+      required: [consent]
+      properties:
+        contact: { type: string, minLength: 5, maxLength: 254, description: A phone or an email. }
+        locale: { type: string, enum: [es, gl], default: es }
+        consent: { type: boolean, const: true }
+    WaitlistReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, channel]
+      properties:
+        id: { type: string, format: uuid }
+        channel: { type: string, enum: [push, sms, email] }
+    Waitlist:
+      type: object
+      additionalProperties: false
+      required: [waiting, items]
+      properties:
+        waiting: { type: integer, minimum: 0 }
+        items: { type: array, items: { $ref: "#/components/schemas/WaitlistEntry" } }
+    WaitlistEntry:
+      type: object
+      additionalProperties: false
+      required: [id, contact, channel, created_at, notified_at]
+      properties:
+        id: { type: string, format: uuid }
+        contact: { type: string, description: Masked. }
+        channel: { type: string, enum: [push, sms, email] }
+        created_at: { type: string, format: date-time }
+        notified_at: { type: [string, "null"], format: date-time }
+    WaitlistNotified:
+      type: object
+      additionalProperties: false
+      required: [notified, failed]
+      properties:
+        notified: { type: integer, minimum: 0 }
+        failed: { type: integer, minimum: 0 }
     TableQr:
       type: object
       additionalProperties: false
@@ -294,7 +887,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Booking API
-  version: 0.2.0
+  version: 0.3.0
   description: "HTTP contract of the booking service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

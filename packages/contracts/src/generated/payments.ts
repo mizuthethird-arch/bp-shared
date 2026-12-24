@@ -282,40 +282,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/gift-cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Buy a gift card */
-        post: operations["postGiftCards"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/gift-cards/redeem": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Apply gift card to an order */
-        post: operations["postGiftCardsRedeem"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/internal/orders/{id}/comps": {
         parameters: {
             query?: never;
@@ -336,10 +302,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/internal/gift-cards/{id}/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the payment page of a gift card
+         * @description For a service token with the payments.gift scope only. One session per card: repeating it answers the same page. The verified webhook of the provider publishes gift_card.paid.
+         */
+        post: operations["postInternalGiftCardsByIdSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/gift-cards/{id}/sale": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a gift card sold at the bar
+         * @description For a service token with the payments.gift scope only. Counts in the open shift. Repeating it changes nothing.
+         */
+        post: operations["postInternalGiftCardsByIdSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/internal/orders/{id}/gift-payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay an order with a gift card
+         * @description For a service token with the payments.gift scope only. Records the smaller of max_cents and what is left to pay as a gift_card payment and publishes payment.succeeded. payment_id is chosen by the caller: repeating it answers the same payment.
+         */
+        post: operations["postInternalOrdersByIdGiftPayments"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        GiftCardCharge: {
+            /** Format: uuid */
+            venue_id: string;
+            amount_cents: number;
+        };
+        GiftCardSession: {
+            /** Format: uri */
+            redirect_url: string;
+        };
+        GiftCardSale: {
+            /** Format: uuid */
+            venue_id: string;
+            amount_cents: number;
+            /** @enum {string} */
+            method: "cash" | "card_terminal";
+            staff_id: string;
+            staff_name: string;
+        };
+        GiftPaymentInput: {
+            /** Format: uuid */
+            venue_id: string;
+            /** Format: uuid */
+            payment_id: string;
+            max_cents: number;
+        };
+        GiftPayment: {
+            /** Format: uuid */
+            payment_id: string;
+            amount_cents: number;
+            left_to_pay_cents: number;
+        };
         Health: {
             /** @enum {string} */
             status: "ok" | "unavailable";
@@ -441,10 +498,10 @@ export interface components {
             received: true;
         };
         /**
-         * @description cash and card_terminal are taken at the counter; card_online, bizum and wallet are paid on the provider page.
+         * @description cash and card_terminal are taken at the counter; card_online, bizum and wallet are paid on the provider page; gift_card is paid with the balance of a card.
          * @enum {string}
          */
-        StoredPaymentMethod: "cash" | "card_terminal" | "card_online" | "bizum" | "wallet";
+        StoredPaymentMethod: "cash" | "card_terminal" | "card_online" | "bizum" | "wallet" | "gift_card";
         /** @enum {string} */
         PaymentMethod: "cash" | "card_terminal";
         PaymentInput: {
@@ -1510,42 +1567,6 @@ export interface operations {
             };
         };
     };
-    postGiftCards: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    postGiftCardsRedeem: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK. Body not specified yet. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     postInternalOrdersByIdComps: {
         parameters: {
             query?: never;
@@ -1632,6 +1653,209 @@ export interface operations {
             /** @description order_total_unavailable. */
             503: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalGiftCardsByIdSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCardCharge"];
+            };
+        };
+        responses: {
+            /** @description The page of the provider. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardSession"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without the scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description provider_error. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description online_payments_off. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalGiftCardsByIdSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCardSale"];
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without the scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description no_open_shift. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postInternalOrdersByIdGiftPayments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftPaymentInput"];
+            };
+        };
+        responses: {
+            /** @description The payment. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftPayment"];
+                };
+            };
+            /** @description No valid service token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A staff cookie, or a token without the scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description nothing_to_pay, order_cancelled or split_open. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description order_total_unavailable. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {

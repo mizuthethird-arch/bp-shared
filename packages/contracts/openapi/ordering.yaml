@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.15.0
+  version: 0.16.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -927,19 +927,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /sync:
-    post:
-      summary: Replay offline console operations
-      operationId: postSync
-      tags:
-        - ordering
-      x-access: auth
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
   /internal/orders:
     get:
       summary: The orders of the venue, newest first, without personal data
@@ -1165,8 +1152,71 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /internal/orders/{id}/status:
+    post:
+      summary: "Move an order for a console that was offline"
+      description: "For a service token with the orders.status scope only. staff_id is the person who tapped. Moving an order to the status it already has changes nothing."
+      operationId: postInternalOrdersByIdStatus
+      tags:
+        - ordering
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, maxLength: 60 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfflineMove"
+      responses:
+        "200":
+          description: "The status after the move."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfflineMoveResult"
+        "401":
+          description: "No valid service token."
+        "403":
+          description: "A staff cookie, or a token without the scope."
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "invalid_transition: details.status is the status the order keeps. lines_pending."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    OfflineMove:
+      type: object
+      additionalProperties: false
+      required: [venue_id, staff_id, staff_name, to]
+      properties:
+        venue_id: { type: string, format: uuid }
+        staff_id: { type: string, minLength: 1, maxLength: 36 }
+        staff_name: { type: string, minLength: 1, maxLength: 120 }
+        to: { type: string, enum: [preparing, ready, collected] }
+    OfflineMoveResult:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: { type: string }
     InternalOrderPage:
       type: object
       additionalProperties: false

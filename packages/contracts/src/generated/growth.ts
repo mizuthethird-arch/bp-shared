@@ -181,10 +181,251 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/gift-cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The gift cards of the venue
+         * @description Newest 200 first, without the unpaid ones, with the totals and the last 20 redemptions.
+         */
+        get: operations["getGiftCards"];
+        put?: never;
+        /**
+         * Buy a gift card
+         * @description Public and limited per client address. Opens the payment page. The card is active, and its code is mailed to the recipient, only after payment.succeeded of the provider.
+         */
+        post: operations["postGiftCards"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether a bought gift card is paid
+         * @description For the page the buyer comes back to. The id is random and comes only from the purchase. Never answers the code.
+         */
+        get: operations["getGiftCardsById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/{id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The ledger of a gift card
+         * @description Oldest first.
+         */
+        get: operations["getGiftCardsByIdMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/issue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a gift card at the bar
+         * @description Paid in cash or on the card terminal, so it needs an open shift. The code is only in this answer and in the mail to the recipient. Needs X-CSRF-Token.
+         */
+        post: operations["postGiftCardsIssue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The balance of a gift card
+         * @description Limited per client address together with redeeming, so codes cannot be guessed.
+         */
+        post: operations["postGiftCardsBalance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/gift-cards/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply gift card to an order
+         * @description Takes the smaller of the balance and what is left to pay, and records it as a payment of the order. The order id is random and paying an order harms nobody, so holding it is enough. A card pays an order once: repeating the call answers the same redemption. Limited per client address.
+         */
+        post: operations["postGiftCardsRedeem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        GiftCardOrder: {
+            /** @description Euro cents. */
+            amount_cents: number;
+            /** Format: email */
+            recipient_email: string;
+            message?: string;
+            /**
+             * @default es
+             * @enum {string}
+             */
+            locale: "es" | "gl";
+        };
+        GiftCardPurchase: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uri */
+            redirect_url: string;
+        };
+        GiftCardState: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "pending" | "active" | "spent" | "expired";
+            amount_cents: number;
+        };
+        GiftCardIssue: {
+            /** @description Euro cents. */
+            amount_cents: number;
+            /** @enum {string} */
+            paid_with: "cash" | "card_terminal";
+            /** Format: email */
+            recipient_email?: string;
+            message?: string;
+            /**
+             * @default es
+             * @enum {string}
+             */
+            locale: "es" | "gl";
+        };
+        GiftCardIssued: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            amount_cents: number;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        GiftCardCode: {
+            /** @description BPRZ and 16 characters. Spaces, dashes and case do not matter. */
+            code: string;
+        };
+        GiftCardBalance: {
+            last4: string;
+            balance_cents: number;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        GiftCardRedeem: {
+            /** @description BPRZ and 16 characters. Spaces, dashes and case do not matter. */
+            code: string;
+            /** Format: uuid */
+            order_id: string;
+        };
+        GiftCardRedemption: {
+            /** Format: uuid */
+            payment_id: string;
+            amount_cents: number;
+            balance_cents: number;
+            left_to_pay_cents: number;
+        };
+        GiftCardBoard: {
+            live_balance_cents: number;
+            sold_month: components["schemas"]["GiftCardTotal"];
+            redeemed_month: components["schemas"]["GiftCardTotal"];
+            items: components["schemas"]["GiftCard"][];
+            redemptions: components["schemas"]["GiftCardUse"][];
+        };
+        GiftCardTotal: {
+            count: number;
+            amount_cents: number;
+        };
+        GiftCard: {
+            /** Format: uuid */
+            id: string;
+            last4: string;
+            amount_cents: number;
+            balance_cents: number;
+            recipient_email: string | null;
+            /** Format: date-time */
+            expires_at: string;
+            /** @enum {string} */
+            status: "pending" | "active" | "spent" | "expired";
+        };
+        GiftCardUse: {
+            /** Format: uuid */
+            id: string;
+            last4: string;
+            /** Format: uuid */
+            order_id: string;
+            amount_cents: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        GiftCardMovements: {
+            items: components["schemas"]["GiftCardMovement"][];
+        };
+        GiftCardMovement: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "issue" | "redeem" | "refund";
+            /** @description Negative when the card pays. */
+            amount_cents: number;
+            order_id: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
         ReviewRequestInput: {
             /** Format: uuid */
             feedback_id: string;
@@ -749,6 +990,334 @@ export interface operations {
             /** @description feature_disabled, rating_too_low, no_consent (a guest or no marketing consent) or already_requested (in the last 90 days). */
             409: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getGiftCards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardBoard"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    postGiftCards: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCardOrder"];
+            };
+        };
+        responses: {
+            /** @description The card, waiting for its payment. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardPurchase"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests from this address. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description online_payments_off or payments_unavailable. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getGiftCardsById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The state of the card. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardState"];
+                };
+            };
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getGiftCardsByIdMovements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The movements. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardMovements"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description not_found. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postGiftCardsIssue: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Same key and same body replays the stored response for 24 h. Same key with another body answers 422 idempotency_key_reused. */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCardIssue"];
+            };
+        };
+        responses: {
+            /** @description The active card with its code. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardIssued"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description no_open_shift. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description payments_unavailable: the sale cannot be recorded now. No card was issued. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postGiftCardsBalance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCardCode"];
+            };
+        };
+        responses: {
+            /** @description The balance. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardBalance"];
+                };
+            };
+            /** @description gift_card_invalid: unknown, unpaid or expired. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests from this address. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postGiftCardsRedeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCardRedeem"];
+            };
+        };
+        responses: {
+            /** @description What the card paid. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCardRedemption"];
+                };
+            };
+            /** @description gift_card_invalid (unknown, unpaid or expired) or not_found (the order). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description gift_card_spent, nothing_to_pay, order_cancelled or split_open. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description validation_error, the body does not match the contract. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Too many requests from this address. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description payments_unavailable: nothing was taken from the card. */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: string;
                     [name: string]: unknown;
                 };
                 content: {

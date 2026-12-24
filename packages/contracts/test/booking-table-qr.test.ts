@@ -34,9 +34,9 @@ const codesOf = (operation?: Operation) => Object.keys(operation?.responses ?? {
 
 describe('T229 contract versions', () => {
   it('moves the three contracts one minor version', () => {
-    expect(booking.info.version).toBe('0.2.0');
+    expect(booking.info.version).toBe('0.3.0');
     expect(venue.info.version).toBe('0.10.0');
-    expect(ordering.info.version).toBe('0.15.0');
+    expect(ordering.info.version).toBe('0.16.0');
   });
 });
 

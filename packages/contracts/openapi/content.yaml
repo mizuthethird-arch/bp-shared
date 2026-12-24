@@ -564,25 +564,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /events/{id}/rsvp:
-    post:
-      summary: RSVP to an event
-      operationId: postEventsByIdRsvp
-      tags:
-        - content
-      x-access: auth
-      x-skeleton: true
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
   /internal/event-drafts:
     post:
       summary: Draft an event of the agenda once for each source
@@ -1157,7 +1138,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Content API
-  version: 0.6.0
+  version: 0.7.0
   description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

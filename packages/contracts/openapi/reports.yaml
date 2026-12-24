@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Reports API
-  version: 0.4.0
+  version: 0.5.0
   description: "HTTP contract of the reports service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -244,17 +244,6 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
-  /analytics/events:
-    post:
-      summary: Cookieless page/funnel events
-      operationId: postAnalyticsEvents
-      tags:
-        - reports
-      x-access: pub
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
   /reports/margins:
     get:
       summary: Margin of each dish of the menu
@@ -344,8 +333,103 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /analytics/events:
+    post:
+      summary: "Cookieless page/funnel events"
+      description: "Limited per client address. Body of 1 KB at most. Stores the name, the page and the language with the time: no address, no cookie, no identifier."
+      operationId: postAnalyticsEvents
+      tags:
+        - reports
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsEvent"
+      responses:
+        "204":
+          description: "Counted."
+        "413":
+          description: "payload_too_large."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, a name that is not on the list or an unknown field."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /analytics/errors:
+    post:
+      summary: "An error of a front end"
+      description: "Limited per client address. Body of 4 KB at most. Written to the logs of the observability stack without address or person. Query strings and fragments are removed."
+      operationId: postAnalyticsErrors
+      tags:
+        - reports
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientError"
+      responses:
+        "204":
+          description: "Logged."
+        "413":
+          description: "payload_too_large."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    AnalyticsEvent:
+      type: object
+      additionalProperties: false
+      required: [name, page]
+      properties:
+        name: { type: string, enum: [page_view, menu_view, product_view, cart_add, checkout_start, order_placed] }
+        page: { type: string, pattern: "^/[a-z0-9/-]*$", maxLength: 100 }
+        lang: { type: string, enum: [es, gl, en, pt], default: es }
+    ClientError:
+      type: object
+      additionalProperties: false
+      required: [app, message, page]
+      properties:
+        app: { type: string, enum: [public, panel] }
+        message: { type: string, minLength: 1, maxLength: 300 }
+        stack: { type: string, minLength: 0, maxLength: 3000 }
+        page: { type: string, maxLength: 200 }
     Margins:
       type: object
       additionalProperties: false

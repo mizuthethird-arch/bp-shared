@@ -615,28 +615,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-  /gift-cards:
-    post:
-      summary: Buy a gift card
-      operationId: postGiftCards
-      tags:
-        - payments
-      x-access: pub
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
-  /gift-cards/redeem:
-    post:
-      summary: Apply gift card to an order
-      operationId: postGiftCardsRedeem
-      tags:
-        - payments
-      x-access: pub
-      x-skeleton: true
-      responses:
-        "200":
-          description: OK. Body not specified yet.
   /internal/orders/{id}/comps:
     post:
       summary: Comp an order after an approval
@@ -718,8 +696,195 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /internal/gift-cards/{id}/session:
+    post:
+      summary: "Open the payment page of a gift card"
+      description: "For a service token with the payments.gift scope only. One session per card: repeating it answers the same page. The verified webhook of the provider publishes gift_card.paid."
+      operationId: postInternalGiftCardsByIdSession
+      tags:
+        - payments
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftCardCharge"
+      responses:
+        "201":
+          description: "The page of the provider."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftCardSession"
+        "401":
+          description: "No valid service token."
+        "403":
+          description: "A staff cookie, or a token without the scope."
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: "provider_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "online_payments_off."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/gift-cards/{id}/sale:
+    post:
+      summary: "Record a gift card sold at the bar"
+      description: "For a service token with the payments.gift scope only. Counts in the open shift. Repeating it changes nothing."
+      operationId: postInternalGiftCardsByIdSale
+      tags:
+        - payments
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftCardSale"
+      responses:
+        "204":
+          description: "Recorded."
+        "401":
+          description: "No valid service token."
+        "403":
+          description: "A staff cookie, or a token without the scope."
+        "409":
+          description: "no_open_shift."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /internal/orders/{id}/gift-payments:
+    post:
+      summary: "Pay an order with a gift card"
+      description: "For a service token with the payments.gift scope only. Records the smaller of max_cents and what is left to pay as a gift_card payment and publishes payment.succeeded. payment_id is chosen by the caller: repeating it answers the same payment."
+      operationId: postInternalOrdersByIdGiftPayments
+      tags:
+        - payments
+      x-access: sys
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GiftPaymentInput"
+      responses:
+        "201":
+          description: "The payment."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GiftPayment"
+        "401":
+          description: "No valid service token."
+        "403":
+          description: "A staff cookie, or a token without the scope."
+        "404":
+          description: "not_found."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "nothing_to_pay, order_cancelled or split_open."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: "validation_error, the body does not match the contract."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "order_total_unavailable."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   schemas:
+    GiftCardCharge:
+      type: object
+      additionalProperties: false
+      required: [venue_id, amount_cents]
+      properties:
+        venue_id: { type: string, format: uuid }
+        amount_cents: { type: integer, minimum: 1 }
+    GiftCardSession:
+      type: object
+      additionalProperties: false
+      required: [redirect_url]
+      properties:
+        redirect_url: { type: string, format: uri }
+    GiftCardSale:
+      type: object
+      additionalProperties: false
+      required: [venue_id, amount_cents, method, staff_id, staff_name]
+      properties:
+        venue_id: { type: string, format: uuid }
+        amount_cents: { type: integer, minimum: 1 }
+        method: { type: string, enum: [cash, card_terminal] }
+        staff_id: { type: string, minLength: 1, maxLength: 36 }
+        staff_name: { type: string, minLength: 1, maxLength: 120 }
+    GiftPaymentInput:
+      type: object
+      additionalProperties: false
+      required: [venue_id, payment_id, max_cents]
+      properties:
+        venue_id: { type: string, format: uuid }
+        payment_id: { type: string, format: uuid }
+        max_cents: { type: integer, minimum: 1 }
+    GiftPayment:
+      type: object
+      additionalProperties: false
+      required: [payment_id, amount_cents, left_to_pay_cents]
+      properties:
+        payment_id: { type: string, format: uuid }
+        amount_cents: { type: integer, minimum: 1 }
+        left_to_pay_cents: { type: integer, minimum: 0 }
     Health:
       type: object
       required:
@@ -952,13 +1117,14 @@ components:
           const: true
     StoredPaymentMethod:
       type: string
-      description: cash and card_terminal are taken at the counter; card_online, bizum and wallet are paid on the provider page.
+      description: cash and card_terminal are taken at the counter; card_online, bizum and wallet are paid on the provider page; gift_card is paid with the balance of a card.
       enum:
         - cash
         - card_terminal
         - card_online
         - bizum
         - wallet
+        - gift_card
     PaymentMethod:
       type: string
       enum:
@@ -1688,7 +1854,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Payments API
-  version: 0.9.0
+  version: 0.10.0
   description: "HTTP contract of the payments service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

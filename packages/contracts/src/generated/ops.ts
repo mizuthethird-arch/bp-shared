@@ -234,10 +234,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay offline console operations
+         * @description Applies the operations in the order sent, each id once. A repeated id answers its first result. It stops at the first one that cannot be tried now: that one and the rest answer retry. Needs X-CSRF-Token.
+         */
+        post: operations["postSync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        SyncInput: {
+            ops: components["schemas"]["SyncOp"][];
+        };
+        SyncOp: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "order_status";
+            order_id: string;
+            /** @enum {string} */
+            to: "preparing" | "ready" | "collected";
+            /** Format: date-time */
+            tapped_at: string;
+        };
+        SyncResult: {
+            results: components["schemas"]["SyncOpResult"][];
+        };
+        SyncOpResult: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description conflict keeps the order as it is.
+             * @enum {string}
+             */
+            result: "applied" | "conflict" | "retry";
+            /** @description The status of the order after the operation. null when unknown. */
+            status: string | null;
+        };
         ApprovalInput: {
             /** @constant */
             action: "cancel";
@@ -829,7 +877,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description already_requested: the same action on this order already waits. */
+            /** @description already_requested: the same action on this order already waits. action_refused: the order does not allow it now, details.code says why. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -938,6 +986,41 @@ export interface operations {
             };
             /** @description service_unavailable: the action did not run and the approval still waits. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    postSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncInput"];
+            };
+        };
+        responses: {
+            /** @description One result for each operation, in the same order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description validation_error, the body does not match the contract. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -28,6 +28,7 @@ function opsApp(options: { leakAuditLog?: boolean } = {}): Express {
       app.get('/api/v1/approvals', auth.requireStaff('audit.view'), ok);
       app.post('/api/v1/approvals', auth.requireStaff('orders.take'), ok);
       app.post('/api/v1/approvals/:id/decide', auth.requireStaff('orders.take'), ok);
+      app.post('/api/v1/sync', auth.requireStaff('console.status'), ok);
     },
   });
 }
@@ -64,6 +65,9 @@ describe('permissionCases', () => {
       'POST /api/v1/approvals/x/decide anonymous 401',
       'POST /api/v1/approvals/x/decide customer 401',
       'POST /api/v1/approvals/x/decide staff-without-permission 403',
+      'POST /api/v1/sync anonymous 401',
+      'POST /api/v1/sync customer 401',
+      'POST /api/v1/sync staff-without-permission 403',
     ]);
   });
 
