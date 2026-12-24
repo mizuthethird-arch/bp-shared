@@ -83,7 +83,7 @@ Common variables: `SERVICE_NAME`, `NODE_ENV`, `PORT` (3000), `LOG_LEVEL` (info),
 
 ### Logging
 
-`createLogger(level, destination = stdout)` makes a pino logger that adds `trace_id` and `span_id` of the active span to every line, sends every line to OpenTelemetry (Loki in the platform) and replaces `password`, `pin`, `token`, `code`, `cookie` and `authorization` (top level and nested) with `[REDACTED]`. `httpLogger(logger)` is the pino-http middleware: it keeps an incoming `X-Request-Id` that is a UUID, otherwise creates one, and returns it in the response header.
+`createLogger(level, destination = stdout)` makes a pino logger that adds `trace_id` and `span_id` of the active span to every line, sends every line to OpenTelemetry (Loki in the platform) and replaces secrets with `[REDACTED]` at any depth: fields and headers with `password`, `pin`, `token`, `cookie`, `authorization`, `csrf`, `identity`, `signature` or `secret` in their name, `code`, `X-Api-Key`, the client address, and the tokens in URLs and messages (table QR, share links, data exports, query strings, `Bearer`). A new URL with a token in its path must be added to `SECRET_PATH` in `src/redact.ts`. `httpLogger(logger)` is the pino-http middleware: it keeps an incoming `X-Request-Id` that is a UUID, otherwise creates one, and returns it in the response header.
 
 ### Database
 

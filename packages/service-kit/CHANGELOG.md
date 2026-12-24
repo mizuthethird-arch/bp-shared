@@ -1,5 +1,11 @@
 # @barpraza/service-kit
 
+## 0.12.6
+
+### Patch Changes
+
+- No log line holds a secret any more, at any depth: the identity, CSRF, tracking, PIN, API key, signature, cookie and authorization headers, the address of the client, and the tokens in URLs (table QR, share links, data exports, query strings) and in error messages. This holds for stdout and for OpenTelemetry.
+
 ## 0.12.5
 
 ### Patch Changes
