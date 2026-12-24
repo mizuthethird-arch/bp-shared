@@ -67,7 +67,7 @@ const sorted = (names?: string[]) => [...(names ?? [])].sort();
 describe('T230 contract versions', () => {
   it('moves staffing and identity one minor version', () => {
     expect(staffing.info.version).toBe('0.3.0');
-    expect(identity.info.version).toBe('0.6.0');
+    expect(identity.info.version).toBe('0.7.0');
   });
 });
 

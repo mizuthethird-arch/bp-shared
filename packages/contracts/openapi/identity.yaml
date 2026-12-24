@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Identity API
-  version: 0.6.0
+  version: 0.7.0
   description: "HTTP contract of the identity service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -41,7 +41,7 @@ paths:
         "401":
           $ref: "#/components/responses/InvalidCredentials"
         "403":
-          $ref: "#/components/responses/NoPanelAccess"
+          $ref: "#/components/responses/NoAccessOrSecondFactor"
         "423":
           $ref: "#/components/responses/Locked"
         "429":
@@ -131,7 +131,7 @@ paths:
         "400":
           description: Unknown or malformed token (code invalid_link). Wrong code (code invalid_code), with attempts_left inside the error object. Malformed body (validation_error).
         "403":
-          $ref: "#/components/responses/NoPanelAccess"
+          $ref: "#/components/responses/NoAccessOrSecondFactor"
         "410":
           description: Link or code expired, used, or locked after five wrong codes (code link_expired).
         "429":
@@ -484,6 +484,8 @@ paths:
           description: OK. Body not specified yet.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NoAccessOrSecondFactor"
   /auth/refresh:
     post:
       summary: Rotate refresh token (reuse revokes the family)
@@ -1149,7 +1151,7 @@ paths:
               $ref: "#/components/schemas/SecondFactor"
       responses:
         "204":
-          description: The factor and its recovery codes are gone.
+          description: The factor is gone. Its recovery codes go too, unless a passkey of the owner stays.
         "400":
           description: validation_error or invalid_code.
           content:
@@ -1165,7 +1167,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: not_enrolled.
+          description: "not_enrolled. last_factor: the owner cannot remove the only one."
           content:
             application/json:
               schema:
@@ -1274,7 +1276,7 @@ paths:
                 response: *a1
       responses:
         "201":
-          description: The passkey.
+          description: The passkey. For the owner, the first factor also brings the recovery codes, shown only here.
           content:
             application/json:
               schema:
@@ -1327,6 +1329,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "404":
           description: not_found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "last_factor: the owner cannot remove the only one."
           content:
             application/json:
               schema:
@@ -1407,6 +1415,269 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /staff/auth/second-factor:
+    get:
+      summary: The second step the sign-in waits for
+      description: Needs the bp_s_2fa cookie that the first step sets.
+      operationId: staffSecondFactorState
+      tags:
+        - staff-auth
+      x-access: pub
+      responses:
+        "200":
+          description: "What is missing."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecondFactorStep"
+        "401":
+          description: "session_expired: the first step is missing or older than 10 minutes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Finish the sign-in with a code
+      description: Takes a code of the app or a recovery code. A passkey finishes it with POST /auth/passkey. Needs X-CSRF-Token.
+      operationId: staffSecondFactorVerify
+      tags:
+        - staff-auth
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecondFactor"
+      responses:
+        "200":
+          description: "Signed in. Sets the session cookies and clears bp_s_2fa."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StaffSessionResponse"
+        "400":
+          description: "validation_error."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "invalid_code, or session_expired when the first step is missing or older than 10 minutes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "csrf or no_panel_access."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "not_enrolled: the account has no second factor yet."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "rate_limited: too many wrong codes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/auth/second-factor/totp:
+    post:
+      summary: Start the authenticator during the sign-in
+      description: Starts again on every call until a code is confirmed. Needs X-CSRF-Token.
+      operationId: staffSecondFactorTotp
+      tags:
+        - staff-auth
+      x-access: pub
+      responses:
+        "200":
+          description: "The secret, shown only here."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpEnrolment"
+        "401":
+          description: "session_expired: the first step is missing or older than 10 minutes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "csrf or no_panel_access."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_enabled: the account has a second factor. Use it to sign in."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/auth/second-factor/totp/confirm:
+    post:
+      summary: Confirm the authenticator and finish the sign-in
+      description: Needs X-CSRF-Token.
+      operationId: staffSecondFactorTotpConfirm
+      tags:
+        - staff-auth
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - code
+              properties:
+                code:
+                  type: string
+                  pattern: ^\d{6}$
+      responses:
+        "200":
+          description: "Signed in. The recovery codes are shown only here."
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/StaffSessionResponse"
+                  - type: object
+                    required:
+                      - recovery_codes
+                    properties:
+                      recovery_codes:
+                        $ref: "#/components/schemas/RecoveryCodes/properties/recovery_codes"
+        "400":
+          description: "validation_error or invalid_code."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "session_expired: the first step is missing or older than 10 minutes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "csrf or no_panel_access."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "not_enrolled or already_enabled."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "rate_limited: too many wrong codes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/auth/second-factor/passkey/options:
+    post:
+      summary: Options to create a passkey during the sign-in
+      description: Needs X-CSRF-Token.
+      operationId: staffSecondFactorPasskeyOptions
+      tags:
+        - staff-auth
+      x-access: pub
+      responses:
+        "200":
+          description: "The creation options. The challenge works once, for 5 minutes."
+          content:
+            application/json:
+              schema: *a1
+        "401":
+          description: "session_expired: the first step is missing or older than 10 minutes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "csrf or no_panel_access."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "already_enabled: the account has a second factor. Use it to sign in."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /staff/auth/second-factor/passkey:
+    post:
+      summary: Register a passkey and finish the sign-in
+      description: Needs X-CSRF-Token.
+      operationId: staffSecondFactorPasskey
+      tags:
+        - staff-auth
+      x-access: pub
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - label
+                - response
+              properties:
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                response: *a1
+      responses:
+        "200":
+          description: "Signed in. The recovery codes are shown only here."
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/StaffSessionResponse"
+                  - type: object
+                    required:
+                      - recovery_codes
+                    properties:
+                      recovery_codes:
+                        $ref: "#/components/schemas/RecoveryCodes/properties/recovery_codes"
+        "400":
+          description: "validation_error or invalid_passkey."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: "session_expired: the first step is missing or older than 10 minutes."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: "csrf or no_panel_access."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: "passkey_taken or already_enabled."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     staffAccessCookie:
@@ -1425,6 +1696,47 @@ components:
       name: X-CSRF-Token
       description: Must equal the bp_csrf cookie value on every mutating request.
   schemas:
+    SecondFactorStep:
+      type: object
+      additionalProperties: false
+      required:
+        - step
+        - methods
+      properties:
+        step: &step
+          type: string
+          enum:
+            - setup
+            - verify
+          description: setup when the account has no second factor yet, verify when it has one.
+        methods: &methods
+          type: array
+          items:
+            type: string
+            enum:
+              - totp
+              - passkey
+              - recovery_code
+    SecondFactorRequiredError:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+            - step
+            - methods
+          properties:
+            code:
+              type: string
+              const: second_factor_required
+            message:
+              type: string
+            step: *step
+            methods: *methods
     SecondFactor:
       description: One of the two.
       oneOf:
@@ -1492,6 +1804,13 @@ components:
             - string
             - "null"
           format: date-time
+        recovery_codes:
+          type: array
+          description: Only in the answer that registers the first factor of an owner.
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
     MfaState:
       type: object
       additionalProperties: false
@@ -1503,7 +1822,7 @@ components:
       properties:
         required:
           type: boolean
-          description: True for the owner role, which should have a second factor.
+          description: True for an owner who must have a second factor.
         totp_enabled:
           type: boolean
         recovery_codes_left:
@@ -2031,6 +2350,14 @@ components:
             error:
               code: no_panel_access
               message: Role has no panel access
+    NoAccessOrSecondFactor:
+      description: "no_panel_access: the role does not open the panel. second_factor_required: the owner still owes the second step. It sets bp_s_2fa for 10 minutes and opens no session."
+      content:
+        application/json:
+          schema:
+            anyOf:
+              - $ref: "#/components/schemas/ErrorEnvelope"
+              - $ref: "#/components/schemas/SecondFactorRequiredError"
     SessionExpired:
       description: Access token is missing, expired or its session was revoked.
       content:
