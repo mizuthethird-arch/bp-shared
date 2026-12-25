@@ -97,11 +97,11 @@ describe('the routes of the channels group', () => {
     expect(new RegExp(String(pattern)).test(url)).toBe(isValid);
   });
 
-  it('releases contracts 0.83.0 with every changed contract one minor version up', () => {
+  it('releases contracts 0.84.0 with every changed contract one minor version up', () => {
     const pkg = JSON.parse(readFileSync(join(contractsDir, 'package.json'), 'utf8')) as { version: string };
-    expect(pkg.version).toBe('0.83.0');
+    expect(pkg.version).toBe('0.84.0');
     const versions = ['channels', 'notify', 'ordering', 'venue', 'growth', 'content'].map((s) => load(s).info.version);
-    expect(versions).toEqual(['0.3.0', '0.8.0', '0.16.0', '0.10.0', '0.8.0', '0.7.0']);
+    expect(versions).toEqual(['0.3.0', '0.8.0', '0.17.0', '0.10.0', '0.8.0', '0.8.0']);
   });
 });
 

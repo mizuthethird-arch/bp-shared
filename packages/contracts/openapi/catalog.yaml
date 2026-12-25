@@ -17,7 +17,7 @@ paths:
         - name: exclude_allergens
           in: query
           required: false
-          description: Comma-separated allergen codes; dishes that contain or may contain any of them are left out.
+          description: Comma-separated allergen codes; dishes that contain or may contain any of them are left out. So are the options with them, and a dish whose group keeps fewer options than its min_choices.
           schema:
             type: string
             maxLength: 200
@@ -912,7 +912,7 @@ components:
         modifier_groups:
           type: array
           items:
-            $ref: "#/components/schemas/ModifierGroup"
+            $ref: "#/components/schemas/MenuModifierGroup"
     TodayMenu:
       type: object
       required: [date, plato_del_dia, temporada, de_la_casa]
@@ -1322,6 +1322,41 @@ components:
         id: { type: string }
         name: { type: string, maxLength: 40 }
         price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+        allergens:
+          type: [array, "null"]
+          description: Null while nobody has said the allergens of the option.
+          items: { $ref: "#/components/schemas/ModifierAllergen" }
+    ModifierAllergen:
+      type: object
+      additionalProperties: false
+      required: [code, may_contain]
+      properties:
+        code: { $ref: "#/components/schemas/AllergenCode" }
+        may_contain: { type: boolean }
+    MenuModifier:
+      type: object
+      additionalProperties: false
+      required: [id, name, price_delta_cents, allergens, allergens_confirmed]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 40 }
+        price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+        allergens:
+          type: array
+          items: { $ref: "#/components/schemas/MenuAllergen" }
+        allergens_confirmed: { type: boolean, description: False while nobody has said the allergens of the option. }
+    MenuModifierGroup:
+      type: object
+      additionalProperties: false
+      required: [id, name, min_choices, max_choices, modifiers]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 40 }
+        min_choices: { type: integer, minimum: 0, maximum: 10 }
+        max_choices: { type: integer, minimum: 1, maximum: 10 }
+        modifiers:
+          type: array
+          items: { $ref: "#/components/schemas/MenuModifier" }
     ModifierGroup:
       type: object
       additionalProperties: false
@@ -1363,6 +1398,17 @@ components:
                   properties:
                     name: { type: string, minLength: 1, maxLength: 40 }
                     price_delta_cents: { type: integer, minimum: 0, maximum: 100000 }
+                    allergens:
+                      type: [array, "null"]
+                      maxItems: 14
+                      description: Null when they are not known. Left out, an option that keeps its name keeps its allergens.
+                      items:
+                        type: object
+                        required: [code]
+                        additionalProperties: false
+                        properties:
+                          code: { $ref: "#/components/schemas/AllergenCode" }
+                          may_contain: { type: boolean, default: false }
     ModifierGroupsSet:
       type: object
       additionalProperties: false
@@ -1420,6 +1466,9 @@ components:
           items: { type: integer, minimum: 1, maximum: 7 }
         starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: Madrid time. }
         ends_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, later than starts_at." }
+        starts_on: { type: [string, "null"], format: date, default: null, description: The first day it is sold. Null for no limit. }
+        ends_on: { type: [string, "null"], format: date, default: null, description: "The last day it is sold, included. Null for no limit." }
+        translations: { $ref: "#/components/schemas/BundleTranslationsWrite" }
         courses:
           type: array
           minItems: 1
@@ -1460,6 +1509,9 @@ components:
           items: { type: integer, minimum: 1, maximum: 7 }
         starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: Madrid time. }
         ends_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, later than starts_at." }
+        starts_on: { type: [string, "null"], format: date, description: The first day it is sold. Null for no limit. }
+        ends_on: { type: [string, "null"], format: date, description: "The last day it is sold, included. Null for no limit." }
+        translations: { $ref: "#/components/schemas/BundleTranslations" }
         courses:
           type: array
           items:
@@ -1488,6 +1540,46 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Bundle"
+    BundleTranslationsWrite:
+      type: object
+      additionalProperties: false
+      description: A text that is null or left out shows in Spanish.
+      properties:
+        gl: { $ref: "#/components/schemas/BundleTextsWrite" }
+        en: { $ref: "#/components/schemas/BundleTextsWrite" }
+        pt: { $ref: "#/components/schemas/BundleTextsWrite" }
+    BundleTextsWrite:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: [string, "null"], maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+        courses:
+          type: array
+          maxItems: 8
+          description: The name of each course, in the order of the courses.
+          items: { type: [string, "null"], maxLength: 40 }
+    BundleTranslations:
+      type: object
+      additionalProperties: false
+      required: [gl, en, pt]
+      description: A text that is null shows in Spanish.
+      properties:
+        gl: { $ref: "#/components/schemas/BundleTexts" }
+        en: { $ref: "#/components/schemas/BundleTexts" }
+        pt: { $ref: "#/components/schemas/BundleTexts" }
+    BundleTexts:
+      type: object
+      additionalProperties: false
+      required: [name, description, courses]
+      properties:
+        name: { type: [string, "null"], maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+        courses:
+          type: array
+          maxItems: 8
+          description: The name of each course, in the order of the courses.
+          items: { type: [string, "null"], maxLength: 40 }
     MenuBundle:
       type: object
       additionalProperties: false
@@ -1506,6 +1598,8 @@ components:
           items: { type: integer, minimum: 1, maximum: 7 }
         starts_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: Madrid time. }
         ends_at: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: "Madrid time, later than starts_at." }
+        starts_on: { type: [string, "null"], format: date, description: The first day it is sold. Null for no limit. }
+        ends_on: { type: [string, "null"], format: date, description: "The last day it is sold, included. Null for no limit." }
         courses:
           type: array
           items:
@@ -1726,7 +1820,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Catalog API
-  version: 1.5.0
+  version: 1.6.0
   description: "HTTP contract of the catalog service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

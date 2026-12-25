@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.84.0
+
+### Minor Changes
+
+- catalog.yaml 1.6.0: allergens on the options of a dish, dates and translations on the combos. ordering.yaml 0.17.0: `GET /qr/{token}/bill` and `POST /qr/{token}/calls`, with the event `table.called`. content.yaml 0.8.0: announcements and published Instagram posts are archived, and `archived=true` lists them.
+
 ## 0.83.0
 
 ### Minor Changes

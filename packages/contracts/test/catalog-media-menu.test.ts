@@ -99,6 +99,6 @@ describe('catalog T103 to T105 media, translations and daily features', () => {
   });
 
   it('bumps the catalog version because the contract grows', () => {
-    expect(catalog.info.version).toBe('1.5.0');
+    expect(catalog.info.version).toBe('1.6.0');
   });
 });

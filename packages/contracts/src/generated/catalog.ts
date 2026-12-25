@@ -526,7 +526,7 @@ export interface components {
             /** @description False while nobody has confirmed the allergens. The list may then be incomplete. */
             allergens_confirmed: boolean;
             pairs_with: string[];
-            modifier_groups: components["schemas"]["ModifierGroup"][];
+            modifier_groups: components["schemas"]["MenuModifierGroup"][];
         };
         TodayMenu: {
             /** @description The business date the features belong to */
@@ -791,6 +791,27 @@ export interface components {
             id: string;
             name: string;
             price_delta_cents: number;
+            /** @description Null while nobody has said the allergens of the option. */
+            allergens?: components["schemas"]["ModifierAllergen"][] | null;
+        };
+        ModifierAllergen: {
+            code: components["schemas"]["AllergenCode"];
+            may_contain: boolean;
+        };
+        MenuModifier: {
+            id: string;
+            name: string;
+            price_delta_cents: number;
+            allergens: components["schemas"]["MenuAllergen"][];
+            /** @description False while nobody has said the allergens of the option. */
+            allergens_confirmed: boolean;
+        };
+        MenuModifierGroup: {
+            id: string;
+            name: string;
+            min_choices: number;
+            max_choices: number;
+            modifiers: components["schemas"]["MenuModifier"][];
         };
         ModifierGroup: {
             id: string;
@@ -809,6 +830,12 @@ export interface components {
                 modifiers: {
                     name: string;
                     price_delta_cents: number;
+                    /** @description Null when they are not known. Left out, an option that keeps its name keeps its allergens. */
+                    allergens?: {
+                        code: components["schemas"]["AllergenCode"];
+                        /** @default false */
+                        may_contain: boolean;
+                    }[] | null;
                 }[];
             }[];
         };
@@ -842,6 +869,19 @@ export interface components {
             starts_at: string;
             /** @description Madrid time, later than starts_at. */
             ends_at: string;
+            /**
+             * Format: date
+             * @description The first day it is sold. Null for no limit.
+             * @default null
+             */
+            starts_on: string | null;
+            /**
+             * Format: date
+             * @description The last day it is sold, included. Null for no limit.
+             * @default null
+             */
+            ends_on: string | null;
+            translations?: components["schemas"]["BundleTranslationsWrite"];
             courses: {
                 name: string;
                 options: {
@@ -862,6 +902,17 @@ export interface components {
             starts_at: string;
             /** @description Madrid time, later than starts_at. */
             ends_at: string;
+            /**
+             * Format: date
+             * @description The first day it is sold. Null for no limit.
+             */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description The last day it is sold, included. Null for no limit.
+             */
+            ends_on?: string | null;
+            translations?: components["schemas"]["BundleTranslations"];
             courses: {
                 name: string;
                 options: {
@@ -875,6 +926,30 @@ export interface components {
         AdminBundles: {
             bundles: components["schemas"]["Bundle"][];
         };
+        /** @description A text that is null or left out shows in Spanish. */
+        BundleTranslationsWrite: {
+            gl?: components["schemas"]["BundleTextsWrite"];
+            en?: components["schemas"]["BundleTextsWrite"];
+            pt?: components["schemas"]["BundleTextsWrite"];
+        };
+        BundleTextsWrite: {
+            name?: string | null;
+            description?: string | null;
+            /** @description The name of each course, in the order of the courses. */
+            courses?: (string | null)[];
+        };
+        /** @description A text that is null shows in Spanish. */
+        BundleTranslations: {
+            gl: components["schemas"]["BundleTexts"];
+            en: components["schemas"]["BundleTexts"];
+            pt: components["schemas"]["BundleTexts"];
+        };
+        BundleTexts: {
+            name: string | null;
+            description: string | null;
+            /** @description The name of each course, in the order of the courses. */
+            courses: (string | null)[];
+        };
         MenuBundle: {
             /** @description The variant_id of its cart line. The modifiers of the line name one option of each course. */
             id: string;
@@ -887,6 +962,16 @@ export interface components {
             starts_at: string;
             /** @description Madrid time, later than starts_at. */
             ends_at: string;
+            /**
+             * Format: date
+             * @description The first day it is sold. Null for no limit.
+             */
+            starts_on?: string | null;
+            /**
+             * Format: date
+             * @description The last day it is sold, included. Null for no limit.
+             */
+            ends_on?: string | null;
             courses: {
                 name: string;
                 options: {
@@ -1064,7 +1149,7 @@ export interface operations {
         parameters: {
             query?: {
                 locale?: "es" | "gl" | "en" | "pt";
-                /** @description Comma-separated allergen codes; dishes that contain or may contain any of them are left out. */
+                /** @description Comma-separated allergen codes; dishes that contain or may contain any of them are left out. So are the options with them, and a dish whose group keeps fewer options than its min_choices. */
                 exclude_allergens?: string;
             };
             header?: never;

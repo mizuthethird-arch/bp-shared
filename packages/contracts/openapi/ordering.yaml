@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Bar Praza Ordering API
-  version: 0.16.0
+  version: 0.17.0
   description: "HTTP contract of the ordering service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1
@@ -927,6 +927,120 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /qr/{token}/bill:
+    get:
+      summary: What the table of a QR has ordered today and has not paid yet
+      description: Public, without personal data. Limited per QR and per client address.
+      operationId: getQrByTokenBill
+      tags:
+        - ordering
+      x-access: pub
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The open bill of the table. It has no lines when nothing is open.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TableBill"
+        "404":
+          description: "not_found: no table has this QR."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: "qr_rotated: the QR was replaced by a new one."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this QR or this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "booking_unavailable: the QR cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /qr/{token}/calls:
+    post:
+      summary: Call the waiter or ask for the bill from a table QR
+      description: Public. The consoles of the bar show it through table.called. Limited per QR and per client address.
+      operationId: postQrByTokenCalls
+      tags:
+        - ordering
+      x-access: pub
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TableCall"
+      responses:
+        "204":
+          description: The bar was told.
+        "400":
+          description: A body that does not match TableCall.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: "not_found: no table has this QR."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "410":
+          description: "qr_rotated: the QR was replaced by a new one."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: "Too many requests from this QR or this address."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: "booking_unavailable: the QR cannot be checked now."
+          headers:
+            Retry-After:
+              description: Seconds to wait before trying again.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /internal/orders:
     get:
       summary: The orders of the venue, newest first, without personal data
@@ -1202,6 +1316,30 @@ paths:
                 $ref: "#/components/schemas/Error"
 components:
   schemas:
+    TableBill:
+      type: object
+      additionalProperties: false
+      required: [table_label, lines, total_cents, paid_cents]
+      properties:
+        table_label: { type: string }
+        lines:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, qty, total_cents]
+            properties:
+              name: { type: string }
+              qty: { type: integer, minimum: 1 }
+              total_cents: { type: integer, minimum: 0 }
+        total_cents: { type: integer, minimum: 0, description: The open orders with their discounts. }
+        paid_cents: { type: integer, minimum: 0, description: The part of the total already paid or invited. }
+    TableCall:
+      type: object
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [waiter, bill] }
     OfflineMove:
       type: object
       additionalProperties: false

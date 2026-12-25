@@ -134,7 +134,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an announcement */
+        /** Archive an announcement: it leaves the public site and the list, and its record stays */
         delete: operations["deleteAnnouncementsById"];
         options?: never;
         head?: never;
@@ -224,7 +224,10 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Cancel a post that is not published yet */
+        /**
+         * Cancel a post that is not published yet, or archive a published one
+         * @description An archived post leaves the list and its record stays. The post on Instagram is not deleted.
+         */
         delete: operations["deleteSocialPostsById"];
         options?: never;
         head?: never;
@@ -296,6 +299,8 @@ export interface components {
             /** @enum {string} */
             status: "scheduled" | "published" | "failed";
             last_error: string | null;
+            /** Format: date-time */
+            archived_at?: string | null;
         };
         SocialPostList: {
             items: components["schemas"]["SocialPost"][];
@@ -470,6 +475,8 @@ export interface components {
             updated_by: string;
             /** Format: date-time */
             updated_at: string;
+            /** Format: date-time */
+            archived_at?: string | null;
         };
         AnnouncementList: {
             items: components["schemas"]["Announcement"][];
@@ -965,7 +972,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Deleted. */
+            /** @description Archived. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -974,7 +981,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description not_found, no such announcement. */
+            /** @description not_found, no such announcement or it is already archived. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1033,7 +1040,10 @@ export interface operations {
     };
     getContentAnnouncements: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description True lists only the archived ones. */
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1051,6 +1061,15 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, archived is not a boolean. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postMediaUploads: {
@@ -1108,7 +1127,10 @@ export interface operations {
     };
     getSocialPosts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description True lists only the archived ones. */
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1126,6 +1148,15 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description validation_error, archived is not a boolean. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     postSocialPosts: {
@@ -1192,7 +1223,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Cancelled. */
+            /** @description Cancelled or archived. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1201,7 +1232,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description not_found, unknown or already published. */
+            /** @description not_found, unknown or already archived. */
             404: {
                 headers: {
                     [name: string]: unknown;

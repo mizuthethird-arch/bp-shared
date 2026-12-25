@@ -364,7 +364,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     delete:
-      summary: Delete an announcement
+      summary: "Archive an announcement: it leaves the public site and the list, and its record stays"
       operationId: deleteAnnouncementsById
       tags:
         - content
@@ -373,13 +373,13 @@ paths:
         - $ref: "#/components/parameters/AnnouncementId"
       responses:
         "204":
-          description: Deleted.
+          description: Archived.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: not_found, no such announcement.
+          description: "not_found, no such announcement or it is already archived."
           content:
             application/json:
               schema:
@@ -391,6 +391,8 @@ paths:
       tags:
         - content
       x-access: admin:content.manage
+      parameters:
+        - { name: archived, in: query, required: false, schema: { type: boolean, default: false }, description: True lists only the archived ones. }
       responses:
         "200":
           description: OK.
@@ -402,6 +404,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, archived is not a boolean."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /media/uploads:
     post:
       summary: Ask for a signed upload URL for an event or page image. The URL is valid for 10 minutes.
@@ -463,6 +471,8 @@ paths:
       tags:
         - content
       x-access: admin:content.manage
+      parameters:
+        - { name: archived, in: query, required: false, schema: { type: boolean, default: false }, description: True lists only the archived ones. }
       responses:
         "200":
           description: OK.
@@ -474,6 +484,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          description: "validation_error, archived is not a boolean."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     post:
       summary: Schedule Instagram post of plato del día
       description: Needs X-CSRF-Token.
@@ -518,7 +534,8 @@ paths:
                 $ref: "#/components/schemas/Error"
   /social/posts/{id}:
     delete:
-      summary: Cancel a post that is not published yet
+      summary: Cancel a post that is not published yet, or archive a published one
+      description: An archived post leaves the list and its record stays. The post on Instagram is not deleted.
       operationId: deleteSocialPostsById
       tags:
         - content
@@ -527,13 +544,13 @@ paths:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
         "204":
-          description: Cancelled.
+          description: Cancelled or archived.
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: "not_found, unknown or already published."
+          description: "not_found, unknown or already archived."
           content:
             application/json:
               schema:
@@ -619,6 +636,7 @@ components:
         published_at: { type: [string, "null"], format: date-time }
         status: { type: string, enum: [scheduled, published, failed] }
         last_error: { type: [string, "null"] }
+        archived_at: { type: [string, "null"], format: date-time }
     SocialPostList:
       type: object
       additionalProperties: false
@@ -1017,6 +1035,11 @@ components:
         updated_at:
           type: string
           format: date-time
+        archived_at:
+          type:
+            - string
+            - "null"
+          format: date-time
     AnnouncementList:
       type: object
       additionalProperties: false
@@ -1138,7 +1161,7 @@ components:
 openapi: 3.1.0
 info:
   title: Bar Praza Content API
-  version: 0.7.0
+  version: 0.8.0
   description: "HTTP contract of the content service. Errors use { error: { code, message } } with lowercase codes. Money is integer euro cents. x-access is one of pub, auth, admin:<permission>, hook, sys."
 servers:
   - url: /api/v1

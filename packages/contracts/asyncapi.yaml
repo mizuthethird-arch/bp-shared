@@ -457,6 +457,20 @@ channels:
           type: topic
           durable: true
           vhost: /
+  table.called:
+    address: table.called
+    description: Routing key on the topic exchange bp.events.
+    messages:
+      table.called:
+        $ref: "#/components/messages/table.called"
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: bp.events
+          type: topic
+          durable: true
+          vhost: /
   print.failed:
     address: print.failed
     description: Routing key on the topic exchange bp.events.
@@ -1279,6 +1293,16 @@ operations:
     channel:
       $ref: "#/channels/timeclock.punched"
     summary: reports consumes timeclock.punched from its own queue and dedupes through its inbox.
+  orderingPublishTableCalled:
+    action: send
+    channel:
+      $ref: "#/channels/table.called"
+    summary: ordering publishes table.called through its outbox.
+  realtimeConsumeTableCalled:
+    action: receive
+    channel:
+      $ref: "#/channels/table.called"
+    summary: realtime consumes table.called from its own queue and dedupes through its inbox.
   hardwarePublishPrintFailed:
     action: send
     channel:
@@ -3051,6 +3075,50 @@ components:
                 type: string
               at:
                 type: string
+    table.called:
+      name: table.called
+      summary: table.called, published by ordering.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - id
+          - type
+          - occurred_at
+          - producer
+          - venue_id
+          - data
+        properties:
+          id:
+            type: string
+            format: uuid
+            description: Unique event id. Consumers dedupe on it through their inbox table.
+          type:
+            const: table.called
+          occurred_at:
+            type: string
+            format: date-time
+          producer:
+            const: ordering
+          venue_id:
+            type: string
+          data:
+            type: object
+            additionalProperties: false
+            required:
+              - table_id
+              - table_label
+              - kind
+            properties:
+              table_id:
+                type: string
+              table_label:
+                type: string
+              kind:
+                type: string
+                enum:
+                  - waiter
+                  - bill
     print.failed:
       name: print.failed
       summary: print.failed, published by hardware.
