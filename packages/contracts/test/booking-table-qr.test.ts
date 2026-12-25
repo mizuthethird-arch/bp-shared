@@ -36,7 +36,7 @@ describe('T229 contract versions', () => {
   it('moves the three contracts one minor version', () => {
     expect(booking.info.version).toBe('0.5.0');
     expect(venue.info.version).toBe('0.10.0');
-    expect(ordering.info.version).toBe('0.16.0');
+    expect(ordering.info.version).toBe('0.17.0');
   });
 });
 

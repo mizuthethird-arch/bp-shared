@@ -79,10 +79,10 @@ const sorted = (names: string[] = []) => [...names].sort();
 const jsonOf = (content?: Content) => content?.content?.['application/json']?.schema;
 
 describe('T234 versions', () => {
-  it('releases contracts 0.83.0 with catalog, ordering and hardware one minor version up', () => {
-    expect(pkg.version).toBe('0.83.0');
-    expect(catalog.info.version).toBe('1.5.0');
-    expect(ordering.info.version).toBe('0.16.0');
+  it('releases contracts 0.84.0 with catalog, ordering and hardware one minor version up', () => {
+    expect(pkg.version).toBe('0.84.0');
+    expect(catalog.info.version).toBe('1.6.0');
+    expect(ordering.info.version).toBe('0.17.0');
     expect(hardware.info.version).toBe('0.4.0');
   });
 });
@@ -196,7 +196,7 @@ describe('T234 catalog schemas', () => {
 
   it('puts the modifier groups on every dish and the bundles on the menu', () => {
     expect(at(catalog, 'MenuItem').required).toContain('modifier_groups');
-    expect(at(catalog, 'MenuItem.modifier_groups').items).toEqual(ref('ModifierGroup'));
+    expect(at(catalog, 'MenuItem.modifier_groups').items).toEqual(ref('MenuModifierGroup'));
     expect(sorted(at(catalog, 'Menu').required)).toEqual(['bundles', 'categories']);
     expect(at(catalog, 'Menu.bundles').items).toEqual(ref('MenuBundle'));
     expect(at(catalog, 'MenuBundle.courses.options.allergens').items).toEqual(ref('MenuAllergen'));

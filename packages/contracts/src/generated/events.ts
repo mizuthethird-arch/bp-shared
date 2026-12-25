@@ -529,6 +529,21 @@ export const timeclockPunchedEvent = z.strictObject({
   data: timeclockPunchedData,
 });
 
+export const tableCalledData = z.strictObject({
+  table_id: z.string(),
+  table_label: z.string(),
+  kind: z.enum(['waiter', 'bill']),
+});
+
+export const tableCalledEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('table.called'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('ordering'),
+  venue_id: z.string(),
+  data: tableCalledData,
+});
+
 export const printFailedData = z.strictObject({
   job_id: z.string(),
   printer_id: z.string(),
@@ -868,6 +883,7 @@ export const eventDataSchemas = {
   'gift_card.paid': giftCardPaidData,
   'reservation.created': reservationCreatedData,
   'timeclock.punched': timeclockPunchedData,
+  'table.called': tableCalledData,
   'print.failed': printFailedData,
   'customer.registered': customerRegisteredData,
   'permissions.changed': permissionsChangedData,
@@ -922,6 +938,7 @@ export const eventSchemas = {
   'gift_card.paid': giftCardPaidEvent,
   'reservation.created': reservationCreatedEvent,
   'timeclock.punched': timeclockPunchedEvent,
+  'table.called': tableCalledEvent,
   'print.failed': printFailedEvent,
   'customer.registered': customerRegisteredEvent,
   'permissions.changed': permissionsChangedEvent,
