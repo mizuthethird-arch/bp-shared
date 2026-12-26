@@ -188,6 +188,29 @@ export const orderCollectedEvent = z.strictObject({
   data: orderCollectedData,
 });
 
+export const ticketSettledData = z.strictObject({
+  order_id: z.string(),
+  number: z.number().int(),
+  channel: z.enum(['bar', 'table', 'phone']),
+  business_date: z.string(),
+  total_cents: z.number().int().min(0),
+  placed_at: z.iso.datetime(),
+  items: z.array(z.strictObject({
+    variant_id: z.string(),
+    name: z.string(),
+    qty: z.number().int().min(1),
+  })).min(0),
+});
+
+export const ticketSettledEvent = z.strictObject({
+  id: z.uuid(),
+  type: z.literal('ticket.settled'),
+  occurred_at: z.iso.datetime(),
+  producer: z.literal('ordering'),
+  venue_id: z.string(),
+  data: ticketSettledData,
+});
+
 export const orderItemsSentData = z.strictObject({
   order_id: z.string(),
   item_ids: z.array(z.string()),
@@ -862,6 +885,7 @@ export const eventDataSchemas = {
   'order.status_changed': orderStatusChangedData,
   'order.cancelled': orderCancelledData,
   'order.collected': orderCollectedData,
+  'ticket.settled': ticketSettledData,
   'order.items_sent': orderItemsSentData,
   'payment.succeeded': paymentSucceededData,
   'payment.comped': paymentCompedData,
@@ -917,6 +941,7 @@ export const eventSchemas = {
   'order.status_changed': orderStatusChangedEvent,
   'order.cancelled': orderCancelledEvent,
   'order.collected': orderCollectedEvent,
+  'ticket.settled': ticketSettledEvent,
   'order.items_sent': orderItemsSentEvent,
   'payment.succeeded': paymentSucceededEvent,
   'payment.comped': paymentCompedEvent,

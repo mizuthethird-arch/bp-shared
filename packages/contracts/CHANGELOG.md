@@ -1,5 +1,11 @@
 # @barpraza/contracts
 
+## 0.85.0
+
+### Minor Changes
+
+- The event `ticket.settled`: ordering sends it once when a bar, table or phone bill is paid, with total, channel, number, business day and lines. Only reports consumes it.
+
 ## 0.84.0
 
 ### Minor Changes
