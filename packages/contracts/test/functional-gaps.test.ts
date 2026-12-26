@@ -69,9 +69,9 @@ const parameterOf = (spec: Spec, operation: Operation | undefined, name: string)
     .find((item) => item?.name === name);
 
 describe('versions', () => {
-  it('releases contracts 0.84.0', () => {
+  it('releases contracts 0.85.0', () => {
     const pkg = JSON.parse(readFileSync(join(contractsDir, 'package.json'), 'utf8')) as { version: string };
-    expect(pkg.version).toBe('0.84.0');
+    expect(pkg.version).toBe('0.85.0');
   });
 
   it.each([
