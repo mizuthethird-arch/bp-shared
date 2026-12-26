@@ -1027,11 +1027,13 @@ operations:
     channel:
       $ref: "#/channels/ticket.settled"
     summary: ordering publishes ticket.settled through its outbox.
+    description: Sent once for each bar, table or phone bill, in the transaction that closes it.
   reportsConsumeTicketSettled:
     action: receive
     channel:
       $ref: "#/channels/ticket.settled"
     summary: reports consumes ticket.settled from its own queue and dedupes through its inbox.
+    description: Gives the sale its total, channel, number, business day and lines.
   orderingPublishOrderItemsSent:
     action: send
     channel:
